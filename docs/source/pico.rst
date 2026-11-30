@@ -170,13 +170,11 @@ The table lists every command.
      - Read or write memory. XRAM is at $10000-$1FFFF. ``HELP SYSTEM``
        shows examples.
 
-Use the ``LOAD`` command to load ROMs in ``.rp6502`` format. A ROM
-describes the state of the machine as it comes out of reset, and a
-single ROM can hold every piece of code, video and audio a program
-needs. Use ``INSTALL`` to put a ROM in flash; from there it can be run
-directly, or ``SET BOOT`` will load it whenever the RIA boots. These
-files are built with the :doc:`sdk`, where the :ref:`ROM File Format
-<sdk-rom-file-format>` is documented.
+A ROM is a file in ``.rp6502`` format. It describes the state of the
+machine as it comes out of reset, and a single ROM can hold every piece
+of code, video, and audio a program needs. `Storage and ROMs`_ shows how
+to load, install, and boot ROMs. ROMs are built with the :doc:`sdk`, where
+the :ref:`ROM File Format <sdk-rom-file-format>` is documented.
 
 A few monitor commands, such as ``UPLOAD`` and ``BINARY``, exist for
 developer tools rather than for people. See the :doc:`sdk` for the tools
@@ -186,14 +184,20 @@ that use them.
 Storage and ROMs
 ================
 
-Files live on a USB flash drive. Any USB flash or floppy drive is read and
+Files live on USB drives. Any USB flash or floppy drive is read and
 written as FAT. ExFAT is ready to go and will be enabled when the patents
-expire. 1 MB of flash holds the ROMs you ``INSTALL``, and
-``SET BOOT`` picks one to load at power-on. ROMs do not need to be installed,
-they are intended to be loaded directly from mass storage devices.
-USB drives are named ``MSC0:`` to ``MSC9:``, or ``0:`` to ``9:`` for
-short, and installed ROMs are on the null drive, ``:``, where a ROM
-installed as NAME is ``:NAME``.
+expire. USB drives are named ``MSC0:`` to ``MSC9:``, or ``0:`` to ``9:``
+for short.
+
+``LOAD`` runs a ROM directly from a USB drive, which is how ROMs are
+meant to be used. ``INSTALL`` copies a ROM into 1 MB of flash, so it runs
+from flash alone, and ``SET BOOT`` picks an installed ROM to load at
+power-on. Installed ROMs are on the :ref:`null drive <port-null-drive>`,
+``:``, where a ROM installed as NAME is ``:NAME``.
+
+Each ROM keeps its high scores and saved games in a ``.sav`` file on a
+USB drive. :ref:`Save Files <port-sav>` on the :doc:`port` page shows
+where.
 
 The ``DISK`` commands work on a whole drive. ``FORMAT`` and ``ERASE`` ask
 you to type YES before they start.
@@ -616,14 +620,14 @@ different one. While the reader is on, its VCP is reserved for it, and
 ``STATUS`` marks it ``(NFC)``.
 
 From now on, scanning a card produces one of three sounds: an error buzz
-if something went wrong, two beeps for success, or a single beep for a
-partial success.
+if something went wrong, two beeps when the ROM loads, or a single beep
+when that ROM is already running.
 
 Program each card with the filename and arguments of the ROM to launch.
 If you'd load the ROM with ``LOAD /jigsaw.rp6502``, put an NDEF TEXT
-record on the card holding just ``/jigsaw.rp6502`` — no load command. A
-leading ``/`` is implied if you leave it off, and the current working
-directory is ignored.
+record on the card that holds only the path, ``/jigsaw.rp6502``. The
+path always starts at the root of a drive, so the leading ``/`` is
+optional.
 
 Paths with spaces need quotes, and you can include arguments:
 ``"/My Games/jigsaw.rp6502" cat.bmp``
@@ -632,19 +636,17 @@ The text can be UTF-8 or UTF-16, as phone apps write it, and is converted to
 the configured code page (``SET CP``). A card with a character the code page
 cannot hold gives the error buzz.
 
-When a card is read, every mounted drive is scanned for the ROM file. On a
-match, you get two beeps, the 6502 stops, the current drive and directory
-switch to the ROM's location, and the new ROM starts loading. If that ROM is
-already running with the same arguments, you get a single beep and nothing else
-happens.
+When you tap a card, the drives are searched in order from ``MSC0:`` to
+``MSC9:``, and the ROM loads from the first drive that holds it. You hear
+two beeps, and the ROM replaces whatever was running. If that ROM is
+already running with the same arguments, you hear a single beep and it
+keeps running.
 
 To search just one drive, name it in the text record:
 ``MSC0:/encabulator.rp6502``
 
-A card may also name an installed ROM, ``:NAME``. That ROM launches the
-same way, with the same beeps, except that no drive is scanned and the
-current drive and directory stay where they are. A name that is not
-installed gives the error buzz.
+A card can also name an installed ROM as ``:NAME``. It loads the same way,
+with the same beeps.
 
 NFC Device API
 --------------
