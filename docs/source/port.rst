@@ -253,15 +253,17 @@ Filesystems
    of the manual. The information is all here, but it is poorly organized
    and repeats itself.
 
-A program that reads its data from ``ROM:`` and keeps its saves in
-``SAVE:`` opens its files the same way on every machine. `Data Files`_
-and `Saves`_ show how, and `Durability`_ says when a save is stored.
+Most games need only two places for files: ``ROM:`` for the data that
+ships with the game, and ``SAVE:`` for high scores and saved games. A
+program that uses only these two opens its files the same way on every
+machine. `Data Files`_, `Saves`_, `Opening a .sav`_, and `If the Drive Is
+Removed`_ cover what every game needs.
 
-The subsections after Durability are for a program that opens the user's
-own files, such as an editor or a shell. On every machine, the characters
-of a name follow the rules of FAT, the filesystem of USB drives and memory
-cards. The machines keep their files in different places, though, and
-differ in a few details.
+`Drives`_ and the sections after it are for a program that opens the
+user's own files, such as an editor or a shell. On every machine, a name
+follows the rules of FAT, the filesystem of USB drives and memory cards,
+but the machines keep the user's files in different places and differ in
+a few details.
 
 Data Files
 ----------

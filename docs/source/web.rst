@@ -116,12 +116,6 @@ your own computer.
    * - Setting
      - Example
      - Description
-   * - ``install``
-     - ``'game.bas'``
-     - More files for the program, as a path from ``index.html`` or a
-       list of paths. Each one is installed on the null drive, where the
-       program reads it as ``:`` followed by the file name, in any case.
-       See :ref:`Installed ROMs <port-installed-roms>`.
    * - ``title``
      - ``'My Game'``
      - The name in the browser tab while keys go to this player. Without
@@ -131,8 +125,9 @@ your own computer.
      - The arguments for the program, argv[1] and on.
    * - ``db``
      - ``'username-mygame'``
-     - The name of the IndexedDB database for saves. Without it, saves
-       last until the page closes. See `Saves`_.
+     - The name of the browser database that keeps the saves of this game
+       between visits. Without it, saves last until the page closes. See
+       `Saves`_.
    * - ``bgcolor``
      - ``'000000'``
      - The color around the picture when the player and the canvas have
@@ -163,22 +158,15 @@ your own computer.
        ``id``. See `Click to Play`_.
    * - ``footer``
      - ``'Arrows to move.'``
-     - A line of HTML under the game, with links under it. See `Footer`_.
+     - A line of HTML under the game, with links under it, or ``true``
+       for the links alone. See `Footer`_.
    * - ``github``
      - ``'user/mygame'``
      - The GitHub repository linked under the footer.
 
 A setting that is left out, or left blank, is off or takes its default,
-except ``autoplay``, which must not be blank. For example, Microsoft
-BASIC loads and runs a program named as an argument, and ``-c1`` keeps
-the keyboard in capitals:
+except ``autoplay``, which must not be blank.
 
-.. code-block:: javascript
-
-  rp6502('game', 'basic.rp6502', {
-    install: 'game.bas',
-    args:    ['-c1', ':GAME.BAS'],
-  });
 
 .. _web-saves:
 
