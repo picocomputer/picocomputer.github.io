@@ -55,8 +55,8 @@ on the machine:
   choose how, and :ref:`In a Toolchain <emu-toolchain>` on the
   :doc:`emu` page describes them. When VS Code runs the emulator,
   ``stdout`` and ``stderr`` appear in the Debug Console of VS Code.
-- **RP6502-FPGA** and **RP6502-WEB.** The VGA terminal is the only
-  terminal.
+- **RP6502-FPGA.** The VGA terminal is the only terminal.
+- **RP6502-WEB.** The VGA terminal is the only terminal.
 
 A program uses the console through two device names, ``CON:`` and
 ``TTY:``. A read of ``CON:`` returns cooked input from the `line editor
@@ -1905,8 +1905,9 @@ in a line.
 F1 to F4 are the VT100's PF1 to PF4. In VT52 mode, the application
 keypad sends ``ESC ?`` and the letter, such as ``ESC ? p``.
 
-On an :doc:`pico` with NumLock on, hold Alt and type the number of a
-character of the code page on the keypad to type that character.
+On an :doc:`pico` and an :doc:`fpga`, an Alt code types any character
+of the code page. With NumLock on, hold Alt, type the number of the
+character on the keypad, and release Alt.
 
 Modified Keys
 -------------

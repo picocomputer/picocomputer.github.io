@@ -153,21 +153,25 @@ Picocomputers.
   through-hole, no IC programmer, and you don't even have to solder.
   Build it :doc:`with soldering <pico-solder>` or :doc:`without
   <pico-socket>`.
-- :doc:`fpga` — the machine in fabric, on an Analogue Pocket today and
-  MiSTer next.
+- :doc:`fpga` — the machine in fabric, for the Analogue Pocket and the
+  MiSTer.
 - :doc:`emu` — the machine on the device you use every day, for
   Windows, macOS, Linux, and RetroArch.
 - :doc:`web` — the machine for the web. Your program on a web page,
   playable in the browser.
 
 
+.. _index-community:
+
 Community
 =========
 
-Most of the action is on Discord, where you can also grab ROMs. Subscribe
+Most of the action is on Discord, where you can also grab ROMs in the
+forum for them. More ROMs are on itch.io under the RP6502 tag. Subscribe
 to the YouTube channel and share the project on social media.
 
 - **YouTube:** https://www.youtube.com/@rumbledethumps
 - **Discord:** https://discord.gg/TC6X8kTr6d
+- **itch.io:** https://itch.io/games/tag-rp6502
 - **Wiki:** https://github.com/picocomputer/.github/wiki
 - **GitHub Q&A:** https://github.com/picocomputer/community/discussions

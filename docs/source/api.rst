@@ -305,7 +305,9 @@ EXEC
    the ROM. The arguments of the new ROM are the strings after ``path`` in
    ``ria_execl()``, or the array ``argv`` in ``ria_execv()``, and each list
    ends with NULL. Unlike the POSIX ``execl()`` and ``execv()``, the
-   arguments do not repeat the path.
+   arguments do not repeat the path. An assembly program calls ``_exec()``
+   with the path and the arguments in the layout that `ARGV`_ describes.
+   EXEC works on an :doc:`pico` and the :doc:`emu`.
 
    In the new ROM, ``argv[0]`` is the absolute path of the ROM, with its
    drive, such as ``MSC0:/games/hopper.rp6502``. A ROM on the null drive,
@@ -313,10 +315,6 @@ EXEC
    describes. The arguments follow ``argv[0]``, so the first argument of
    the call, ``argv[0]`` of ``ria_execv()``, becomes ``argv[1]`` in the
    new ROM.
-
-   EXEC works on an :doc:`pico` and
-   :doc:`emu`. In RetroArch, the :doc:`web`, and on the
-   :doc:`fpga` (the Pocket and the MiSTer), the call fails with ENOSYS.
 
    A successful call does not return: the new ROM starts in place of the
    ROM that called. The new ROM gets the file descriptors of that ROM as
@@ -333,26 +331,26 @@ EXEC
    running:
 
    - EACCES: ``path`` is on ``ROM:`` or ``SAVE:``, or ``SAVE:`` is the
-     current drive. ``ROM:`` and ``SAVE:`` belong to the running ROM, so
-     start the new ROM from another drive.
-   - EBUSY: a file on ``ROM:`` or ``SAVE:`` is open. These files belong to
-     the ROM that opened them, so close them before the call.
+     current drive. These two drives belong to the running ROM, and the new
+     ROM gets its own :ref:`SAVE: <port-save>`, so start the new ROM from
+     another drive.
+   - EBUSY: a file on ``ROM:`` or ``SAVE:`` is open. Close these files
+     before the call.
    - EINVAL: ``path`` is longer than 255 bytes; ``ria_execl()`` or
      ``ria_execv()`` was given more than 15 arguments, or strings and an
      offset table of more than 512 bytes; or the data of ``_exec()`` does
-     not have the layout below.
+     not have the layout that `ARGV`_ describes.
    - ENOSYS: the machine is RetroArch, a web player, the Pocket, or the
      MiSTer.
 
    The call checks the path and the data, then stops the ROM that called
    and loads the new one. A load error comes after the stop, so the RIA
-   prints it on the console, and the 6502 stays stopped. An :doc:`pico`
-   returns to its monitor. The :doc:`emu` exits, unless it runs with
-   ``--debug``. The load fails when the file is missing or is not a valid
+   prints it on the console. The launcher does not run, and the machine
+   does what `EXIT`_ describes for a ROM with no launcher, with an exit
+   code of 1. The load fails when the file is missing or is not a valid
    ROM, when its absolute path is longer than 255 bytes, when the absolute
-   path and the arguments together take more than 512 bytes, or when the
-   ``.sav`` of the ROM is read-only, is in use by another emulator, or is
-   not a valid save file.
+   path and the arguments together take more than 512 bytes, or when its
+   ``.sav`` cannot be used, as :ref:`Save Files <port-sav>` describes.
 
    :Operation: RIA_OP_EXEC 0x09
    :C proto: rp6502.h
@@ -976,9 +974,9 @@ GETLABEL
    ``f_getlabel()`` returns the volume label of a drive, the name that a
    file manager shows for it, and returns the length of the label.
    ``label`` must hold 12 bytes: 11 and the terminator. A blank label
-   comes back as an empty string. The call works on USB drives and on
-   ``SAVE:``. On the :doc:`emu`, it fails with ENOSYS on the host's own
-   drives, ``FS:`` or ``A:`` to ``Z:``.
+   comes back as an empty string. The call works on :doc:`pico` USB drives and on
+   ``SAVE:`` (see :ref:`Saves <port-save>`). On the :doc:`emu`, it fails
+   with ENOSYS on the host's own drives, ``FS:`` or ``A:`` to ``Z:``.
 
    :Operation: RIA_OP_GETLABEL 0x2D
    :C proto: rp6502.h
@@ -997,9 +995,9 @@ SETLABEL
    ``f_setlabel()`` changes the volume label of a drive, the name that a
    file manager shows for it. ``name`` is the device name of the drive
    followed by the new label, such as ``MSC0:GAMES``. A label has at most
-   11 characters. The call works on USB drives and on ``SAVE:``. On the
-   :doc:`emu`, it fails with ENOSYS on the host's own drives, ``FS:`` or
-   ``A:`` to ``Z:``.
+   11 characters. The call works on :doc:`pico` USB drives and on ``SAVE:`` (see
+   :ref:`Saves <port-save>`). On the :doc:`emu`, it fails with ENOSYS on
+   the host's own drives, ``FS:`` or ``A:`` to ``Z:``.
 
    :Operation: RIA_OP_SETLABEL 0x2C
    :C proto: rp6502.h
@@ -1687,7 +1685,7 @@ To write a launcher:
    of the ROM that exited.
 
 The launcher starts fresh each time, with every file closed and the
-console on 0, 1 and 2, so it keeps anything that it needs between runs in
+console on 0, 1, and 2, so it keeps anything that it needs between runs in
 a file, such as the next step of a shell. The
 registration clears when the launcher itself exits. When a ROM that the
 launcher starts does not load, the RIA prints the error on the console,
