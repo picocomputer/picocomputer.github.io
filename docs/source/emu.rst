@@ -14,23 +14,23 @@ Introduction
 ============
 
 The RP6502-EMU is the machine on the device you use every day, a
-Picocomputer 6502 hosted on a desktop or laptop running Windows, macOS or
-Linux. It plays ``.rp6502`` games and applications in a window, with the
-keyboard, mouse and gamepads of that computer. The same emulator is a
-RetroArch core, which reaches Android phones, tablets and TVs, and
-iPhone, iPad and Apple TV, and adds save states, rewind and netplay.
+Picocomputer 6502 hosted on a desktop or laptop running Windows, macOS,
+or Linux. It plays ``.rp6502`` games and applications in a window, with
+the keyboard, mouse, and gamepads of that computer. The same emulator is
+a RetroArch core, which reaches Android phones, tablets, and TVs, and
+iPhone, iPad, and Apple TV, and adds savestates, rewind, and netplay.
 
 The emulator is also the development machine. A project made from the
-:doc:`sdk` template runs in it from VS Code, with breakpoints, stepping
+:doc:`sdk` template runs in it from VS Code, with breakpoints, stepping,
 and variables in the C or assembly source. ``--debug`` opens a debugger
 for the whole machine over the emulated screen. A script works the
-keyboard, gamepads and pointer and checks the results, and a headless run
-puts a 6502 program in a shell pipeline.
+keyboard, gamepads, and pointer and checks the results, and a headless
+run puts a 6502 program in a shell pipeline.
 
-The debug adapter, a script read from ``-`` and a headless run all use
+The debug adapter, a script read from ``-``, and a headless run all use
 standard input and output. With the SDK, they give an AI assistant a full
 path down to the 6502: the assistant can build a program, run it, stop it
-at a breakpoint, read its memory and check the screen.
+at a breakpoint, read its memory, and check the screen.
 
 
 Install
@@ -53,26 +53,22 @@ may have it already.
 - **Linux** — built on Ubuntu 22.04, so it needs glibc 2.35 or
   later plus the EGL, OpenGL ES, and X11 runtime libraries. It supports
   both PipeWire and PulseAudio.
-  The tarball preserves the execute bit; if something
-  along the way stripped it, ``chmod +x rp6502-emu``.
-- **RetroArch** — the core is in the Online Updater, under
-  "Picocomputer 6502"; see `RetroArch`_ below.
+- **RetroArch** — see `RetroArch`_.
 
 
 Running Software
 ================
 
-6502 software is distributed as files ending in ``.rp6502``. Find them on
-Discord, which has a forum for ROMs, or on itch.io under the RP6502 tag:
-
-- https://discord.gg/TC6X8kTr6d
-- https://itch.io/games/tag-rp6502
-
-Start the emulator with a ROM, or drag one onto the window.
+6502 software is distributed as files ending in ``.rp6502``, and
+:ref:`Community <index-community>` on the home page lists where to find
+them. Start the emulator with a ROM, or drag one onto the window.
 
 .. code-block:: text
 
   rp6502-emu game.rp6502
+
+A ROM keeps its saves in a ``.sav`` beside it, so ``game.rp6502`` keeps
+them in ``game.sav``.
 
 
 .. _emu-retroarch:
@@ -80,25 +76,15 @@ Start the emulator with a ROM, or drag one onto the window.
 RetroArch
 =========
 
-The RP6502-EMU is also a libretro core, a module that RetroArch loads to
-emulate a computer or a game console. RetroArch reaches devices that a
-dedicated emulator would make no sense for: Android phones, tablets, and
-TVs; iPhone, iPad, and Apple TV; and Linux on ARM boards. Install the
-core from Online Updater > Core Downloader, under "Picocomputer 6502",
-then load a ``.rp6502`` ROM the way you would a cartridge. The core
-supports save states, and its emulation is deterministic, so rewind,
-run-ahead, and netplay all work. A save state can't be taken while a
-program has a file open for writing.
+The RP6502-EMU is also a core for RetroArch, which brings the
+Picocomputer to devices where a separate emulator would be awkward:
+Android phones, tablets, and TVs; iPhone, iPad, and Apple TV; and Linux on
+ARM boards. Install it from Online Updater > Core Downloader, under
+"Picocomputer 6502", then open a ``.rp6502`` ROM with Load Content.
 
-The core runs the ROM by its full path, so argv[0] is the absolute path
-of the file. A ROM whose path no program could name runs from the null
-drive as ``:name`` instead, as described in :ref:`Installed ROMs
-<port-installed-roms>`. ``SAVE:`` files go in an ``rp6502`` directory
-inside RetroArch's save directory. If RetroArch has no save directory,
-they go in the working directory when the ROM starts. A program starts
-in the working directory of RetroArch, and a program that changes
-directory changes RetroArch's as well, so the next program starts where
-the last one left off.
+A ROM keeps its saves in a ``.sav`` in RetroArch's save directory, or
+beside the ROM when that setting is empty. Savestates, rewind, run-ahead,
+and netplay work.
 
 RetroArch stands between the Picocomputer and the input devices, and
 each kind of input works its own way there:
@@ -116,18 +102,10 @@ each kind of input works its own way there:
   Focus for the keyboard." To turn Game Focus on each time a ROM starts or
   the menu closes, set Settings > Input > Auto Enable 'Game Focus' Mode
   to Detect.
-- **Tablet** — The mouse and a touchscreen both move the tablet's
-  pointer, and the mouse wheel is the tablet's wheel. A port set to
-  Lightgun drives the tablet in their place: the trigger is the left
-  button, Aux A the right button, and Aux B the middle button. The core
-  draws the tablet's pointer on the canvas. In a window with Game Focus
-  off, RetroArch's own cursor shows over it as well. Game Focus on hides
-  RetroArch's cursor.
-- **Mouse** — A program that reads the :ref:`mouse interface
-  <ria-mouse>` gets no movement, no buttons, and no wheel. A program for
-  RetroArch should read the :ref:`tablet <ria-tablet>` instead.
-- **Clipboard** — The clipboard is not shared with other apps. Copy and
-  paste work only inside the Picocomputer.
+- **Tablet** — The mouse, touchscreens and lightguns all drive the
+  :ref:`tablet <ria-tablet>`, and the :ref:`mouse <ria-mouse>` reports
+  nothing. On a lightgun, the trigger, Aux A and Aux B are the left,
+  right and middle buttons.
 
 
 .. _emu-toolchain:
@@ -218,27 +196,21 @@ work.
      - See `Scripting`_.
    * - ``--headless``
      - \-
-     - No window and no picture. The program reads and writes the host's
-       stdin, stdout and stderr, and its exit code becomes the emulator's.
+     - Run as a command-line program, without a window. The program reads
+       and writes the host's stdin, stdout, and stderr, and its exit code
+       becomes the emulator's.
        Implies ``--stdin``.
    * - ``--stdin``
      - \-
      - The host's stdin becomes the machine's console input. A terminal
        there attaches to the console. Implied by ``--headless``. See
        `In a Toolchain`_.
-   * - ``--install``
+   * - ``--save-file``
      - ``file``
-     - Install a file on the null drive, reached as ``:basename``. A
-       program runs an installed ROM with EXEC and opens any other
-       installed file for reading. Repeatable to sixteen. When no ROM is
-       named, the first one boots.
-   * - ``--save-dir``
-     - ``folder``
-     - The folder that holds ``SAVE:`` files. It is created the first
-       time a program creates a save. The default is
-       ``$XDG_DATA_HOME/rp6502``, or ``~/.local/share/rp6502``, on Linux,
-       ``~/Library/Application Support/io.github.picocomputer.rp6502-emu``
-       on macOS, and ``Saved Games\rp6502`` on Windows.
+     - The ``.sav`` that holds ``SAVE:`` for every ROM the emulator
+       starts. Without it, each ROM uses its own ``.sav``. A relative path
+       is from the directory the emulator starts in. A test uses it to
+       start from a known save or an empty one.
    * - ``--bgcolor``
      - ``RRGGBB``
      - Letterbox and pillarbox fill, with or without ``#``. Default
@@ -254,7 +226,7 @@ work.
    * - ``--memseed``
      - number
      - The seed of the random fill of RAM and XRAM, 0 to 4294967295.
-       Without it, the seed is new on every run.
+       By default, the seed is new on every run.
    * - ``--memfill``
      - byte
      - Fill RAM and XRAM with one byte, such as ``$00`` or ``0``, in place
@@ -262,7 +234,7 @@ work.
        ``--memfill``, not both.
    * - ``--mute``
      - \-
-     - No sound and no audio device opened at all. The sound generators
+     - Run silent, without opening an audio device. The sound generators
        still run, so a program behaves as it does with sound.
    * - ``--debug``
      - \-
@@ -497,8 +469,8 @@ UTF-8, so ``"caf\xC3\xA9"`` is ``"café"``.
      - Check that the clipboard holds exactly this text.
    * - ``discard [stdout|stderr|console]``
      - Drop what the program printed on that stream after the last match,
-       or on all three streams without a stream name. ``load`` keeps the captured output, so
-       discard it before you start a program again.
+       or on all three streams without a stream name. ``load`` keeps the
+       captured output, so discard it before you start a program again.
    * - ``peek [xram:|ram:]<addr> <byte>...``
      - Compare memory.
    * - ``poke [xram:|ram:|bus:|xbus:]<addr> <byte>...``
@@ -523,10 +495,6 @@ UTF-8, so ``"caf\xC3\xA9"`` is ``"café"``.
    * - ``state save "file"``,
        ``state load "file"``
      - Save the whole machine to a file, and load it back.
-   * - ``install "path" [NAME]``,
-       ``remove <NAME>``
-     - Install a file on the null drive as ``:NAME``, and remove it
-       again. The default name is the basename of the file.
    * - ``load "path"``
      - Boot a program. The machine must be stopped, since loading writes
        the memory a running program is using. The new program's ``.sym``
@@ -540,7 +508,8 @@ UTF-8, so ``"caf\xC3\xA9"`` is ``"café"``.
        replaces the stream.
    * - ``sys run|stop|break``
      - Start the machine, stop it, or interrupt it the way a break from
-       a terminal would.
+       a terminal would. ``sys stop`` and ``sys break`` close the
+       ``.sav``.
    * - ``reply [on|off]``
      - Answer every command on stdout. See `Driving it from a program`_.
    * - ``let name = expr``
