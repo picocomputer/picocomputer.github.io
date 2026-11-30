@@ -10,106 +10,39 @@ Introduction
 
 The RP6502-FPGA is the machine in fabric, a Picocomputer 6502 built from
 programmable logic. It runs ``.rp6502`` games and applications on two
-FPGA systems: the Analogue Pocket, a handheld game system, and the
-MiSTer, an FPGA system built on the Terasic DE10-Nano board. `Pocket`_
-and `MiSTer`_ show how to install and use the core on each.
+FPGA systems: the MiSTer, an FPGA system built on the Terasic DE10-Nano
+board, and the Analogue Pocket, a handheld game system. `MiSTer`_ and
+`Pocket`_ show how to install and use the core on each.
 
-6502 software is distributed as files ending in ``.rp6502``, and
-:ref:`Community <index-community>` on the home page lists where to find
-them.
+
+.. _fpga-inside:
+
+Inside the Core
+===============
 
 An :doc:`pico` is built from chips and two Pico 2 boards, and the
 :doc:`emu` models those chips in software. In the RP6502-FPGA, the chips
-are circuits in one FPGA: the 65C02, the 65C22, the registers of the
-:doc:`ria`, the renderer of the :doc:`vga` system, and the sound
-generators. The 6502 runs at up to 8 MHz. The rest of the RIA is the same
-software that the other machines run, on a small RISC-V processor that is
-also a circuit in the FPGA.
+are circuits in one FPGA, an Intel Cyclone V on both the MiSTer and the
+Pocket. The machine runs on a clock of 50.4 MHz, which is twice the
+25.2 MHz pixel clock of VGA timing.
 
-
-.. _fpga-pocket:
-
-Pocket
-======
-
-On the Analogue Pocket, the RP6502-FPGA is a core for openFPGA. The ROMs
-are on the microSD card, and the buttons of the Pocket are a gamepad. An
-Analogue Dock puts the picture on a TV and adds a keyboard, a mouse, and
-more gamepads. The Pocket can sleep in the middle of a program and wake
-where it stopped, and a Memory keeps a running program to load later.
-
-.. _fpga-install:
-
-Install on the Pocket
----------------------
-
-The core needs an Analogue Pocket with firmware 2.3 or later.
-
-Download ``rp6502-<version>-pocket.zip`` from the `releases page
-<https://github.com/picocomputer/rp6502/releases/latest>`__ and unpack it
-to the root of the microSD card. To update the core, unpack a newer zip
-over the old one. An openFPGA updater can also install the core and keep
-it current.
-
-
-.. _fpga-running:
-
-Running Software on the Pocket
-------------------------------
-
-Put the ROMs in ``Assets/rp6502/common/`` on the card. Open the core from
-the Pocket menu under openFPGA, and pick a ROM from the list shown when
-the core opens. Another ROM can be picked from the menu of the core while
-a program runs. A ROM can be up to 62 MB.
-
-A ROM keeps its saves in ``Saves/rp6502/common/`` on the card, in a
-``.sav`` named after it.
-
-.. _fpga-input:
-
-Input on the Pocket
--------------------
-
-The buttons of the Pocket are a gamepad, as :ref:`Gamepads
-<ria-gamepads>` on the RIA page describes.
-
-With an Analogue Dock, the core takes up to four devices, and each can be
-a gamepad, a keyboard, or a mouse. The keyboard has the layout of the
-Keyboard setting in `Settings on the Pocket`_. The mouse also drives the
-:ref:`tablet <ria-tablet>`.
-
-.. _fpga-settings:
-
-Settings on the Pocket
-----------------------
-
-The settings of the core set the layout of the keyboard and the time
-zone. They are in Core Settings in the Pocket's menu, and a change takes
-effect at once, without a restart.
-
-.. list-table::
-   :widths: 25 30 45
-   :header-rows: 1
-
-   * - Setting
-     - Values
-     - Description
-   * - Keyboard
-     - DK, DE, FR, PL-PROG, SE, US, US-INTL
-     - The layout of the keyboard. Default US.
-   * - UTC offset side
-     - East of Zulu +, West of Zulu -
-     - Whether local time is ahead of UTC or behind it. Default east.
-   * - UTC offset hours
-     - 0 to 14
-     - The hours of the offset. Default 0.
-   * - UTC offset minutes
-     - :00, :15, :30, :45
-     - The minutes of the offset. Default :00.
-
-The Pocket's clock is local time. Set the UTC offset to match it, so
-that programs get the right time, and change the offset when daylight
-saving time starts or ends.
+- **6502.** The 65C02 and the 65C22 are logic, and the 6502 runs at up
+  to 8 MHz. It steps on chosen cycles of the 50.4 MHz clock. Each 6502
+  cycle is a whole number of those cycles, and the average speed is
+  exactly the PHI2 speed that a program sets.
+- **Memory.** 6502 RAM and XRAM are each 64 KB of the block memory inside
+  the FPGA. The SDRAM holds the ROM and the software of the RIA.
+- **Host.** The rest of the :doc:`ria` is the same software that the
+  other machines run, on a soft CPU at 50.4 MHz: a Hazard3, an open
+  source 32-bit RISC-V processor. Its software is ``boot.bin`` on the
+  Pocket and ``boot.rom`` on the MiSTer, which the system loads into the
+  SDRAM when the core opens. The soft CPU runs it from there through an
+  8 KB cache.
+- **Video.** The VGA system is a hardware renderer. The software writes a
+  table of what to draw on each scanline, and the logic draws the canvas
+  at 60 Hz.
+- **Sound.** The PSG, the OPL2, and the PCM player are logic, mixed at
+  48 kHz.
 
 
 .. _fpga-mister:
@@ -219,28 +152,87 @@ the City to that time zone, so that programs get the right time. The
 core follows the daylight saving time of the zone, so the settings stay
 the same all year.
 
-.. _fpga-inside:
 
-Inside the Core
-===============
+.. _fpga-pocket:
 
-The FPGA of the Pocket and of the MiSTer is an Intel Cyclone V. The
-machine runs on a clock of 50.4 MHz, which is twice the 25.2 MHz pixel
-clock of VGA timing.
+Pocket
+======
 
-- **6502.** The 65C02 and the 65C22 are logic. The 6502 steps on chosen
-  cycles of the 50.4 MHz clock. Each 6502 cycle is a whole number of
-  those cycles, and the average speed is exactly the PHI2 speed that a
-  program sets.
-- **Memory.** 6502 RAM and XRAM are each 64 KB of the block memory inside
-  the FPGA. The SDRAM holds the ROM and the software of the RIA.
-- **Host.** The host is a soft CPU that runs at 50.4 MHz. It is a
-  Hazard3, an open source 32-bit RISC-V processor. Its software is
-  ``boot.bin`` on the Pocket and ``boot.rom`` on the MiSTer, which the
-  system loads into the SDRAM when the core opens. The soft CPU runs it
-  from there through an 8 KB cache.
-- **Video.** The VGA system is a hardware renderer. The software writes a
-  table of what to draw on each scanline, and the logic draws the canvas
-  with the timing of 640x480 at 60 Hz.
-- **Sound.** The PSG, the OPL2, and the PCM player are logic, mixed at
-  48 kHz.
+On the Analogue Pocket, the RP6502-FPGA is a core for openFPGA. The ROMs
+are on the microSD card, and the buttons of the Pocket are a gamepad. An
+Analogue Dock puts the picture on a TV and adds a keyboard, a mouse, and
+more gamepads. The Pocket can sleep in the middle of a program and wake
+where it stopped, and a Memory keeps a running program to load later.
+
+.. _fpga-install:
+
+Install on the Pocket
+---------------------
+
+The core needs an Analogue Pocket with firmware 2.3 or later.
+
+Download ``rp6502-<version>-pocket.zip`` from the `releases page
+<https://github.com/picocomputer/rp6502/releases/latest>`__ and unpack it
+to the root of the microSD card. To update the core, unpack a newer zip
+over the old one. An openFPGA updater can also install the core and keep
+it current.
+
+
+.. _fpga-running:
+
+Running Software on the Pocket
+------------------------------
+
+Put the ROMs in ``Assets/rp6502/common/`` on the card. Open the core from
+the Pocket menu under openFPGA, and pick a ROM from the list shown when
+the core opens. Another ROM can be picked from the menu of the core while
+a program runs. A ROM can be up to 62 MB.
+
+A ROM keeps its saves in ``Saves/rp6502/common/`` on the card, in a
+``.sav`` named after it.
+
+.. _fpga-input:
+
+Input on the Pocket
+-------------------
+
+The buttons of the Pocket are a gamepad, as :ref:`Gamepads
+<ria-gamepads>` on the RIA page describes.
+
+With an Analogue Dock, the core takes up to four devices, and each can be
+a gamepad, a keyboard, or a mouse. The keyboard has the layout of the
+Keyboard setting in `Settings on the Pocket`_. The mouse also drives the
+:ref:`tablet <ria-tablet>`.
+
+.. _fpga-settings:
+
+Settings on the Pocket
+----------------------
+
+The settings of the core set the layout of the keyboard and the time
+zone. They are in Core Settings in the Pocket's menu, and a change takes
+effect at once, without a restart.
+
+.. list-table::
+   :widths: 25 30 45
+   :header-rows: 1
+
+   * - Setting
+     - Values
+     - Description
+   * - Keyboard
+     - DK, DE, FR, PL-PROG, SE, US, US-INTL
+     - The layout of the keyboard. Default US.
+   * - UTC offset side
+     - East of Zulu +, West of Zulu -
+     - Whether local time is ahead of UTC or behind it. Default east.
+   * - UTC offset hours
+     - 0 to 14
+     - The hours of the offset. Default 0.
+   * - UTC offset minutes
+     - :00, :15, :30, :45
+     - The minutes of the offset. Default :00.
+
+The Pocket's clock is local time. Set the UTC offset to match it, so
+that programs get the right time, and change the offset when daylight
+saving time starts or ends.
