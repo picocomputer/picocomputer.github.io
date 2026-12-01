@@ -171,16 +171,37 @@ except ``autoplay``, which must not be blank.
 Saves
 -----
 
-A program keeps high scores and saved games in files on the ``SAVE:``
-drive, as described in :ref:`Saves <port-save>`. In a browser, those
-files are stored in an IndexedDB database, and ``db`` is the name of
-that database. A browser holds one set of IndexedDB databases for each
-web site. A site that holds the games of many people shares that set
-among them, so there, name the database with your full user name and the
-full project name, such as ``rumbledethumps-flappycoo``. A site of your
-own, such as a GitHub Pages site, ``<user>.github.io``, holds only your
-projects, so there the full project name is enough. With ``db`` blank,
-saves last until the page closes.
+The ``db`` setting names the browser database that keeps a game's saves
+between visits: the high scores and saved games its program writes to
+:ref:`SAVE: <port-save>`. Without it, a write to ``SAVE:`` fails.
+
+Give each game its own ``db``. A browser keeps one set of databases for
+each web site. itch.io serves everyone's games from one site, so there,
+name it after your account and the game, such as
+``rumbledethumps-flappycoo``. GitHub Pages gives you a site of your own,
+``<user>.github.io``, so there the game's name is enough.
+
+A game runs in one player at a time. A second player with the same
+``db``, such as one in another window, shows "This game is running in
+another player or window." and starts when the first one closes. A
+browser that blocks storage for the page shows "This browser does not let
+this page keep its saves." in place of the game.
+
+With ``footer`` set too, the links under the game include Download save
+and Upload save. Download save gives the game's saves as a ``.sav`` file,
+the same file the other machines keep, so saves move between them.
+Upload save replaces the saves with a ``.sav``, after asking, and starts
+the game again.
+
+A page of your own does the same with the player that ``rp6502()``
+returns:
+
+- ``downloadSave()`` downloads the game's ``.sav``.
+- ``uploadSave(file)`` replaces the saves with a ``File`` or ``Blob``,
+  such as one from an ``<input type="file">``, and starts the game again.
+
+Both need ``db`` and return a Promise. When one fails, the Promise is
+rejected with an ``Error`` whose message says why, for the page to show.
 
 .. _web-overlay:
 
