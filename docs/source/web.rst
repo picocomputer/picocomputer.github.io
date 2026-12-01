@@ -126,8 +126,7 @@ your own computer.
    * - ``db``
      - ``'username-mygame'``
      - The name of the browser database that keeps the saves of this game
-       between visits. Without it, saves last until the page closes. See
-       `Saves`_.
+       between visits. See `Saves`_.
    * - ``bgcolor``
      - ``'000000'``
      - The color around the picture when the player and the canvas have
@@ -166,7 +165,6 @@ your own computer.
 
 A setting that is left out, or left blank, is off or takes its default,
 except ``autoplay``, which must not be blank.
-
 
 .. _web-saves:
 
@@ -282,19 +280,21 @@ Then name it with ``overlay``:
 Footer
 ------
 
-``footer`` is a line under the game, such as the controls. Under it, a
-second line links to the GitHub repository in ``github``, to the ROM for
-download, and to this site:
+``footer`` puts a line of HTML under the game, such as the controls, and
+under that a line of links: to the GitHub repository in ``github``, to
+the ROM for download, to Download save and Upload save when the player
+has a ``db`` (see `Saves`_), and to this site. ``footer: true`` shows the
+links alone.
 
 .. code-block:: javascript
 
   footer: 'Arrows to move, Space to fire.',
   github: 'user/mygame',
 
-The footer is HTML, so it can include a link, which opens in a new tab with
-``target="_blank"`` instead of in place of the game. The game is scaled
-to the space above the footer. Without ``footer``, there is no footer; a
-page of your own can put any HTML under the container instead.
+The footer line is HTML, so it can hold a link. Give a link
+``target="_blank"`` so that it opens in a new tab instead of in place of
+the game. The game is scaled to the space above the footer. In place of
+``footer``, a page of your own can put any HTML under the container.
 
 License Notices
 ---------------
@@ -327,34 +327,35 @@ button of the first one lower:
   </script>
 
 A page loads ``rp6502.js`` once, for any number of players. Each call
-makes a separate player, with a separate program, screen and sound.
+makes a separate player, with a separate program, screen, and sound.
 ``rp6502()`` returns the player, an object with ``element``, the
-container, and ``destroy()``.
+container, and the methods ``destroy()``, ``downloadSave()``, and
+``uploadSave()``. `Saves`_ describes the last two.
 
-Keys, a paste and gamepads go to the player with the focus, and a click
+Keys, a paste, and gamepads go to the player with the focus, and a click
 on a player moves the focus to it. On a page that cannot scroll, as
 described in `Click to Play`_, keys go to the last player clicked while
-nothing in the page has the focus, and to the first player before any
-click. Players that run at the same time need different ``db`` names,
-because a database is used by one player at a time.
+the focus is on the page itself, and to the first player until a click.
+Players that run at the same time must have different ``db`` values, as
+`Saves`_ describes.
 
 Removing a Player
 -----------------
 
-``destroy()`` stops the program, stores the saves, frees the database for
-another player, and removes everything the player added to the
-container. It returns a Promise that resolves when the saves are stored.
-A new player can go in the same container at once. For a new player with
-the same ``db``, wait for the Promise first, as in this function, which
-changes the program:
+``destroy()`` stops the program, stores its saves, and removes
+everything the player added to the container. It returns a Promise that
+resolves once the saves are stored. A new player can go in the same
+container at once, but one with the same ``db`` waits until the saves
+are stored, as `Saves`_ describes. This function waits for
+``destroy()``, so it can change the game or start the same game again:
 
 .. code-block:: javascript
 
-  let player = rp6502('game', 'one.rp6502', {db: 'me-games'});
+  let player = rp6502('game', 'one.rp6502', {db: 'me-one'});
 
-  async function change(rom) {
+  async function change(rom, db) {
     await player.destroy();
-    player = rp6502('game', rom, {db: 'me-games'});
+    player = rp6502('game', rom, {db});
   }
 
 Removing the container from the page does not stop the player, so call

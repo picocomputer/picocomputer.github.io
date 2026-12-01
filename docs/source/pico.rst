@@ -195,9 +195,8 @@ from flash alone, and ``SET BOOT`` picks an installed ROM to load at
 power-on. Installed ROMs are on the :ref:`null drive <port-null-drive>`,
 ``:``, where a ROM installed as NAME is ``:NAME``.
 
-Each ROM keeps its high scores and saved games in a ``.sav`` file on a
-USB drive. :ref:`Save Files <port-sav>` on the :doc:`port` page shows
-where.
+A ROM keeps its saves in a ``.sav`` beside it on the USB drive. An
+installed ROM keeps its ``.sav`` in the current directory when it starts.
 
 The ``DISK`` commands work on a whole drive. ``FORMAT`` and ``ERASE`` ask
 you to type YES before they start.
