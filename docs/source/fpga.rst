@@ -31,13 +31,13 @@ Pocket. The machine runs on a clock of 50.4 MHz, which is twice the
   cycle is a whole number of those cycles, and the average speed is
   exactly the PHI2 speed that a program sets.
 - **Memory.** 6502 RAM and XRAM are each 64 KB of the block memory inside
-  the FPGA. The SDRAM holds the ROM and the software of the RIA.
+  the FPGA. The ROM and the software of the RIA are in the SDRAM on the
+  Pocket and in the DE10-Nano's own DDR3 on the MiSTer.
 - **Host.** The rest of the :doc:`ria` is the same software that the
   other machines run, on a soft CPU at 50.4 MHz: a Hazard3, an open
   source 32-bit RISC-V processor. Its software is ``boot.bin`` on the
-  Pocket and ``boot.rom`` on the MiSTer, which the system loads into the
-  SDRAM when the core opens. The soft CPU runs it from there through an
-  8 KB cache.
+  Pocket and ``boot.rom`` on the MiSTer, which the system loads when the
+  core opens. The soft CPU runs it through a cache.
 - **Video.** The VGA system is a hardware renderer. The software writes a
   table of what to draw on each scanline, and the logic draws the canvas
   at 60 Hz.
@@ -59,7 +59,7 @@ board.
 Install on the MiSTer
 ---------------------
 
-The core needs a MiSTer with an SDRAM board.
+The core runs on a bare DE10-Nano, with no SDRAM board or other add-on.
 
 The MiSTer's own updater can install the core and keep it up to date.
 Download `downloader_rp6502.zip
@@ -81,7 +81,7 @@ Running Software on the MiSTer
 Put the ROMs in ``games/RP6502/`` on the card. Open RP6502 from the
 Computer menu. With no ROM loaded, the core shows a title screen with its
 version and its keys. Press Win+F12 to open the core's menu, and pick a
-ROM with Load ROM. A ROM can be up to 30 MB. Reset in the menu starts the
+ROM with Load ROM. A ROM can be up to 128 MB. Reset in the menu starts the
 ROM again.
 
 A ROM keeps its saves in ``saves/RP6502/`` on the SD card, in a ``.sav``
