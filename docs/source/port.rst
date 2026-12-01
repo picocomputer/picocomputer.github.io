@@ -509,55 +509,36 @@ EACCES there, and the next READDIR continues with the next entry.
 Working Directory
 -----------------
 
-A relative path starts from the current directory of the current drive.
-Where that is when a machine starts differs: the root of ``MSC0:`` on an
-:doc:`pico`, ``FS:/Saves/rp6502/common`` on the Pocket, the directory
-the :doc:`emu` was started from, the working directory of RetroArch when
-the core runs there, and the root, ``FS:/``, on an :doc:`web`.
+A relative path starts from the current directory of the current drive,
+and CHDIR changes it. A CHDIR into a directory on another drive also makes
+that drive current. Each drive keeps the last directory used on it, so a
+later CHDIR to the device name of the drive alone, such as ``MSC1:``,
+returns to that directory.
 
-The Pocket keeps its ROMs in ``FS:/Assets/rp6502/common``, apart from
-its working directory. The relative path of an EXEC starts from that
-directory on the Pocket, so a program there runs another ROM by its file
-name alone. Every other relative path starts from the working directory.
+An :doc:`pico` boots to the root of ``MSC0:``, and the monitor and
+programs move it from there. The :doc:`emu` starts in the directory it
+was started from. The other machines start in ``SAVE:/``, their only
+drive.
 
-The :doc:`emu` and the :doc:`web` never change the current drive or
-directory themselves. Only CHDIR from a program changes them, and a ROM
-starts with the drive and directory that the ROM before it left. On an
-:doc:`pico`, an :ref:`NFC card <pico-nfc>` that names a file is
-different: the ROM starts in the directory that holds it.
+.. _port-null-drive:
 
-A CHDIR into a directory on another drive also makes that drive current.
-Each drive keeps the last directory used on it, so a later CHDIR to the
-device name of the drive alone, such as ``MSC1:``, returns to that
-directory. On a machine with one drive, a CHDIR to its device name alone
-succeeds and changes nothing. The Pocket is the exception. It has one
-fixed directory, so a CHDIR there fails with ENOSYS unless its path is
-the one that GETCWD returns.
-
-.. _port-installed-roms:
-
-Installed ROMs
+The Null Drive
 --------------
 
-The null drive, ``:``, holds ROMs and other files that come from outside
-the filesystem. A program runs an installed ROM with EXEC and the name
-``:name``, and case does not matter in the name.
+The null drive, ``:``, holds ROMs that start from somewhere a program
+cannot open, so a ROM there has only its file name, as ``:name`` in
+argv[0].
 
-How a ROM gets onto the null drive depends on the machine. On an
-:doc:`pico`, the INSTALL command of the :ref:`monitor <pico-monitor>`
-puts a ROM in flash, where it stays. On the :doc:`emu`, ``--install``
-puts a file there for one run, and on the :doc:`web`, the ``install``
-setting of the web player puts one there for one visit. The Pocket has no
-installed ROMs.
-
-The RP6502-EMU, RetroArch included, and the RP6502-WEB also run a ROM from
-the null drive when no program could name its path, as when the path is
-longer than 255 bytes, or has a character that the code page cannot hold
-or that FAT refuses. That ROM has ``:name`` in argv[0].
-
-On the RP6502-EMU and the RP6502-WEB, a program can also open an
-installed file for reading, such as a BASIC program. Every other call on
-a ``:`` path fails with ENODEV.
+- On an :doc:`pico`, the null drive holds the ROMs installed in flash,
+  which run without a USB drive. The INSTALL command of the
+  :ref:`monitor <pico-monitor>` installs a ROM, and REMOVE deletes it. A
+  program starts an installed ROM with EXEC and ``:name``, in any case.
+- In RetroArch, on an :doc:`web`, and on the Pocket, it holds the ROM the
+  player loaded, by its file name. The MiSTer does not tell the core the
+  file name, so there every ROM is ``:MiSTer.rp6502``.
+- The :doc:`emu` uses it for a ROM whose full path a program cannot use:
+  longer than 255 bytes, or with a character the code page or FAT cannot
+  hold.
 
 .. _port-compatibility:
 
@@ -565,9 +546,8 @@ Compatibility
 -------------
 
 The table sums up how the filesystems of the machines differ. The
-RP6502-EMU column holds for RetroArch too, except that its working
-directory at start is the working directory of RetroArch, and RetroArch
-has no ``--install``.
+RP6502-FPGA column is for the Pocket and the MiSTer, and RetroArch
+matches the RP6502-WEB column.
 
 .. list-table::
    :header-rows: 1
@@ -579,59 +559,28 @@ has no ``--install``.
      - RP6502-EMU
      - RP6502-WEB
    * - Drives
-     - ``MSC0:``–``MSC9:``, or ``0:``–``9:``
-     - ``FS:``
-     - ``FS:``, or ``A:``–``Z:`` on Windows
-     - ``FS:``
+     - ``MSC0:``–``MSC9:``, or ``0:``–``9:``, and ``SAVE:``
+     - ``SAVE:``
+     - ``FS:``, or ``A:``–``Z:`` on Windows, and ``SAVE:``
+     - ``SAVE:``
    * - Working directory at start
      - ``MSC0:/``
-     - ``FS:/Saves/rp6502/common``
+     - ``SAVE:/``
      - the directory the emulator was started from
-     - ``FS:/``
-   * - Installed ROMs
-     - INSTALL, kept in flash
-     - none
-     - ``--install``, for one run
-     - ``install``, for one visit
-   * - Volume label
-     - the FAT label
-     - ENOSYS
-     - ENOSYS
-     - ENOSYS
-   * - GETFREE
-     - the FAT volume
-     - ENOSYS
-     - the host volume
-     - the storage estimate of the browser
+     - ``SAVE:/``
+   * - Null drive
+     - the ROMs that INSTALL puts in flash
+     - the loaded ROM, by file name; ``:MiSTer.rp6502`` on the MiSTer
+     - a ROM whose full path a program cannot use, by file name
+     - the loaded ROM, by file name
    * - Case in names
      - ignored
      - ignored
-     - matters on Linux, ignored on macOS and Windows
-     - matters
-   * - Names outside the code page, in a listing or GETCWD
-     - the 8.3 name, which opens the file
-     - not applicable
-     - character 127, and the name cannot be opened
-     - character 127, and the name cannot be opened
-   * - Durability limit
-     - unplugging a drive before close or syncfs loses data
-     - the Pocket sends no reply once data is written, so syncfs cannot
-       wait for it
-     - a crash of the computer before syncfs loses data
-     - with ``db``, close queues the save and syncfs waits for it;
-       without ``db``, saves last until the page closes
-
-The Pocket also has limits of its own. It opens files by path, but it has
-no directory operations and no listing:
-
-- STAT, REMOVE, RENAME, MKDIR, CHMOD, UTIME, GETLABEL, SETLABEL, and
-  GETFREE fail with ENOSYS. So does a CHDIR, unless its path is the one
-  that GETCWD returns.
-- OPENDIR, READDIR, CLOSEDIR, TELLDIR, SEEKDIR, and REWINDDIR fail with
-  ENOSYS.
-- An open fails with EACCES for the root of the card,
-  ``Assets/rp6502/common``, ``Saves/rp6502/common``, and the directories
-  above them. An open of any other directory is sent to the Pocket as the
-  open of a file.
-- A seek past the end that cannot extend a file fails with EIO, because
-  the Pocket has no error for a full card.
+     - matters on Linux, ignored on macOS, Windows, and ``SAVE:``
+     - ignored
+   * - A name the code page cannot show, in a listing or GETCWD
+     - its 8.3 name, which opens the file
+     - its 8.3 name, which opens the file
+     - character 127 in place of each such character, which makes the
+       name fail to open; on ``SAVE:``, its 8.3 name
+     - its 8.3 name, which opens the file
