@@ -1019,11 +1019,10 @@ commands:
      - Description
    * - ``Emu(*args)``
      - Starts the emulator with the arguments that ``rp6502_test()``
-       passes to the Python test. ``Emu()`` adds the arguments passed to
-       it: emulator options, a ROM, and after ``"--"``, arguments for the
-       ROM. When the two sets give the same option other than
-       ``--install``, both give a ROM, or both give arguments for the ROM,
-       ``Emu()`` raises ``ScriptError``.
+       gives the Python test, then the arguments passed to ``Emu()``:
+       emulator options, a ROM, and after ``"--"``, arguments for the
+       ROM. An option, a ROM, or ROM arguments given in both raise
+       ``ScriptError``.
    * - ``cmd(line)``
      - Sends one script command, and returns the text after ``ok``, such
        as the bytes from ``dump``. A ``fail`` raises ``ScriptError``.
@@ -1074,12 +1073,10 @@ Run the tests from the Testing view of the Side Bar, or with ``ctest``:
 
   ctest --test-dir build/cc65/debug
 
-Each test runs in its own directory, with its own save directory. With the
-``cc65/Debug`` preset, a test named ``input`` runs in
-``build/cc65/debug/test/input/``, and its save directory is
-``build/cc65/debug/test/input/save/``.
-The save directory is emptied when the test starts, so the files of a
-failed test stay until that test runs again.
+Each test runs in its own directory. With the ``cc65/Debug`` preset, a
+test named ``input`` runs in ``build/cc65/debug/test/input/``, and the
+``.sav`` files of what it saved are there too. :ref:`Opening a .sav
+<port-open-sav>` shows how to look inside one.
 
 To find programs that read uninitialized memory, the emulator fills RAM
 and XRAM with random values. The values are different in each run, so a
@@ -1388,7 +1385,8 @@ each of them keeps the file name of its release:
 
 .. code-block:: text
 
-  rp6502-<version>-windows.zip
+  rp6502-<version>-windows-x64.zip
+  rp6502-<version>-windows-arm64.zip
   rp6502-<version>-macos.zip
   rp6502-<version>-linux-x86_64.tar.gz
   rp6502-<version>-linux-aarch64.tar.gz

@@ -101,7 +101,9 @@ height is filled, as ``#game`` fills the window here.
 A browser does not run a web player opened as a file, from a ``file://``
 address, because the ROM and the WebAssembly load only from a web server.
 To try a page on your own computer, start a web server in its folder and
-open http://localhost:8000.
+open http://localhost:8000. Anywhere else, serve the page over https: a
+browser gives no sound to a page served over plain http, except from
+your own computer.
 
 .. code-block:: text
 
@@ -114,12 +116,6 @@ open http://localhost:8000.
    * - Setting
      - Example
      - Description
-   * - ``install``
-     - ``'game.bas'``
-     - More files for the program, as a path from ``index.html`` or a
-       list of paths. Each one is installed on the null drive, where the
-       program reads it as ``:`` followed by the file name, in any case.
-       See :ref:`Installed ROMs <port-installed-roms>`.
    * - ``title``
      - ``'My Game'``
      - The name in the browser tab while keys go to this player. Without
@@ -129,8 +125,8 @@ open http://localhost:8000.
      - The arguments for the program, argv[1] and on.
    * - ``db``
      - ``'username-mygame'``
-     - The name of the IndexedDB database for saves. Without it, saves
-       last until the page closes. See `Saves`_.
+     - The name of the browser database that keeps the saves of this game
+       between visits. See `Saves`_.
    * - ``bgcolor``
      - ``'000000'``
      - The color around the picture when the player and the canvas have
@@ -161,38 +157,51 @@ open http://localhost:8000.
        ``id``. See `Click to Play`_.
    * - ``footer``
      - ``'Arrows to move.'``
-     - A line of HTML under the game, with links under it. See `Footer`_.
+     - A line of HTML under the game, with links under it, or ``true``
+       for the links alone. See `Footer`_.
    * - ``github``
      - ``'user/mygame'``
      - The GitHub repository linked under the footer.
 
 A setting that is left out, or left blank, is off or takes its default,
-except ``autoplay``, which must not be blank. For example, Microsoft
-BASIC loads and runs a program named as an argument, and ``-c1`` keeps
-the keyboard in capitals:
-
-.. code-block:: javascript
-
-  rp6502('game', 'basic.rp6502', {
-    install: 'game.bas',
-    args:    ['-c1', ':GAME.BAS'],
-  });
+except ``autoplay``, which must not be blank.
 
 .. _web-saves:
 
 Saves
 -----
 
-A program keeps high scores and saved games in files on the ``SAVE:``
-drive, as described in :ref:`Saves <port-save>`. In a browser, those
-files are stored in an IndexedDB database, and ``db`` is the name of
-that database. A browser holds one set of IndexedDB databases for each
-web site. A site that holds the games of many people shares that set
-among them, so there, name the database with your full user name and the
-full project name, such as ``rumbledethumps-flappycoo``. A site of your
-own, such as a GitHub Pages site, ``<user>.github.io``, holds only your
-projects, so there the full project name is enough. With ``db`` blank,
-saves last until the page closes.
+The ``db`` setting names the browser database that keeps a game's saves
+between visits: the high scores and saved games its program writes to
+:ref:`SAVE: <port-save>`. Without it, a write to ``SAVE:`` fails.
+
+Give each game its own ``db``. A browser keeps one set of databases for
+each web site. itch.io serves everyone's games from one site, so there,
+name it after your account and the game, such as
+``rumbledethumps-flappycoo``. GitHub Pages gives you a site of your own,
+``<user>.github.io``, so there the game's name is enough.
+
+A game runs in one player at a time. A second player with the same
+``db``, such as one in another window, shows "This game is running in
+another player or window." and starts when the first one closes. A
+browser that blocks storage for the page shows "This browser does not let
+this page keep its saves." in place of the game.
+
+With ``footer`` set too, the links under the game include Download save
+and Upload save. Download save gives the game's saves as a ``.sav`` file,
+the same file the other machines keep, so saves move between them.
+Upload save replaces the saves with a ``.sav``, after asking, and starts
+the game again.
+
+A page of your own does the same with the player that ``rp6502()``
+returns:
+
+- ``downloadSave()`` downloads the game's ``.sav``.
+- ``uploadSave(file)`` replaces the saves with a ``File`` or ``Blob``,
+  such as one from an ``<input type="file">``, and starts the game again.
+
+Both need ``db`` and return a Promise. When one fails, the Promise is
+rejected with an ``Error`` whose message says why, for the page to show.
 
 .. _web-overlay:
 
@@ -292,19 +301,21 @@ Then name it with ``overlay``:
 Footer
 ------
 
-``footer`` is a line under the game, such as the controls. Under it, a
-second line links to the GitHub repository in ``github``, to the ROM for
-download, and to this site:
+``footer`` puts a line of HTML under the game, such as the controls, and
+under that a line of links: to the GitHub repository in ``github``, to
+the ROM for download, to Download save and Upload save when the player
+has a ``db`` (see `Saves`_), and to this site. ``footer: true`` shows the
+links alone.
 
 .. code-block:: javascript
 
   footer: 'Arrows to move, Space to fire.',
   github: 'user/mygame',
 
-The footer is HTML, so it can include a link, which opens in a new tab with
-``target="_blank"`` instead of in place of the game. The game is scaled
-to the space above the footer. Without ``footer``, there is no footer; a
-page of your own can put any HTML under the container instead.
+The footer line is HTML, so it can hold a link. Give a link
+``target="_blank"`` so that it opens in a new tab instead of in place of
+the game. The game is scaled to the space above the footer. In place of
+``footer``, a page of your own can put any HTML under the container.
 
 License Notices
 ---------------
@@ -337,34 +348,35 @@ button of the first one lower:
   </script>
 
 A page loads ``rp6502.js`` once, for any number of players. Each call
-makes a separate player, with a separate program, screen and sound.
+makes a separate player, with a separate program, screen, and sound.
 ``rp6502()`` returns the player, an object with ``element``, the
-container, and ``destroy()``.
+container, and the methods ``destroy()``, ``downloadSave()``, and
+``uploadSave()``. `Saves`_ describes the last two.
 
-Keys, a paste and gamepads go to the player with the focus, and a click
+Keys, a paste, and gamepads go to the player with the focus, and a click
 on a player moves the focus to it. On a page that cannot scroll, as
 described in `Click to Play`_, keys go to the last player clicked while
-nothing in the page has the focus, and to the first player before any
-click. Players that run at the same time need different ``db`` names,
-because a database is used by one player at a time.
+the focus is on the page itself, and to the first player until a click.
+Players that run at the same time must have different ``db`` values, as
+`Saves`_ describes.
 
 Removing a Player
 -----------------
 
-``destroy()`` stops the program, stores the saves, frees the database for
-another player, and removes everything the player added to the
-container. It returns a Promise that resolves when the saves are stored.
-A new player can go in the same container at once. For a new player with
-the same ``db``, wait for the Promise first, as in this function, which
-changes the program:
+``destroy()`` stops the program, stores its saves, and removes
+everything the player added to the container. It returns a Promise that
+resolves once the saves are stored. A new player can go in the same
+container at once, but one with the same ``db`` waits until the saves
+are stored, as `Saves`_ describes. This function waits for
+``destroy()``, so it can change the game or start the same game again:
 
 .. code-block:: javascript
 
-  let player = rp6502('game', 'one.rp6502', {db: 'me-games'});
+  let player = rp6502('game', 'one.rp6502', {db: 'me-one'});
 
-  async function change(rom) {
+  async function change(rom, db) {
     await player.destroy();
-    player = rp6502('game', rom, {db: 'me-games'});
+    player = rp6502('game', rom, {db});
   }
 
 Removing the container from the page does not stop the player, so call

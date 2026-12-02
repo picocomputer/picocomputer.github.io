@@ -291,6 +291,8 @@ ARGV
    :errno: EINVAL
 
 
+.. _api-exec:
+
 EXEC
 ~~~~
 
@@ -298,51 +300,62 @@ EXEC
                 lib int ria_execl (const char *path, ...)
                 lib int ria_execv (const char *path, char * const argv[])
 
-   ``ria_execl()`` and ``ria_execv()`` start another ROM. ``path`` is the path
-   of the ROM. The arguments of the new ROM are the strings after ``path`` in
+   ``ria_execl()`` and ``ria_execv()`` end the running ROM and start
+   another, such as the game that a menu ROM picks. ``path`` is the path of
+   the ROM. The arguments of the new ROM are the strings after ``path`` in
    ``ria_execl()``, or the array ``argv`` in ``ria_execv()``, and each list
-   ends with NULL. Unlike the POSIX ``execl()`` and ``execv()``, the arguments
-   do not repeat the path, which saves RAM. In the new ROM, ``argv[0]`` is the
-   absolute path of the ROM, with its drive, or ``:NAME`` for a ROM on the null
-   drive, as :ref:`Installed ROMs <port-installed-roms>` describes. The
-   arguments follow it, so the first argument of the call, ``argv[0]`` of
-   ``ria_execv()``, becomes ``argv[1]`` in the new ROM.
+   ends with NULL. Unlike the POSIX ``execl()`` and ``execv()``, the
+   arguments do not repeat the path. An assembly program calls ``_exec()``
+   with the path and the arguments in the layout that `ARGV`_ describes.
+   EXEC works on an :doc:`pico` and the :doc:`emu`.
 
-   After a successful call, the RIA stops the 6502, loads the new ROM, and
-   starts it. When the ROM does not load, the 6502 stays stopped and the RIA
-   prints the error on the console. An :doc:`pico` returns to its monitor.
-   The :doc:`emu` exits, unless it runs with ``--debug``. The other machines
-   stay stopped. The ROM does not load when the file is missing or is not a
-   valid ROM, when its absolute path is longer than 255 bytes, or when the
-   argv data with that path does not fit in 512 bytes.
+   In the new ROM, ``argv[0]`` is the absolute path of the ROM, with its
+   drive, such as ``MSC0:/games/hopper.rp6502``. A ROM on the null drive,
+   ``:``, has ``:name`` instead, as :ref:`The Null Drive <port-null-drive>`
+   describes. The arguments follow ``argv[0]``, so the first argument of
+   the call, ``argv[0]`` of ``ria_execv()``, becomes ``argv[1]`` in the
+   new ROM.
 
-   The new ROM gets the file descriptors of the ROM that called, as they
-   are, so a ROM can put a file or another console stream on ``stdin``,
-   ``stdout``, or ``stderr`` before it starts another. An open file of
-   ``ROM:`` or ``SAVE:`` belongs to the ROM that opened it, so while one is
-   open the call fails with EBUSY. When the last ROM of the chain exits,
-   every file closes, and the console is on 0, 1, and 2 again as
-   ``CON:0``, ``CON:1``, and ``CON:2``.
+   A successful call does not return: the new ROM starts in place of the
+   ROM that called. The new ROM gets the file descriptors of that ROM as
+   they are, so a ROM can put a file or another console stream on
+   ``stdin``, ``stdout``, or ``stderr`` before it starts another. The
+   current directory stays the same.
 
-   To run again when the new ROM exits, a ROM first registers as the
-   `Launcher`_.
+   When a ROM started by EXEC exits, every file closes, and the console is
+   on 0, 1, and 2 again as ``CON:0``, ``CON:1``, and ``CON:2``. A ROM that
+   registered as the `Launcher`_ then runs again. Otherwise, the machine
+   does what `EXIT`_ describes.
 
-   ``ria_execl()`` and ``ria_execv()`` take at most 16 strings, the path and up
-   to 15 arguments, in at most 512 bytes with the offset table. A call over
-   either limit returns -1 with EINVAL.
+   In these cases the call returns -1 and the ROM that called keeps
+   running:
 
-   The EXEC data has the same layout as the ARGV data, with at least one
-   string. With the terminator of its last string, it has at most 512 bytes.
-   Each string starts after the zero of the string before it, in the
-   order of the offset table. The path in ``argv[0]`` has at most 255 bytes.
-   The RIA checks the layout and the length of the path, but does not check
-   that the path is a ROM that loads. When a check fails, the call fails with
-   EINVAL.
+   - EACCES: ``path`` is on ``ROM:`` or ``SAVE:``, or ``SAVE:`` is the
+     current drive. These two drives belong to the running ROM, and the new
+     ROM gets its own :ref:`SAVE: <port-save>`, so start the new ROM from
+     another drive.
+   - EBUSY: a file on ``ROM:`` or ``SAVE:`` is open. Close these files
+     before the call.
+   - EINVAL: ``path`` is longer than 255 bytes; ``ria_execl()`` or
+     ``ria_execv()`` was given more than 15 arguments, or strings and an
+     offset table of more than 512 bytes; or the data of ``_exec()`` does
+     not have the layout that `ARGV`_ describes.
+   - ENOSYS: the machine is RetroArch, a web player, the Pocket, or the
+     MiSTer.
+
+   The call checks the path and the data, then stops the ROM that called
+   and loads the new one. A load error comes after the stop, so the RIA
+   prints it on the console. The launcher does not run, and the machine
+   does what `EXIT`_ describes for a ROM with no launcher, with an exit
+   code of 1. The load fails when the file is missing or is not a valid
+   ROM, when its absolute path is longer than 255 bytes, when the absolute
+   path and the arguments together take more than 512 bytes, or when its
+   ``.sav`` cannot be used, as :ref:`Save Files <port-sav>` describes.
 
    :Operation: RIA_OP_EXEC 0x09
    :C proto: rp6502.h
    :returns: Does not return on success. -1 on error.
-   :errno: EBUSY, EINVAL
+   :errno: EACCES, EBUSY, EINVAL, ENOSYS
 
 
 EXIT
@@ -685,7 +698,7 @@ STAT
    :param dirent: The returned f_stat_t data.
    :returns: 0 on success. -1 on error.
    :a regs: return
-   :errno: EACCES, EINVAL, EIO, ENODEV, ENOENT, ENOMEM, ENOSYS
+   :errno: EACCES, EINVAL, EIO, ENODEV, ENOENT, ENOMEM
 
 
 REMOVE
@@ -703,7 +716,7 @@ REMOVE
    :param name: Path of the file or the directory to remove.
    :returns: 0 on success. -1 on error.
    :a regs: return
-   :errno: EACCES, EBUSY, EEXIST, EINVAL, EIO, ENODEV, ENOENT, ENOMEM, ENOSYS
+   :errno: EACCES, EBUSY, EEXIST, EINVAL, EIO, ENODEV, ENOENT, ENOMEM
 
 
 UNLINK
@@ -718,7 +731,7 @@ UNLINK
    :C proto: unistd.h
    :param name: Path of the file to remove.
    :returns: 0 on success. -1 on error.
-   :errno: EACCES, EBUSY, EINVAL, EIO, ENODEV, ENOENT, ENOMEM, ENOSYS
+   :errno: EACCES, EBUSY, EINVAL, EIO, ENODEV, ENOENT, ENOMEM
 
 
 RMDIR
@@ -733,7 +746,7 @@ RMDIR
    :C proto: unistd.h
    :param name: Path of the directory to remove.
    :returns: 0 on success. -1 on error.
-   :errno: EACCES, EBUSY, EEXIST, EINVAL, EIO, ENODEV, ENOENT, ENOMEM, ENOSYS
+   :errno: EACCES, EBUSY, EEXIST, EINVAL, EIO, ENODEV, ENOENT, ENOMEM
 
 
 RENAME
@@ -752,8 +765,7 @@ RENAME
    :param newname: New path.
    :returns: 0 on success. -1 on error.
    :a regs: return
-   :errno: EACCES, EBUSY, EEXIST, EINVAL, EIO, ENODEV, ENOENT, ENOMEM, ENOSPC,
-      ENOSYS
+   :errno: EACCES, EBUSY, EEXIST, EINVAL, EIO, ENODEV, ENOENT, ENOMEM, ENOSPC
 
 
 CHMOD
@@ -773,7 +785,7 @@ CHMOD
    :param mask: Attributes to change.
    :returns: 0 on success. -1 on error.
    :a regs: return, mask
-   :errno: EACCES, EINVAL, EIO, ENODEV, ENOENT, ENOMEM, ENOSYS
+   :errno: EACCES, EINVAL, EIO, ENODEV, ENOENT, ENOMEM
 
 
 UTIME
@@ -795,7 +807,7 @@ UTIME
    :param crtime: Creation time.
    :returns: 0 on success. -1 on error.
    :a regs: return
-   :errno: EACCES, EINVAL, EIO, ENODEV, ENOENT, ENOMEM, ENOSYS
+   :errno: EACCES, EINVAL, EIO, ENODEV, ENOENT, ENOMEM
 
 
 MKDIR
@@ -810,7 +822,7 @@ MKDIR
    :param name: Path of the directory to make.
    :returns: 0 on success. -1 on error.
    :a regs: return
-   :errno: EACCES, EEXIST, EINVAL, EIO, ENODEV, ENOENT, ENOMEM, ENOSPC, ENOSYS
+   :errno: EACCES, EEXIST, EINVAL, EIO, ENODEV, ENOENT, ENOMEM, ENOSPC
 
 
 Directories
@@ -828,7 +840,7 @@ OPENDIR
    :param name: Path of a directory.
    :returns: Directory descriptor. -1 on error.
    :a regs: return
-   :errno: EACCES, EINVAL, EIO, EMFILE, ENODEV, ENOENT, ENOMEM, ENOSYS
+   :errno: EACCES, EINVAL, EIO, EMFILE, ENODEV, ENOENT, ENOMEM
 
 
 READDIR
@@ -846,7 +858,7 @@ READDIR
    :param dirdes: Directory descriptor from f_opendir().
    :returns: 0 on success. -1 on error.
    :a regs: return, dirdes
-   :errno: EACCES, EBADF, EINVAL, EIO, ENOENT, ENOMEM, ENOSYS
+   :errno: EACCES, EBADF, EINVAL, EIO, ENOENT, ENOMEM
 
 
 CLOSEDIR
@@ -861,7 +873,7 @@ CLOSEDIR
    :param dirdes: Directory descriptor from f_opendir().
    :returns: 0 on success. -1 on error.
    :a regs: return, dirdes
-   :errno: EBADF, EINVAL, ENOSYS
+   :errno: EBADF, EINVAL
 
 
 TELLDIR
@@ -877,7 +889,7 @@ TELLDIR
    :param dirdes: Directory descriptor from f_opendir().
    :returns: Location. -1 on error.
    :a regs: dirdes
-   :errno: EBADF, EINVAL, ENOSYS
+   :errno: EBADF, EINVAL
 
 
 SEEKDIR
@@ -894,7 +906,7 @@ SEEKDIR
    :param dirdes: Directory descriptor from f_opendir().
    :returns: 0 on success. -1 on error.
    :a regs: return, dirdes
-   :errno: EACCES, EBADF, EINVAL, EIO, ENODEV, ENOENT, ENOMEM, ENOSYS
+   :errno: EACCES, EBADF, EINVAL, EIO, ENODEV, ENOENT, ENOMEM
 
 
 REWINDDIR
@@ -910,7 +922,7 @@ REWINDDIR
    :param dirdes: Directory descriptor from f_opendir().
    :returns: 0 on success. -1 on error.
    :a regs: return, dirdes
-   :errno: EACCES, EBADF, EINVAL, EIO, ENODEV, ENOENT, ENOSYS
+   :errno: EACCES, EBADF, EINVAL, EIO, ENODEV, ENOENT
 
 
 Drives
@@ -929,7 +941,7 @@ CHDIR
    :param name: Path of the directory to make current.
    :returns: 0 on success. -1 on error.
    :a regs: return
-   :errno: EACCES, EINVAL, EIO, ENODEV, ENOENT, ENOMEM, ENOSYS
+   :errno: EACCES, EINVAL, EIO, ENODEV, ENOENT, ENOMEM
 
 
 .. _api-getcwd:
@@ -959,8 +971,12 @@ GETLABEL
 
 .. c:function:: int f_getlabel (const char* drive, char* label)
 
-   ``f_getlabel()`` returns the volume label of a drive. ``label`` must hold 12
-   bytes, 11 and the terminator. Only an :doc:`pico` has volume labels.
+   ``f_getlabel()`` returns the volume label of a drive, the name that a
+   file manager shows for it, and returns the length of the label.
+   ``label`` must hold 12 bytes: 11 and the terminator. A blank label
+   comes back as an empty string. The call works on :doc:`pico` USB drives and on
+   ``SAVE:`` (see :ref:`Saves <port-save>`). On the :doc:`emu`, it fails
+   with ENOSYS on the host's own drives, ``FS:`` or ``A:`` to ``Z:``.
 
    :Operation: RIA_OP_GETLABEL 0x2D
    :C proto: rp6502.h
@@ -976,8 +992,12 @@ SETLABEL
 
 .. c:function:: int f_setlabel (const char* name)
 
-   ``f_setlabel()`` changes the volume label of a drive. A label has at most 11
-   characters. Only an :doc:`pico` has volume labels.
+   ``f_setlabel()`` changes the volume label of a drive, the name that a
+   file manager shows for it. ``name`` is the device name of the drive
+   followed by the new label, such as ``MSC0:GAMES``. A label has at most
+   11 characters. The call works on :doc:`pico` USB drives and on ``SAVE:`` (see
+   :ref:`Saves <port-save>`). On the :doc:`emu`, it fails with ENOSYS on
+   the host's own drives, ``FS:`` or ``A:`` to ``Z:``.
 
    :Operation: RIA_OP_SETLABEL 0x2C
    :C proto: rp6502.h
@@ -1011,7 +1031,7 @@ GETFREE
    :param total: The returned total space.
    :returns: 0 on success. -1 on error.
    :a regs: return
-   :errno: EACCES, EINVAL, EIO, ENODEV, ENOENT, ENOMEM, ENOSYS
+   :errno: EACCES, EINVAL, EIO, ENODEV, ENOENT, ENOMEM
 
 
 Line Editor
@@ -1559,8 +1579,8 @@ Each RIA attribute has a value from 0 to 0x7FFFFFFF.
    * - | 0x03
        | ``RIA_ATTR_RLN_LENGTH``
      - The maximum number of characters that the user can type into a
-       line of the :ref:`line editor <term-nonblocking-read-line>`, 0 to
-       255. It is 254 after a reset of the 6502. With 0, the user can
+       line of the :ref:`line editor <term-nonblocking-read-line>`, from
+       0 to 255. It is 254 after a reset of the 6502. With 0, the user can
        enter only a blank line.
    * - | 0x04
        | ``RIA_ATTR_LRAND``
@@ -1665,7 +1685,7 @@ To write a launcher:
    of the ROM that exited.
 
 The launcher starts fresh each time, with every file closed and the
-console on 0, 1 and 2, so it keeps anything that it needs between runs in
+console on 0, 1, and 2, so it keeps anything that it needs between runs in
 a file, such as the next step of a shell. The
 registration clears when the launcher itself exits. When a ROM that the
 launcher starts does not load, the RIA prints the error on the console,

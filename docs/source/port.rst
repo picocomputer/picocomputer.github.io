@@ -242,61 +242,33 @@ analog values. A game that reads only the digital bits works with every
 gamepad, including those without analog sticks or triggers.
 
 
-.. _port-filesystems:
-
-Filesystems
-===========
-
-.. note::
-
-   This section still needs a major review to bring it up to the standard
-   of the manual. The information is all here, but it is poorly organized
-   and repeats itself.
-
-A program that reads its data from ``ROM:`` and keeps its saves in
-``SAVE:`` opens its files the same way on every machine. `Data Files`_
-and `Saves`_ show how, and `Durability`_ says when a save is stored.
-
-The subsections after Durability are for a program that opens the user's
-own files, such as an editor or a shell. On every machine, the characters
-of a name follow the rules of FAT, the filesystem of USB drives and memory
-cards. The machines keep their files in different places, though, and
-differ in a few details.
-
-Data Files
-----------
-
-Graphics, levels, and other data that a program reads are most portable
-as named assets inside the ROM, added with ``rp6502_asset()`` as shown in
-:ref:`Adding Assets <sdk-assets>`. A program opens one as ``ROM:`` plus
-its name on every machine, wherever the ROM is and whatever the working
-directory is.
-
-Files beside the ROM are less portable. A program can open them by
-replacing the file name at the end of argv[0], the absolute path of the
-ROM. argv[0] starts with the drive, however the ROM was started:
-``MSC0:/games/hopper.rp6502``, ``C:/games/hopper.rp6502``, or
-``FS:/home/user/hopper.rp6502``. A short device name typed before an
-absolute path, as in ``0:/games/hopper.rp6502``, stays short. A ROM from
-the null drive has ``:name`` in argv[0] and no directory, as `Installed
-ROMs`_ describes. A web player has no directory beside its ROM either.
-The files that its ``install`` setting names are on the null drive.
-
 .. _port-save:
 
 Saves
------
+=====
 
-The working directory can be any directory, such as the one a shell was
-in when it started the emulator, or the one a launcher left. So a
-portable program does not build the path of a save from the working
-directory. A path that starts with ``SAVE:`` names a save, a file in the
-save directory of the machine, and each machine keeps that directory
-where saves belong. On an :doc:`pico`, the save directory is the working
-directory when the ROM starts.
+``SAVE:`` is a drive that holds the saves of the running ROM, such as its
+high scores and saved games. Each ROM has its own. It is there on every
+machine, so a program that keeps its saves on ``SAVE:`` finds them again
+wherever the player runs it, whatever the working directory is.
 
-This program keeps a high score in ``SAVE:hopper.hiscore``. It reads the
-score when it starts, and it writes a new one when the player beats it.
+``SAVE:`` is a FAT drive that holds 64 MB, and every call that works on a
+USB drive works on it too. A save name is any FAT name, and a program may
+keep its saves in directories of its own. `Names`_ and `Files and
+Directories`_ give the rules that a FAT drive follows. The machine keeps
+each ROM's ``SAVE:`` in one file, its ``.sav``, as `Save Files`_
+describes.
+
+These practices give a save the best chance of surviving a write error, a
+removed drive, or a power failure:
+
+- Write the save under a new name, store it with ``syncfs()``, close it,
+  and rename it over the old one. At start, when the old name is
+  missing, load the new one.
+- Check what every call returns. When one fails, tell the player that the
+  game was not saved.
+
+This code saves and loads a game that way, in ``SAVE:game``:
 
 .. code-block:: C
 
@@ -304,82 +276,16 @@ score when it starts, and it writes a new one when the player beats it.
    #include <stdio.h>
    #include <unistd.h>
 
-   unsigned hiscore;
-
-   void hiscore_load(void)
-   {
-       int fd = open("SAVE:hopper.hiscore", O_RDONLY);
-       if (fd < 0)
-           return;
-       if (read(fd, &hiscore, sizeof hiscore) != sizeof hiscore)
-           hiscore = 0;
-       close(fd);
-   }
-
-   void hiscore_save(void)
-   {
-       int fd = open("SAVE:hopper.hiscore", O_WRONLY | O_CREAT | O_TRUNC);
-       if (fd < 0)
-           return;
-       write(fd, &hiscore, sizeof hiscore);
-       syncfs(fd);
-       close(fd);
-   }
-
-   int main(void)
-   {
-       unsigned score = 0;
-       int c;
-       hiscore_load();
-       printf("High score %u. Type a line, one point a letter.\n", hiscore);
-       while ((c = getchar()) != '\n' && c != EOF)
-           ++score;
-       if (score > hiscore)
-       {
-           hiscore = score;
-           hiscore_save();
-           puts("New high score!");
-       }
-       return 0;
-   }
-
-On the first run there is no save yet, so the open fails and the high
-score stays 0. O_TRUNC empties the file before the new score is written,
-so a save never keeps the end of a longer one. ``syncfs()`` returns once
-the save is stored, as `Durability`_ describes.
-
-A save is opened with :ref:`OPEN <api-open>` and O_RDONLY, O_WRONLY, or
-O_RDWR, plus any of O_CREAT, O_TRUNC, O_EXCL, and O_APPEND. The program
-can then read, write, seek within the file, call syncfs, and close it.
-Only an open works on a ``SAVE:`` path. Every other call on one, such as
-STAT, REMOVE, or OPENDIR, fails with ENODEV, or ENOSYS on the Pocket. The
-file behind a save is an ordinary file, and on some machines another path
-to its directory can stat or unlink it, but the directory differs by
-machine and only ``SAVE:`` works on all of them.
-
-A save slot holds a game in progress. It is written the same way, with a
-structure in place of the score and the slot number in the name. This
-code goes with the program above:
-
-.. code-block:: C
-
    struct
    {
        unsigned char level;
-       unsigned char lives;
        unsigned score;
    } game;
 
-   int slot_open(unsigned slot, int flags)
+   /* Returns 0 when the game was saved. */
+   int game_save(void)
    {
-       char name[24];
-       sprintf(name, "SAVE:hopper.slot%u", slot);
-       return open(name, flags);
-   }
-
-   int slot_save(unsigned slot)
-   {
-       int fd = slot_open(slot, O_WRONLY | O_CREAT | O_TRUNC);
+       int fd = open("SAVE:game.new", O_WRONLY | O_CREAT | O_TRUNC);
        if (fd < 0)
            return -1;
        if (write(fd, &game, sizeof game) != sizeof game || syncfs(fd) < 0)
@@ -387,12 +293,17 @@ code goes with the program above:
            close(fd);
            return -1;
        }
-       return close(fd);
+       if (close(fd) < 0)
+           return -1;
+       return rename("SAVE:game.new", "SAVE:game");
    }
 
-   int slot_load(unsigned slot)
+   /* Returns 0 when a saved game was loaded. */
+   int game_load(void)
    {
-       int n, fd = slot_open(slot, O_RDONLY);
+       int n, fd = open("SAVE:game", O_RDONLY);
+       if (fd < 0)
+           fd = open("SAVE:game.new", O_RDONLY);
        if (fd < 0)
            return -1;
        n = read(fd, &game, sizeof game);
@@ -400,114 +311,139 @@ code goes with the program above:
        return n == sizeof game ? 0 : -1;
    }
 
-A game with save slots also clears them and shows which are in use.
-Because only an open works on a ``SAVE:`` path, a save is cleared by
-emptying it with O_TRUNC, and its size is read with
-``lseek(fd, 0, SEEK_END)``. An empty slot then loads as no save, the same
-as a slot that was never written.
+A program calls ``game_save()`` and, when it returns -1, tells the player
+that the game was not saved.
 
-.. code-block:: C
+.. _port-drive-removed:
 
-   int slot_clear(unsigned slot)
-   {
-       int fd = slot_open(slot, O_WRONLY | O_TRUNC);
-       if (fd < 0)
-           return -1;
-       return close(fd);
-   }
+When a Save Fails
+-----------------
 
-   long slot_size(unsigned slot)
-   {
-       long size;
-       int fd = slot_open(slot, O_RDONLY);
-       if (fd < 0)
-           return 0;
-       size = lseek(fd, 0, SEEK_END);
-       close(fd);
-       return size;
-   }
+Once a ROM has started, a call on ``SAVE:`` that fails returns its errno
+to the program. A write fails with ENOSPC when ``SAVE:`` is full. When
+the ``.sav`` itself cannot be written or made, such as on a full card or
+disk, or in a directory that cannot be written, the call fails with EIO.
+Where a machine has nowhere to keep the ``.sav``, as `Save Files`_ lists,
+``SAVE:`` starts empty and every write to it fails with EACCES.
 
-A save name is 1 to 32 characters from ``A``–``Z``, ``a``–``z``,
-``0``–``9``, ``.``, ``-``, and ``_``. It does not end in ``.``, and it is
-not one of the names that Windows reserves for devices, ``CON``, ``PRN``,
-``AUX``, ``NUL``, ``COM1`` to ``COM9``, or ``LPT1`` to ``LPT9``, alone or
-with an extension. Any other name fails with EINVAL on every machine, so a
-name that works on one machine works on all of them. The saves are in one
-flat directory, so a name has no directories in it, but
-``SAVE:/hopper.slot0`` and ``SAVE:hopper.slot0`` are the same save, so
-code that joins a directory and a name with ``/`` works.
+.. _port-sav:
 
-Many games can share one save directory, so a save name starts with a
-short name for the game. The recommended form is that name, a dot, and a
-suffix, such as ``SAVE:hopper.hiscore``, ``SAVE:hopper.slot0``, or
-``SAVE:hopper.X42``. Case in a save name matters on some machines and not
-on others, as `Names`_ describes, so open a save with the exact case of
-its name, and do not create two saves whose names differ only in case.
-
-The save directory is fixed when a ROM starts, so a CHDIR by the program
-does not move its saves. A missing directory is created the first time a
-program creates a save, so a game that never saves leaves nothing behind.
-The Pocket cannot create directories, so its save directory is shipped
-with the core. The save directory on each machine is:
-
-- On an :doc:`pico`, the working directory when the ROM starts.
-- On the Pocket, ``/Saves/rp6502/common/``.
-- On the :doc:`emu` on Linux, the directory given with ``--save-dir``,
-  else ``$XDG_DATA_HOME/rp6502/``, which is ``~/.local/share/rp6502/`` by
-  default.
-- On the RP6502-EMU on macOS, the directory given with ``--save-dir``,
-  else ``~/Library/Application Support/io.github.picocomputer.rp6502-emu/``.
-- On the RP6502-EMU on Windows, the directory given with ``--save-dir``,
-  else ``Saved Games\rp6502\``.
-- In RetroArch, ``rp6502/`` in the save directory of RetroArch, or the
-  working directory when the ROM starts if RetroArch has no save
-  directory.
-- On an :doc:`web`, the browser's storage, in the database that the
-  ``db`` setting of the web player names, as :ref:`Saves <web-saves>` on
-  the RP6502-WEB page describes. Without ``db``, saves last only until the
-  page closes.
-
-.. _port-durability:
-
-Durability
+Save Files
 ----------
 
-Written data is stored in two steps: ``close()`` passes it on for storage,
-and ``syncfs()`` returns once it is stored. The examples in `Saves`_ call
-``syncfs()`` before ``close()``. What survives a failure differs by
-machine:
+Each ROM's ``SAVE:`` is kept in one file, the ``.sav`` of the ROM. It is
+named after the ROM, with ``.sav`` in place of ``.rp6502``, so
+``hopper.rp6502`` keeps its saves in ``hopper.sav``. A ROM with any other
+name gets ``.sav`` added to it. The file is made when the program first
+writes to ``SAVE:``, and it grows as the game saves more.
 
-- On an :doc:`pico`, close and syncfs write the data to the drive.
-  The buffers aren't nearly large enough to survive the time it takes
-  to reach for and remove a USB drive.
-- On the Pocket, a successful syncfs does not mean the data is on the
-  card, because the Pocket sends no reply once the data is written.
-  But like the :doc:`pico`, buffers are too small to be of concern.
-- On the :doc:`emu` on Linux, macOS, and Windows, written data survives a
-  crash of the emulator, and syncfs keeps it through a crash of the whole
-  computer.
-- In RetroArch, a save is as durable as on the system RetroArch runs on.
-- On an :doc:`web` with the ``db`` setting, close queues a save to the
-  browser's storage, and syncfs waits until the save is stored. Without
-  ``db``, nothing outlasts the page.
+The ``.sav`` holds every save of the game, so it is the file to look
+after. Copy it to back up the saves or to take them to another machine,
+and delete it to start the game over. Where the ``.sav`` is beside the
+ROM, move or rename it with the ROM, or the ROM starts without its saves.
+
+A machine keeps the ``.sav`` of a ROM:
+
+- On an :doc:`pico`, beside the ROM on the USB drive. An installed ROM
+  keeps its ``.sav`` in the current directory when it starts, which is the
+  root of ``MSC0:`` at power-on. With no USB drive, an installed ROM keeps
+  no saves.
+- On the Pocket, in ``Saves/rp6502/common/`` on the card.
+- On the MiSTer, in ``saves/RP6502/`` on the SD card.
+- On the :doc:`emu`, beside the ROM.
+- In RetroArch, in its save directory, or beside the content when that
+  setting is empty.
+- On an :doc:`web`, in the browser database that the ``db`` setting
+  names, as :ref:`Saves <web-saves>` on the RP6502-WEB page describes.
+  Without ``db``, the game keeps no saves.
+
+A machine refuses to start a ROM whose ``.sav`` it cannot use, and the
+console says why:
+
+- ``?Save file in use by another emulator``: another :doc:`emu` has the
+  ``.sav`` open.
+- ``?Save file read-only``: the ``.sav`` cannot be written. Where
+  ``SAVE:`` is the only drive, as `Drives`_ lists, it is also the message
+  for a directory that the ``.sav`` cannot be made in.
+- ``?Save file invalid``: the ``.sav`` is empty or is not a FAT volume.
+- ``?Save file unreadable``: the ``.sav`` cannot be opened for another
+  reason.
+
+RetroArch then fails to load the content, and its log gives the message.
+A web player shows it on the page. To start the ROM, fix the cause or
+delete the ``.sav``.
+
+.. _port-open-sav:
+
+Opening a .sav
+~~~~~~~~~~~~~~
+
+A ``.sav`` can be opened on a computer to read, copy, or change the saves
+of a game. It is the image of one 64 MB FAT16 volume that starts at the
+first byte of the file, as on a floppy disk. The ``.sav`` ends after the
+last part of the volume in use, so most tools see a volume that ends
+early. Close the emulator or RetroArch first, since a running ROM holds
+its ``.sav``.
+
+- `mtools <https://www.gnu.org/software/mtools/>`__ reads and writes a
+  ``.sav`` as it is. ``mdir -i hopper.sav ::`` lists the saves, and
+  ``mcopy -i hopper.sav ::/GAME .`` copies the saved game out. The
+  ``.sav`` grows to hold what is copied in.
+- `7-Zip <https://www.7-zip.org/>`__ lists and extracts its files, and
+  reports the short file as an unexpected end of archive. 7-Zip only
+  reads a FAT image.
+- Tools that want the whole volume, such as ``fsck.vfat`` or a loop
+  mount, take it once it is padded with zeros to its full size. The
+  padded ``.sav`` still works, so padding it is safe:
+
+  .. code-block:: sh
+
+     python3 -c "import os,sys;os.truncate(sys.argv[1],64<<20)" hopper.sav
+
+  Afterwards, this cuts the zeros at the end off again, so the ``.sav``
+  returns to its usual size. It only removes zeros, so it never changes
+  the volume, and it does not recover the space of files a tool deleted:
+
+  .. code-block:: sh
+
+     python3 -c "import os,sys;p=sys.argv[1];d=open(p,'rb').read();os.truncate(p,-(-len(d.rstrip(b'\0'))//512)*512)" hopper.sav
+
+On an :doc:`web`, the ``.sav`` is in the browser, and :ref:`Saves
+<web-saves>` on the RP6502-WEB page shows how to download and upload it.
+
+.. _port-filesystems:
+
+Filesystems
+===========
+
+Games keep their data as assets on ``ROM:``, as :ref:`Adding Assets
+<sdk-assets>` shows, and their saves on ``SAVE:``, as `Saves`_ describes.
+The rest of this section is for programs that work with the user's own
+files, such as editors, compilers, and shells. On every machine, a name
+follows the rules of FAT, the filesystem of USB drives and memory cards,
+but the machines keep the user's files in different places and differ in
+a few details.
 
 Drives
 ------
 
 A program that opens the user's files works with paths, and a path can
 start with the device name of a drive. The device name always ends in
-``:``, and the path follows the colon directly, as in ``MSC0:/games``. An
-:doc:`pico` mounts its USB drives as ``MSC0:`` to ``MSC9:``, and ``0:``
-to ``9:`` are short names for the same drives. On the :doc:`emu` on
-Windows, the drives are the drive letters, ``A:`` to ``Z:``. Every other
-machine has a single root, named ``FS:``, so ``FS:/games`` and ``/games``
-are the same directory there. A path with no device name works on every
-machine, and a path that names a drive works only where that drive
-exists. A path that names a drive the machine lacks fails with ENODEV.
+``:``, and the path follows the colon directly, as in ``MSC0:/games``.
+The drives are:
 
-Other device names, such as ``CON:``, ``TTY:``, ``ROM:``, and ``SAVE:``,
-name a device that a program opens like a file. These four exist on
-every machine, and a device name that a machine lacks fails with ENODEV.
+- On an :doc:`pico`, the USB drives, ``MSC0:`` to ``MSC9:``. ``0:`` to
+  ``9:`` are short names for the same drives.
+- On the :doc:`emu` on Windows, the drive letters, ``A:`` to ``Z:``.
+- On the :doc:`emu` on Linux and macOS, ``FS:``, the one root of the
+  computer. ``FS:/games`` and ``/games`` are the same directory while
+  ``FS:`` is the current drive.
+- On every machine, ``SAVE:``, as `Saves`_ describes. In RetroArch, on an
+  :doc:`web`, on the Pocket, and on the MiSTer, it is the only drive.
+
+A path with no device name works on every machine, and a path that names
+a drive works only where that drive exists.
+
 
 Names
 -----
@@ -522,183 +458,84 @@ fails with ENODEV. A ``:`` after it fails with EINVAL. The characters
 that FAT refuses in a name also fail with EINVAL: ``"``, ``*``, ``<``,
 ``>``, ``?``, ``|``, a control character, and character 127. These rules
 hold on every machine, even on Linux and macOS, which allow most of these
-characters in a name. On Windows, a file also cannot be named ``CON``,
-``PRN``, ``AUX``, ``NUL``, ``CONIN$``, ``CONOUT$``, ``COM1`` to ``COM9``,
-or ``LPT1`` to ``LPT9``, with or without an extension, and those names
-fail with EINVAL there.
+characters in a name. On the drive letters of the :doc:`emu` on
+Windows, a file also cannot be named ``CON``, ``PRN``, ``AUX``, ``NUL``,
+``CONIN$``, ``CONOUT$``, ``COM1`` to ``COM9``, or ``LPT1`` to ``LPT9``,
+with or without an extension, and those names fail with EINVAL there.
 
 Text on a Picocomputer uses a code page, a set of 256 characters chosen
 with ``RIA_ATTR_CODE_PAGE``. A file put on a drive by another computer can
 have a name with a character the code page cannot hold, or one that FAT
 refuses, such as ``:``. A listing shows character 127 in place of each
 such character, and the file cannot be opened, because character 127 is
-refused in a path. On an :doc:`pico`, a name with a character the code
-page cannot hold is listed instead by its 8.3 name, a short name that a
-FAT drive stores beside each long name: up to eight characters, a dot,
-and up to three more, such as ``NOTES~1.TXT``. The 8.3 name opens the
-file.
+refused in a path. On a FAT drive (a USB drive of an :doc:`pico`, or
+``SAVE:`` on any machine), a name with a character the code page cannot
+hold is listed instead by its 8.3 name, a short name that a FAT drive
+stores beside each long name: up to eight characters, a dot, and up to
+three more, such as ``NOTES~1.TXT``. The 8.3 name opens the file.
 
 Case in a name is ignored on some machines and matters on others, so
 ``Save.dat`` and ``save.dat`` are one file on an :doc:`pico` and two on
-Linux. No machine changes the case of a name. A portable program opens a
-file with the exact case of its name, as if case always mattered, and
-picks a name for a new file as if case never mattered, so a new file
-cannot replace one whose name differs only in case.
+Linux. Every machine keeps the case of a name as written. A portable
+program opens a file with the exact case of its name, as if case always
+mattered, and picks a name for a new file as if case never mattered, so
+a new file cannot replace one whose name differs only in case.
+
 
 .. _port-files:
 
 Files and Directories
 ---------------------
 
-A file can be open for reading on several descriptors at once. On a USB
-drive of an :doc:`pico`, a file that is open for writing has no other
-descriptor: an open of it fails with EBUSY, and so does an open for
-writing of a file that is open, and a REMOVE or a RENAME of an open
-file. The other machines allow these. A portable program closes a file
-before it opens that file again to write it, and before a REMOVE
-removes it or a RENAME moves or replaces it. On an :doc:`pico` and on
-Windows, a REMOVE of the current directory also fails with EBUSY.
+A FAT drive, which is a USB drive of an :doc:`pico` and ``SAVE:`` on
+every machine, locks a file while it is open. Until every descriptor on
+the file is closed, opening it for writing, removing it, or renaming it
+fails with EBUSY. A file that is open for writing cannot be opened again
+at all, and the current directory cannot be removed. A host drive of the
+:doc:`emu` follows the rules of the computer it runs on, and those differ
+from one operating system to the next.
 
-A RENAME that replaces an entry is atomic on Linux and macOS, on the
-:doc:`web`, and for a file on Windows. On an :doc:`pico`, and for a
-directory on Windows, RENAME removes the entry at the new name first, and
-then renames. When the rename fails after that, the entry at the new name
-is gone and the old name stays in place.
+On a FAT drive, a RENAME onto a name that already exists removes the
+existing entry first, so the replace is not atomic: if the rename then
+fails, the old entry is gone.
 
-On the :doc:`emu` on Linux and macOS, and on the :doc:`web`, CHMOD
-changes only Read Only, and UTIME sets only the modification date and
-time. There, STAT and READDIR report Hidden for a name that starts with
-``.``, Archive for every file, and never System. A READDIR of an entry
-whose information the host cannot read, such as a broken symbolic link,
-fails with ENOENT or EACCES there, and the next READDIR continues with
-the next entry.
+On ``FS:``, on the :doc:`emu` on Linux and macOS, CHMOD changes only Read
+Only, and UTIME sets only the modification date and time. There, STAT
+and READDIR report Hidden for a name that starts with ``.``, Archive for
+every file, and never System. A READDIR of an entry whose information the
+host cannot read, such as a broken symbolic link, fails with ENOENT or
+EACCES there, and the next READDIR continues with the next entry.
 
 Working Directory
 -----------------
 
-A relative path starts from the current directory of the current drive.
-Where that is when a machine starts differs: the root of ``MSC0:`` on an
-:doc:`pico`, ``FS:/Saves/rp6502/common`` on the Pocket, the directory
-the :doc:`emu` was started from, the working directory of RetroArch when
-the core runs there, and the root, ``FS:/``, on an :doc:`web`.
+A relative path starts from the current directory of the current drive,
+and CHDIR changes it. A CHDIR into a directory on another drive also makes
+that drive current. Each drive keeps the last directory used on it, so a
+later CHDIR to the device name of the drive alone, such as ``MSC1:``,
+returns to that directory.
 
-The Pocket keeps its ROMs in ``FS:/Assets/rp6502/common``, apart from
-its working directory. The relative path of an EXEC starts from that
-directory on the Pocket, so a program there runs another ROM by its file
-name alone. Every other relative path starts from the working directory.
+An :doc:`pico` boots to the root of ``MSC0:``, and the monitor and
+programs move it from there. The :doc:`emu` starts in the directory it
+was started from. The other machines start in ``SAVE:/``, their only
+drive.
 
-The :doc:`emu` and the :doc:`web` never change the current drive or
-directory themselves. Only CHDIR from a program changes them, and a ROM
-starts with the drive and directory that the ROM before it left. On an
-:doc:`pico`, an :ref:`NFC card <pico-nfc>` that names a file is
-different: the ROM starts in the directory that holds it.
+.. _port-null-drive:
 
-A CHDIR into a directory on another drive also makes that drive current.
-Each drive keeps the last directory used on it, so a later CHDIR to the
-device name of the drive alone, such as ``MSC1:``, returns to that
-directory. On a machine with one drive, a CHDIR to its device name alone
-succeeds and changes nothing. The Pocket is the exception. It has one
-fixed directory, so a CHDIR there fails with ENOSYS unless its path is
-the one that GETCWD returns.
-
-.. _port-installed-roms:
-
-Installed ROMs
+The Null Drive
 --------------
 
-The null drive, ``:``, holds ROMs and other files that come from outside
-the filesystem. A program runs an installed ROM with EXEC and the name
-``:name``, and case does not matter in the name.
+The null drive, ``:``, holds ROMs that start from somewhere a program
+cannot open, so a ROM there has only its file name, as ``:name`` in
+argv[0].
 
-How a ROM gets onto the null drive depends on the machine. On an
-:doc:`pico`, the INSTALL command of the :ref:`monitor <pico-monitor>`
-puts a ROM in flash, where it stays. On the :doc:`emu`, ``--install``
-puts a file there for one run, and on the :doc:`web`, the ``install``
-setting of the web player puts one there for one visit. The Pocket has no
-installed ROMs.
-
-The RP6502-EMU, RetroArch included, and the RP6502-WEB also run a ROM from
-the null drive when no program could name its path, as when the path is
-longer than 255 bytes, or has a character that the code page cannot hold
-or that FAT refuses. That ROM has ``:name`` in argv[0].
-
-On the RP6502-EMU and the RP6502-WEB, a program can also open an
-installed file for reading, such as a BASIC program. Every other call on
-a ``:`` path fails with ENODEV.
-
-.. _port-compatibility:
-
-Compatibility
--------------
-
-The table sums up how the filesystems of the machines differ. The
-RP6502-EMU column holds for RetroArch too, except that its working
-directory at start is the working directory of RetroArch, and RetroArch
-has no ``--install``.
-
-.. list-table::
-   :header-rows: 1
-   :widths: 20 20 20 20 20
-
-   * -
-     - RP6502-PICO
-     - RP6502-FPGA
-     - RP6502-EMU
-     - RP6502-WEB
-   * - Drives
-     - ``MSC0:``–``MSC9:``, or ``0:``–``9:``
-     - ``FS:``
-     - ``FS:``, or ``A:``–``Z:`` on Windows
-     - ``FS:``
-   * - Working directory at start
-     - ``MSC0:/``
-     - ``FS:/Saves/rp6502/common``
-     - the directory the emulator was started from
-     - ``FS:/``
-   * - Installed ROMs
-     - INSTALL, kept in flash
-     - none
-     - ``--install``, for one run
-     - ``install``, for one visit
-   * - Volume label
-     - the FAT label
-     - ENOSYS
-     - ENOSYS
-     - ENOSYS
-   * - GETFREE
-     - the FAT volume
-     - ENOSYS
-     - the host volume
-     - the storage estimate of the browser
-   * - Case in names
-     - ignored
-     - ignored
-     - matters on Linux, ignored on macOS and Windows
-     - matters
-   * - Names outside the code page, in a listing or GETCWD
-     - the 8.3 name, which opens the file
-     - not applicable
-     - character 127, and the name cannot be opened
-     - character 127, and the name cannot be opened
-   * - Durability limit
-     - unplugging a drive before close or syncfs loses data
-     - the Pocket sends no reply once data is written, so syncfs cannot
-       wait for it
-     - a crash of the computer before syncfs loses data
-     - with ``db``, close queues the save and syncfs waits for it;
-       without ``db``, saves last until the page closes
-
-The Pocket also has limits of its own. It opens files by path, but it has
-no directory operations and no listing:
-
-- STAT, REMOVE, RENAME, MKDIR, CHMOD, UTIME, GETLABEL, SETLABEL, and
-  GETFREE fail with ENOSYS. So does a CHDIR, unless its path is the one
-  that GETCWD returns.
-- OPENDIR, READDIR, CLOSEDIR, TELLDIR, SEEKDIR, and REWINDDIR fail with
-  ENOSYS.
-- An open fails with EACCES for the root of the card,
-  ``Assets/rp6502/common``, ``Saves/rp6502/common``, and the directories
-  above them. An open of any other directory is sent to the Pocket as the
-  open of a file.
-- A seek past the end that cannot extend a file fails with EIO, because
-  the Pocket has no error for a full card.
+- On an :doc:`pico`, the null drive holds the ROMs installed in flash,
+  which run without a USB drive. The INSTALL command of the
+  :ref:`monitor <pico-monitor>` installs a ROM, and REMOVE deletes it. A
+  program starts an installed ROM with EXEC and ``:name``, in any case.
+- In RetroArch, on an :doc:`web`, and on the Pocket, it holds the ROM the
+  player loaded, by its file name. The MiSTer does not tell the core the
+  file name, so there every ROM is ``:MiSTer.rp6502``.
+- The :doc:`emu` uses it for a ROM whose full path a program cannot use:
+  longer than 255 bytes, or with a character the code page or FAT cannot
+  hold.
