@@ -270,6 +270,16 @@ ARGV
 
       void *__argv_mem(size_t size) { return malloc(size); }
 
+   A program written for another system has no ``__argv_mem()``. It can
+   opt in from ``CMakeLists.txt`` instead, with no change to its source:
+
+   .. code-block:: cmake
+
+      rp6502_argv_malloc(hello)
+
+   Either way, the memory for the arguments is the program's choice. A
+   program that does neither gets no arguments and loses no memory.
+
    The C runtime calls ``__argv_mem()`` with the size of the argv data.
    ``__argv_mem()`` returns storage of that size, in static memory or from
    ``malloc()``. A program can free the memory from ``malloc()`` after it

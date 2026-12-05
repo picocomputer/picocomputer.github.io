@@ -1871,8 +1871,9 @@ This table lists the changes that break an older project:
        ``ria_call_long_errno``
      - None. The C function of each API call is in :doc:`api`. The C
        library passes the ARGV arguments to ``main()`` as
-       ``argc`` and ``argv`` when the program defines ``__argv_mem()``.
-       See :ref:`ARGV <api-argv>`.
+       ``argc`` and ``argv`` when the program defines ``__argv_mem()``
+       or ``CMakeLists.txt`` calls ``rp6502_argv_malloc()``. See
+       :ref:`ARGV <api-argv>`.
    * - ``RIA_READY_TX_BIT``, ``RIA_READY_RX_BIT``, ``RIA_BUSY_BIT``
      - None.
    * - ``RIA_OP_ZXSTACK``
