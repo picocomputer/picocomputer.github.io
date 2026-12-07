@@ -1899,14 +1899,16 @@ This table lists the changes that break an older project:
        ``RIA_ATTR_CLK_RUN_DS``, or ``RIA_ATTR_CLK_RUN_S``. In C,
        ``clock()``.
    * - ``RIA_OP_CLOCK_GETTIME``, ``RIA_OP_CLOCK_SETTIME``
-     - ``RIA_OP_TIME_GET`` and ``RIA_OP_TIME_SET``. In C, ``time()`` and
+     - ``RIA_OP_TIME_GET`` and ``RIA_OP_TIME_SET``. In C,
+       ``clock_gettime()`` and ``clock_settime()``, or ``time()`` and
        ``time_set()``.
-   * - ``RIA_OP_CLOCK_GETRES``, ``RIA_OP_CLOCK_GETTIMEZONE``,
-       ``ria_tzset(time)``
+   * - ``RIA_OP_CLOCK_GETRES``
+     - None. In C, ``clock_getres()`` returns 1 second.
+   * - ``RIA_OP_CLOCK_GETTIMEZONE``, ``ria_tzset(time)``
      - None. The RIA computes local time.
    * - ``__oserror``, ``_oserror``, ``FRESULT``, ``FR_*``
-     - ``errno`` with the names of ``errno.h``. Nothing sets
-       ``__oserror``.
+     - ``errno`` with the names of ``errno.h``. In cc65, ``__oserror``
+       is the low byte of ``errno``. llvm-mos has no ``__oserror``.
    * - ``RIA.step0``, ``RIA.step1`` as ``unsigned char``
      - The same members, as ``signed char``.
    * - An assembly macro, or a ca65 label, named ``xreg``

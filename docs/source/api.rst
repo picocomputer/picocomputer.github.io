@@ -62,8 +62,10 @@ Application Programming Interface
 
 Most calls behave as their POSIX equivalents do. The calls for files and
 directories follow FAT, the standard filesystem of USB drives and memory
-cards, so ``f_stat()`` replaces ``stat()`` and returns the attributes and
-dates of FAT.
+cards, so ``f_stat()`` and ``f_readdir()`` return the attributes and
+dates of FAT. The C libraries build the POSIX ``stat()`` and
+``readdir()`` functions on these calls, and ``statvfs()`` on
+``f_getfree()``.
 
 Each section below has one or more C declarations, a description, and a
 list of fields. Most declarations are both a C function and the ABI form
