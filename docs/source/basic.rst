@@ -86,8 +86,7 @@ Choosing a Dialect
 ------------------
 
 ``NEW DIALECT 4`` and ``NEW DIALECT 5`` switch dialects. Like ``NEW``, they
-clear the program in memory, so save it first. The prompt tells you where you
-are: dialect 4 says ``OK``, and dialect 5 says ``Ok``.
+clear the program in memory, so save it first.
 
 Saved programs remember their dialect, and ``LOAD`` switches to it for you. A
 program from somewhere else loads in the dialect you are in. To have it always
@@ -97,22 +96,13 @@ load in dialect 4, make this the first line of the file, with no line number:
 
    REM DIALECT 4
 
-To move a program to the other dialect, list it to a file and load that:
-
-.. code-block:: text
-
-   LIST ,"MYPROG2"
-   NEW DIALECT 5
-   LOAD "MYPROG2"
-
 BASIC can start in either dialect. `Starting With a Dialect or a Program`_
 shows how.
 
 How They Differ
 ---------------
 
-Most of BASIC is the same in both dialects. These are the differences, starting
-with the ones you'll run into first:
+Most of BASIC is the same in both dialects. These are the differences:
 
 .. list-table::
    :widths: 20 40 40
@@ -131,9 +121,9 @@ with the ones you'll run into first:
      - A name can be 40 characters long, and all of them count. ``TOTAL`` and
        ``SCORE`` are fine.
    * - Capitals
-     - Everything you type turns into capitals, even strings, file names, and
-       answers to ``INPUT``.
-     - Strings, file names, and answers stay the way you typed them.
+     - Everything you type is in capitals, including strings, file names, and
+       ``INPUT``.
+     - Strings, file names, and ``INPUT`` can be in upper and lower case.
    * - Columns
      - ``TAB`` and ``POS`` count from 0. A ``TAB`` to a column already passed
        does nothing.
@@ -192,6 +182,26 @@ just the number, and that line is deleted. Line numbers can be from 0 to 65529.
 
 ``NEW`` erases the program in memory, so that you can start another.
 
+Changing a Line
+---------------
+
+Type a line number and press Tab. The line appears, ready to edit with these
+keys:
+
+- Left, Right, Home, and End move along the line. Ctrl-Left and Ctrl-Right move
+  by words.
+- Backspace and Delete remove characters.
+- Enter puts the changed line into the program.
+- Ctrl-C cancels the edit, and your program doesn't change.
+
+Change the line number, and you get a copy of the line at the new number.
+
+More keys are listed under :ref:`Line Editor <term-line-editor>` on the TERM
+page.
+
+Changing a line clears the variables and closes any open files. A line can be
+254 characters long.
+
 Statements, Remarks, and Spaces
 -------------------------------
 
@@ -202,14 +212,12 @@ To put several statements on a line, separate them with colons:
    10 X=5:Y=7:PRINT X*Y
 
 ``REM`` starts a remark, a note to anyone who reads the program. An apostrophe
-does the same. BASIC skips the rest of the line, colons and all:
+does the same. BASIC skips the rest of the line:
 
 .. code-block:: text
 
    10 REM MOON LANDING
    20 G=1.62 ' GRAVITY, IN METERS PER SECOND SQUARED
-
-A few more things to know:
 
 - ``?`` is short for ``PRINT``. It lists as ``PRINT``.
 - ``LET`` is optional. ``LET X=5`` is the same as ``X=5``.
@@ -229,10 +237,8 @@ Ctrl-C stops a running program, and BASIC tells you where it was:
 The variables still have their values. ``PRINT`` a few to see what your program
 was up to, and then type ``CONT`` to go on from where it stopped.
 
-``STOP`` in a program does what Ctrl-C does, at a place that you choose.
-``END`` ends the program without a message and closes its files. Use ``END`` to
-stop before the last line. If your subroutines are at the bottom, put ``END``
-above them.
+``STOP`` in a program stops it just like Ctrl-C does.
+``END`` ends the program and closes its files.
 
 Once you change a line of the program, ``CONT`` says ``Can't continue``. Use
 ``RUN`` instead.
@@ -265,32 +271,7 @@ Listing
      - Lines 100 to 200, saved to a file named ``PART``.
 
 A long listing pauses at ``--MORE--`` when the screen is full. Press any key to
-go on, or Q to stop.
-
-Changing a Line
----------------
-
-Type a line number and press Tab. The line appears, ready to edit with these
-keys:
-
-- Left, Right, Home, and End move along the line. Ctrl-Left and Ctrl-Right move
-  by words.
-- Backspace and Delete remove characters.
-- Enter puts the changed line into the program.
-- Ctrl-C leaves the program as it was.
-
-Change the line number, and you get a copy of the line at the new number. The
-original stays where it was.
-
-More keys are listed under :ref:`Line Editor <term-line-editor>` on the TERM
-page.
-
-Changing a line clears the variables and closes any open files.
-
-A line can be 254 characters long. Anything that you type or paste past that is
-dropped without a message, so split up long lines before you paste them. If a
-line gets too long when its ``?`` turns into ``PRINT``, BASIC says
-``Line buffer overflow`` and gives the line back to you to shorten.
+go on, or stop the listing with Q or Ctrl-C.
 
 Copy and Paste
 --------------
@@ -303,14 +284,6 @@ page or a text editor. It goes in just as if you had typed it. Type ``NEW``
 first, or the pasted lines mix with the program you already have. If the
 program has no spaces around its keywords, switch to dialect 4 before you paste
 it.
-
-If you paste ``RUN``, put it last. Lines after it become answers to the
-program's ``INPUT``, and any left over are thrown away when the program ends.
-
-Over USB serial or telnet, copy and paste the way you normally do in your
-terminal program. With a keyboard and a monitor on an RP6502-PICO, you can
-paste what you copied from its screen. To bring in a program from your
-computer, put the file on a USB drive and load it.
 
 Saving and Loading
 ------------------
@@ -338,29 +311,36 @@ so save it first:
      - Lists your files.
 
 BASIC doesn't add ``.BAS`` to the name, so if you want it, type it when you
-save and when you load. On Linux, capitals matter in file names, so ``myprog``
-and ``MYPROG`` are different files.
+save and when you load.
 
 Programs are saved as plain text, not tokens, so you can write and change them
-in any text editor. To bring over a program from GW-BASIC, save it there as
-text first, with ``SAVE "GAME.BAS",A``.
+in any text editor. A program from GW-BASIC has to be saved as text before it
+will load here. In GW-BASIC, type ``SAVE "GAME.BAS",A``.
 
-In a web player, your browser keeps your saved programs between visits. On the
-other machines, they go in the current directory, which is on your USB drive,
-your memory card, or your computer. `Files and Directories`_ shows how to
-change directories and delete files.
+Where your programs are kept depends on the machine:
+
+- The RP6502-PICO saves to a USB drive. The emulator saves on your computer, in
+  the directory you started it from. To bring in a program, put the file there
+  and load it. Capitals can matter in a file name, depending on the file system, so
+  ``myprog`` and ``MYPROG`` may be different files.
+- RetroArch, the Analogue Pocket, the MiSTer, and the web player keep your
+  programs in BASIC's save file. :ref:`Save Files <port-sav>` shows where that
+  file is, and :ref:`Opening a .sav <port-open-sav>` shows how to copy programs
+  in and out of it. In a web player, the browser keeps the save file between
+  visits.
+
+`Files and Directories`_ shows how to change directories and delete files.
 
 Numbering Lines
 ---------------
 
 ``AUTO`` types the line numbers for you, starting at 10 and counting by tens.
-``AUTO 100,5`` starts at 100 and counts by fives. If the number has a ``*``
-after it, you already have that line. Type to replace it, or press Enter to
-keep it. Ctrl-C ends ``AUTO``.
+``AUTO 100,5`` starts at 100 and counts by fives. When it gets to a line that
+you already have, the line appears for you to edit. Ctrl-C ends ``AUTO``.
 
-When you run out of room between lines, ``RENUM`` renumbers the program,
-starting at 10 and counting by tens. It changes the line numbers after
-``GOTO``, ``GOSUB``, and the like to match:
+``RENUM`` renumbers the program, starting at 10 and counting by tens. Use it to
+make room when you need a line between 5 and 6. The line numbers after
+``GOTO``, ``GOSUB``, and the like change to match:
 
 .. code-block:: text
 
