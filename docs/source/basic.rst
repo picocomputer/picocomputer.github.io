@@ -645,8 +645,31 @@ In the last one, ``1/3`` is a single, so the answer is only right to 7 digits.
 ``A#=.1#``.
 
 Setting a variable converts the number to the type of the variable. An integer
-variable rounds off the fraction, and `How They Differ`_ shows how each dialect
-does it. A number too big for an integer is an ``Overflow``.
+has no room for a fraction, so the number is rounded. Dialect 4 rounds down.
+Dialect 5 rounds to the nearest, and a half goes away from zero:
+
+.. list-table::
+   :widths: 30 35 35
+   :header-rows: 1
+
+   * - Statement
+     - Dialect 4
+     - Dialect 5
+   * - ``A%=2.4``
+     - 2
+     - 2
+   * - ``A%=2.5``
+     - 2
+     - 3
+   * - ``A%=-2.4``
+     - -3
+     - -2
+   * - ``A%=-2.5``
+     - -3
+     - -3
+
+The same rounding happens anywhere BASIC needs a whole number, such as an array
+subscript. A number too big for an integer is an ``Overflow``.
 
 These functions convert numbers when you ask:
 
@@ -658,8 +681,8 @@ These functions convert numbers when you ask:
      - What it gives you
      - Example
    * - ``CINT(X)``
-     - An integer, rounded the way the dialect does it
-     - ``CINT(2.7)`` is 3 in dialect 5
+     - An integer, rounded like ``A%=X``
+     - ``CINT(2.7)`` is 2 in dialect 4, 3 in dialect 5
    * - ``CSNG(X)``
      - A single
      - ``CSNG(1.23456789#)`` is 1.234568
