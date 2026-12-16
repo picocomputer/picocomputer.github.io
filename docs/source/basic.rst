@@ -447,8 +447,9 @@ Numbers and Strings
 Types
 -----
 
-BASIC has three types of numbers, and strings for text. The mark at the end of
-a variable's name says which type it holds:
+A variable is a single unless you say otherwise. A single is a number with up
+to 7 digits, and it can have a fraction. For another type, put a mark at the
+end of the variable's name:
 
 .. list-table::
    :widths: 10 15 45 15 15
@@ -480,13 +481,20 @@ a variable's name says which type it holds:
      -
      - 4, plus the text
 
+The mark is part of the name. ``A%``, ``A!``, ``A#``, and ``A$`` are four
+different variables, and you can use them all in the same program. ``A`` and
+``A!`` are the same variable, because both are singles.
+
 Integers are the fastest, and they make good counters and array subscripts.
 Singles are faster than doubles, and doubles are more precise.
 
-If you know doubles from a language like C or Python, these are slightly more
-precise, but the largest is 1.7E+38, not 1.8E+308. There is no infinity or NaN.
-A result that is too big is an ``Overflow``, and a result that is too small is
-0.
+Doubles aren't the IEEE doubles that C and Python use. Both take 8 bytes, but
+BASIC's exponent is 8 bits instead of 11. An exponent that fits in a byte is much
+faster on an 8-bit processor, and the 3 bits it saves make the number more
+precise. The trade is range. The largest double is 1.7E+38 instead of 1.8E+308.
+
+There is no infinity or NaN. A result that is too big is an ``Overflow``, and a
+result that is too small is 0.
 
 Variables
 ---------
@@ -495,9 +503,6 @@ A variable's name starts with a letter. After that it can have letters and
 digits, and in dialect 5, periods. A name can't be a keyword, such as
 ``NAME$``, and it can't start with ``FN``. `How They Differ`_ has the rest of
 the rules for names.
-
-A variable without a mark is a single, so ``A`` and ``A!`` are the same
-variable. ``A``, ``A%``, ``A#``, and ``A$`` are all different variables.
 
 Until you set it, a number is 0 and a string is empty.
 
@@ -572,29 +577,19 @@ Strings go in quotation marks. To get a quotation mark into a string, use
 When a Number Lists Differently
 -------------------------------
 
-``LIST`` has its own way of writing numbers. The value is the same, and a ``!``
-or a ``#`` shows the type when you couldn't tell without it:
+BASIC stores the numbers in your program in binary. ``LIST`` turns them back
+into decimal, so a number can look different than you typed it:
 
-.. list-table::
-   :widths: 50 50
-   :header-rows: 1
+.. code-block:: text
 
-   * - You type
-     - It lists as
-   * - ``1.50``
-     - ``1.5``
-   * - ``007``
-     - ``7``
-   * - ``5.0``
-     - ``5!``
-   * - ``40000``
-     - ``40000!``
-   * - ``1E2``
-     - ``100!``
-   * - ``9E9``
-     - ``9E+09``
-   * - ``3.14159265``
-     - ``3.14159265#``
+   10 A=1.50:B=40000:C=3.14159265
+   LIST
+   10 A=1.5:B=40000!:C=3.14159265#
+
+These are still the same numbers. The extra zero is gone from ``1.50``, and the
+marks show the types that BASIC picked. ``40000`` is too big for an integer, so
+it's a single. ``3.14159265`` has too many digits for a single, so it's a
+double.
 
 The value changes only when you type more digits than the type can hold. A
 single can't hold ``123456789!``, so it lists as ``123456792!``, the nearest
