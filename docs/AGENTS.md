@@ -56,6 +56,12 @@ section, every time, before you report it:
 
 ## Rules
 
+**Plain speech.** Write it the way a person says it. Do not count what does
+not need counting: "The download is `basic.sav`", not "The download is one
+file, `basic.sav`". Do not write "each" or "every one of" where a plain plural
+does the job: "Programs are saved as plain text", not "Each program is plain
+text".
+
 **Serial comma.** Put a comma before the "and" or "or" that ends a list
 of three or more items.
 

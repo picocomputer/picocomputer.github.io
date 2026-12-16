@@ -11,40 +11,44 @@ BASIC
              allowfullscreen></iframe>
    </div>
 
-This is BASIC for the Picocomputer, a computer with a 6502, the processor of
-many home computers of the 1980s. It is running here in your browser. Click
-the screen and start typing.
+The Picocomputer has a BASIC built just for it, and it's all new: a new code
+base, a new floating point library, and nearly 64 KB to fill with your
+programs. Microsoft released the source code of its original 6502 BASIC and
+of GW-BASIC, and this BASIC was built by studying them both. It stays
+compatible wherever that makes sense, so the BASIC you remember is the BASIC
+you get. It's running right here. Click the screen and start typing.
 
-``RUN`` starts your program, and Ctrl-C stops it. Save your program before you
-close this page, or it is lost. ``SAVE "MYPROG"`` saves it, and
-``LOAD "MYPROG"`` brings it back. ``FILES`` lists what you have saved. This
-browser keeps your saved programs between visits.
+``RUN`` starts your program, and Ctrl-C stops it. Your browser keeps your saved
+programs between visits, but remember to save before you close this page.
+``SAVE "MYPROG"`` saves your program, ``LOAD "MYPROG"`` brings it back, and
+``FILES`` lists what you have saved.
+
+You can also |basic-download|. The download is ``basic.sav``, and
+:ref:`Opening a .sav <port-open-sav>` shows how to get your programs out of it
+with 7-Zip. Programs are saved as plain text, so they open in any text editor.
+
+Looking something up? Jump to the `Index of Keywords`_ or `Error Messages`_.
+
+.. |basic-download| raw:: html
+
+   <a href="#" id="basic-download">download your saved programs</a>
 
 .. raw:: html
 
-   <p>To keep a copy on your computer,
-   <a href="#" id="basic-download">download your programs</a>.
-   <span id="basic-download-error" role="status"></span></p>
+   <p id="basic-download-error" role="status" hidden></p>
    <script>
      document.getElementById('basic-download').addEventListener('click', async (event) => {
        event.preventDefault();
        const error = document.getElementById('basic-download-error');
-       error.textContent = '';
+       error.hidden = true;
        try {
          await document.getElementById('basic-player').contentWindow.player.downloadSave();
        } catch (e) {
          error.textContent = e.message;
+         error.hidden = false;
        }
      });
    </script>
-
-The download is one file, ``basic.sav``, with all of your saved programs in
-it. 7-Zip can open it and copy them out, and :ref:`Opening a .sav
-<port-open-sav>` shows how. Each program is plain text, so any text editor can
-open it.
-
-To look up one word, go to the `Index of Keywords`_. To look up a message, go
-to `Error Messages`_.
 
 
 .. OUTLINE. Each comment below is a note between the owner and the writer. It
@@ -62,7 +66,7 @@ Two Dialects
    is like GW-BASIC on a PC. Dialect 4 is like the BASIC in the ROM of an 8-bit
    home computer. Why there are two: so that a program from an old magazine or
    book runs in the dialect it was written for.
-   It starts in dialect 5. In either one, a program and its variables share
+   It starts in dialect 5. Either way, a program and its variables share
    nearly 64 KB.
 
 Choosing a Dialect
@@ -79,7 +83,7 @@ Choosing a Dialect
 The Main Differences
 --------------------
 
-.. A short table, only what you meet in the first hour, each with an example:
+.. A short table, only what you meet in the first hour, with examples:
    - Spaces: FORI=1TO9 works in 4. In 5, put spaces around keywords.
    - Names: 2 characters count in 4, 40 in 5. In 4 a name can't have a keyword
      inside it, so TOTAL and SCORE don't work.
@@ -149,8 +153,8 @@ Clearing and Tracing
 --------------------
 
 .. CLEAR, which takes no numbers. TRON and TROFF.
-   One table: what RUN, CLEAR, NEW, LOAD, RENUM, and changing a line each keep
-   and clear.
+   A table of what RUN, CLEAR, NEW, LOAD, RENUM, and changing a line keep and
+   clear.
 
 
 Program Lines
@@ -166,8 +170,8 @@ Numbers and Strings
 Types
 -----
 
-.. A table: integer, single, double, string. The mark of each (% ! # $), the
-   range, the digits that print, the bytes it takes.
+.. A table: integer, single, double, string. Their marks (% ! # $), ranges,
+   digits that print, and sizes in memory.
    Integers are the fastest, for counters and subscripts. Singles are faster
    than doubles, and doubles are the most exact.
    For someone who knows doubles from C, Python, or JavaScript: these keep
@@ -238,7 +242,7 @@ Logic
 Order of Operations
 -------------------
 
-.. One table, first to last. Examples that surprise: -2^2, 2^3^2, A=1 OR 2,
+.. A table, first to last. Examples that surprise: -2^2, 2^3^2, A=1 OR 2,
    1<X<5.
 
 
@@ -264,8 +268,8 @@ How Numbers Are Printed
 PRINT USING
 -----------
 
-.. Complete: every character of a format, one table for strings and one for
-   numbers, each with an example and what it prints. A number that does not
+.. Complete: every character of a format, in tables for strings and for
+   numbers, with examples and what they print. A number that does not
    fit.
 
 WRITE
@@ -279,7 +283,7 @@ Clearing the Screen, Colors, and the Cursor
 .. There is no CLS, LOCATE, or COLOR. Open with the line that clears the
    screen. Then a table of what you want and the string to print: go to a row
    and column, change color, go back to normal, hide the cursor.
-   Join a sequence and its text into one string with +.
+   Join a sequence and its text with + before printing them.
    Link to the TERM page.
 
 
@@ -316,7 +320,7 @@ IF, THEN, and ELSE
 GOTO
 ----
 
-.. One line.
+.. Short.
 
 FOR and NEXT
 ------------
@@ -430,7 +434,7 @@ Graphics, Sound, and Memory
 
 .. There are no drawing or sound statements. PEEK and POKE reach the hardware
    that draws and plays. DEF SEG and DEF SEG="X", WAIT, BLOAD, BSAVE, FRE.
-   One complete example that shows something. Links to the RIA and VGA pages.
+   A complete example that shows something. Links to the RIA and VGA pages.
 
 
 Old Programs
@@ -474,13 +478,13 @@ Starting and Leaving BASIC
 Error Messages
 ==============
 
-.. One table: number, message, what it usually means, and what to do. A second,
-   short one for messages with no number: Break, ?Redo from start.
+.. A table: number, message, what it usually means, and what to do. Then the
+   messages with no number: Break, ?Redo from start.
 
 
 Index of Keywords
 =================
 
-.. Every statement, function, and operator in alphabetical order, with its
-   syntax on one line and a link. The words that are not here too, each with a
-   link to what to use.
+.. Every statement, function, and operator in alphabetical order, with
+   syntax and a link. The words that are not here too, with a link to what to
+   use.

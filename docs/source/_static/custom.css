@@ -50,10 +50,10 @@ dl.c.function > dt.sig > span.pre {
    the right of the title and shift centered text to the left, so on this page
    they are positioned outside the flow instead. The heading link is taken out
    of the flow too, so its space does not move the title off center. */
-.article-container:has(#picocomputer-6502) {
+.article-container:has(#picocomputer-6502, #basic) {
     position: relative;
 }
-.article-container:has(#picocomputer-6502) > .content-icon-container {
+.article-container:has(#picocomputer-6502, #basic) > .content-icon-container {
     position: absolute;
     right: 0;
 }
@@ -98,7 +98,9 @@ dl.c.function > dt.sig > span.pre {
 }
 
 /* The BASIC page opens with the player, whose own banner says what it is. The
-   title stays for the browser tab, the navigation, and screen readers. */
+   title stays for the browser tab, the navigation, and screen readers. The
+   page icons are out of the flow, as on the front page, because a float pushes
+   the player down. */
 #basic > h1 {
     position: absolute;
     width: 1px;
