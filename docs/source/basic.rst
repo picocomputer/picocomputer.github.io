@@ -489,8 +489,8 @@ Integers are the fastest, and they make good counters and array subscripts.
 Singles are faster than doubles, and doubles are more precise.
 
 Doubles aren't the IEEE doubles that C and Python use. Both take 8 bytes, but
-BASIC's exponent is 8 bits instead of 11. An exponent that fits in a byte is much
-faster on an 8-bit processor, and the 3 bits it saves make the number more
+BASIC's exponent is 8 bits instead of 11. An exponent that fits in a byte is
+much faster on an 8-bit processor, and the 3 bits it saves make the number more
 precise. The trade is range. The largest double is 1.7E+38 instead of 1.8E+308.
 
 There is no infinity or NaN. A result that is too big is an ``Overflow``, and a
