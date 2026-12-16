@@ -447,55 +447,267 @@ Numbers and Strings
 Types
 -----
 
-.. A table: integer, single, double, string. Their marks (% ! # $), ranges,
-   digits that print, and sizes in memory.
-   Integers are the fastest, for counters and subscripts. Singles are faster
-   than doubles, and doubles are the most exact.
-   For someone who knows doubles from C, Python, or JavaScript: these keep
-   slightly more digits, but the largest is about 1.7E+38, not 1.8E+308, and
-   there is no infinity or NaN.
+BASIC has three types of numbers, and strings for text. The mark at the end of
+a variable's name says which type it holds:
+
+.. list-table::
+   :widths: 10 15 45 15 15
+   :header-rows: 1
+
+   * - Mark
+     - Type
+     - What it holds
+     - Digits
+     - Bytes
+   * - ``%``
+     - Integer
+     - Whole numbers from -32768 to 32767
+     - 5
+     - 2
+   * - ``!``
+     - Single
+     - Numbers up to 1.7E+38, with fractions
+     - 7
+     - 4
+   * - ``#``
+     - Double
+     - The same range as a single, with more digits
+     - 16
+     - 8
+   * - ``$``
+     - String
+     - Text, up to 254 characters
+     -
+     - 4, plus the text
+
+Integers are the fastest, and they make good counters and array subscripts.
+Singles are faster than doubles, and doubles are more precise.
+
+If you know doubles from a language like C or Python, these are slightly more
+precise, but the largest is 1.7E+38, not 1.8E+308. There is no infinity or NaN.
+A result that is too big is an ``Overflow``, and a result that is too small is
+0.
 
 Variables
 ---------
 
-.. Names. A variable with no mark is a single. A and A$ are two variables.
-   DEFINT, DEFSNG, DEFDBL, DEFSTR.
+A variable's name starts with a letter. After that it can have letters and
+digits, and in dialect 5, periods. A name can't be a keyword, such as
+``NAME$``, and it can't start with ``FN``. `How They Differ`_ has the rest of
+the rules for names.
+
+A variable without a mark is a single, so ``A`` and ``A!`` are the same
+variable. ``A``, ``A%``, ``A#``, and ``A$`` are all different variables.
+
+Until you set it, a number is 0 and a string is empty.
+
+``DEFINT``, ``DEFSNG``, ``DEFDBL``, and ``DEFSTR`` change the type of variables
+without a mark, going by the first letter of the name:
+
+.. code-block:: text
+
+   10 DEFINT I-N
+   20 DEFSTR S,T
+
+Now ``I``, ``N``, and ``KOUNT`` are integers, and ``S`` and ``TITLE`` are
+strings. A mark on the name still wins, so ``K!`` is a single. ``RUN``,
+``CLEAR``, ``NEW``, and changing a line set all of the letters back to single.
 
 Typing Numbers
 --------------
 
-.. The marks, E and D, and what a number with none is: 5, 5.5, 12345678.
-   &H and &O.
-   If a number and a name run together, put a space between them.
+You can let BASIC pick the type of a number, or put a mark after it:
+
+.. list-table::
+   :widths: 25 20 55
+   :header-rows: 1
+
+   * - You type
+     - Type
+     - Why
+   * - ``5``
+     - Integer
+     - A whole number up to 32767
+   * - ``5.5``, ``40000``
+     - Single
+     - Up to 7 digits
+   * - ``3.14159265``
+     - Double
+     - 8 digits or more
+   * - ``5!``
+     - Single
+     - ``!`` makes it a single
+   * - ``5#``
+     - Double
+     - ``#`` makes it a double
+   * - ``1.5E6``
+     - Single
+     - ``E`` means "times ten to the", so this is 1500000
+   * - ``1.5D6``
+     - Double
+     - ``D`` is the same as ``E``, for a double
+   * - ``&HFF``
+     - Integer
+     - ``&H`` is hexadecimal, so this is 255
+   * - ``&HFFFF``
+     - Integer
+     - ``&H8000`` and up are negative, so this is -1
+   * - ``&O17``
+     - Integer
+     - ``&O`` is octal, so this is 15
+
+Put a space between a number and a name if they run together. ``5E3`` is 5000,
+but ``5 E3`` is 5 and the variable ``E3``.
+
+Strings go in quotation marks. To get a quotation mark into a string, use
+``CHR$(34)``:
+
+.. code-block:: text
+
+   PRINT "SAY ";CHR$(34);"HELLO";CHR$(34)
+   SAY "HELLO"
+
+`String Functions`_ shows how to join strings and take them apart.
 
 When a Number Lists Differently
 -------------------------------
 
-.. A table of typed and listed: 1.50 and 1.5, 007 and 7, 1E2 and 100!, 32768
-   and 32768!, 12345678 and 12345678#, 9E9 and 9E+09. Same value, with a mark
-   when its type would not be clear.
-   When the value changes: you asked for more digits than the type holds.
-   123456789! lists as 123456792!. Use # in place of !.
-   Too big: Overflow, and the largest number is kept.
+``LIST`` has its own way of writing numbers. The value is the same, and a ``!``
+or a ``#`` shows the type when you couldn't tell without it:
+
+.. list-table::
+   :widths: 50 50
+   :header-rows: 1
+
+   * - You type
+     - It lists as
+   * - ``1.50``
+     - ``1.5``
+   * - ``007``
+     - ``7``
+   * - ``5.0``
+     - ``5!``
+   * - ``40000``
+     - ``40000!``
+   * - ``1E2``
+     - ``100!``
+   * - ``9E9``
+     - ``9E+09``
+   * - ``3.14159265``
+     - ``3.14159265#``
+
+The value changes only when you type more digits than the type can hold. A
+single can't hold ``123456789!``, so it lists as ``123456792!``, the nearest
+single. ``123456789#`` is a double, and it keeps every digit.
+
+A number that is too big for its type says ``Overflow``, and BASIC uses the
+largest number instead. ``1E39`` lists as ``1.7014117E+38``.
 
 Arrays
 ------
 
-.. DIM, subscripts, several dimensions, what an array with no DIM holds,
-   OPTION BASE, ERASE. How much memory an array takes.
+An array is a list or a table of variables that share a name. ``DIM`` sets the
+size:
+
+.. code-block:: text
+
+   10 DIM HITS(10),WHO$(10)
+   20 DIM BOARD%(8,8)
+   30 HITS(3)=500
+   40 WHO$(3)="SAM"
+   50 BOARD%(1,8)=2
+
+Subscripts start at 0, so ``HITS`` has 11 variables, ``HITS(0)`` to
+``HITS(10)``. To start at 1 instead, put ``OPTION BASE 1`` ahead of anything
+that uses an array.
+
+An array that you use without a ``DIM`` goes up to 10. ``HITS`` and ``HITS(3)``
+are different variables, so you can use both in a program.
+
+``ERASE HITS`` removes the array, which frees its memory and lets you ``DIM``
+it again at another size. Without ``ERASE``, a second ``DIM`` is a ``Duplicate
+Definition``.
+
+For the memory that an array takes, multiply the number of variables in it by
+the bytes in the `Types`_ table. ``BOARD%`` above is 81 integers, or 162 bytes.
 
 Converting Between Types
 ------------------------
 
-.. What happens on its own when types mix. CINT, CSNG, CDBL, INT, FIX. STR$
-   and VAL. HEX$ and OCT$.
-   Fractions where a whole number is wanted: 4 goes down, 5 rounds.
-   Outside -32768 to 32767 is Overflow. A#=.1 is not .1#.
+You can mix types of numbers in a formula. With a double in it, the answer is a
+double. Otherwise, it's a single, unless both numbers are integers. Integers
+give an integer when you add, subtract, or multiply, and a single if the answer
+is too big for an integer:
+
+.. code-block:: text
+
+   PRINT 7/2;300*300;1/3+1#
+    3.5  90000  1.333333343267441
+
+In the last one, ``1/3`` is a single, so the answer is only right to 7 digits.
+``1#/3+1`` is right to all 16. Setting a variable works the same way. After
+``A#=.1``, ``A#`` is .1000000014901161, because ``.1`` is a single. Use
+``A#=.1#``.
+
+Setting a variable converts the number to the type of the variable. An integer
+variable rounds off the fraction, and `How They Differ`_ shows how each dialect
+does it. A number too big for an integer is an ``Overflow``.
+
+These functions convert numbers when you ask:
+
+.. list-table::
+   :widths: 25 45 30
+   :header-rows: 1
+
+   * - Function
+     - What it gives you
+     - Example
+   * - ``CINT(X)``
+     - An integer, rounded the way the dialect does it
+     - ``CINT(2.7)`` is 3 in dialect 5
+   * - ``CSNG(X)``
+     - A single
+     - ``CSNG(1.23456789#)`` is 1.234568
+   * - ``CDBL(X)``
+     - A double
+     - ``CDBL(.1)`` is .1000000014901161
+   * - ``INT(X)``
+     - The whole number at or below X
+     - ``INT(-2.7)`` is -3
+   * - ``FIX(X)``
+     - X without its fraction
+     - ``FIX(-2.7)`` is -2
+
+Strings and numbers don't mix. ``A$=5`` is a ``Type mismatch``. These functions
+go from one to the other:
+
+.. list-table::
+   :widths: 25 45 30
+   :header-rows: 1
+
+   * - Function
+     - What it gives you
+     - Example
+   * - ``STR$(X)``
+     - The number as ``PRINT`` shows it, with a space in front if it isn't
+       negative
+     - ``STR$(5)`` is ``" 5"``
+   * - ``VAL(A$)``
+     - The number at the start of the string, or 0
+     - ``VAL("12 APPLES")`` is 12
+   * - ``HEX$(X)``
+     - The number in hexadecimal
+     - ``HEX$(255)`` is ``"FF"``
+   * - ``OCT$(X)``
+     - The number in octal
+     - ``OCT$(8)`` is ``"10"``
 
 SWAP
 ----
 
-.. Trading the values of two variables.
+``SWAP A,B`` trades the values of two variables. It works on arrays too, as in
+``SWAP A(1),A(2)``. The variables have to be the same type, and you have to set
+them first.
 
 
 Operators
