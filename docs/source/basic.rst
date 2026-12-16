@@ -151,6 +151,22 @@ Most of BASIC is the same in both dialects. These are the differences:
 The rest of this manual shows messages the way dialect 5 prints them.
 
 
+The Swap File
+=============
+
+BASIC uses a swap file to give you nearly 64 KB for your programs. It's inside
+BASIC's :ref:`save file <port-sav>`.
+
+.. warning::
+
+   Don't remove the drive with the save file while you're using BASIC. BASIC
+   will stop, and you'll lose everything you haven't saved.
+
+On an RP6502-PICO, the save file is on the USB drive, beside ``basic.rp6502``.
+If you installed BASIC, the save file goes in the directory you start BASIC
+from. Either way, BASIC needs a USB drive.
+
+
 Writing a Program
 =================
 
@@ -321,8 +337,8 @@ Where your programs are kept depends on the machine:
 
 - The RP6502-PICO saves to a USB drive. The emulator saves on your computer, in
   the directory you started it from. To bring in a program, put the file there
-  and load it. Capitals can matter in a file name, depending on the file system, so
-  ``myprog`` and ``MYPROG`` may be different files.
+  and load it. Capitals can matter in a file name, depending on the file
+  system, so ``myprog`` and ``MYPROG`` may be different files.
 - RetroArch, the Analogue Pocket, the MiSTer, and the web player keep your
   programs in BASIC's save file. :ref:`Save Files <port-sav>` shows where that
   file is, and :ref:`Opening a .sav <port-open-sav>` shows how to copy programs
@@ -768,7 +784,8 @@ What to Change
 Booting to BASIC
 ================
 
-.. BASIC is a ROM like any other, and it runs on every machine. Link to the
+.. Repeat that it needs a USB drive, and why (The Swap File).
+   BASIC is a ROM like any other, and it runs on every machine. Link to the
    machine pages for how to load a ROM.
 
 Power On and Go
