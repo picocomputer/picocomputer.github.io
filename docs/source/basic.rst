@@ -27,8 +27,7 @@ before you close this page. ``SAVE "MYPROG"`` saves your program, ``LOAD
 "MYPROG"`` brings it back, and ``FILES`` lists what you have saved.
 
 You can |basic-download|. Unpack ``basic.sav`` as described in :ref:`Opening a
-.sav <port-open-sav>`. Programs are saved as plain text, not
-tokens.
+.sav <port-open-sav>`. Programs are saved as plain text, not tokens.
 
 This manual is organized by what you want to do. The `Index of Keywords`_ at
 the end lists every statement and function by name.
@@ -57,10 +56,15 @@ the end lists every statement and function by name.
 
 .. OUTLINE. Each comment below is a note between the owner and the writer. It
    says what its section holds, and it goes away when the section is written.
-   Every statement, function, and operator is explained once, in the section
-   where it is used, and the index at the end links to it. Where the dialects
+   Every statement, function, and operator is explained in the section where
+   it is used, and the index at the end links to it. Where the dialects
    differ, the section says so. Nothing on the page says how BASIC works
    inside.
+   The introduction is for trying things out, and people will skip it. All of
+   it is repeated in the sections, in full: RUN and Ctrl-C, copy and paste,
+   SAVE, LOAD, FILES, plain text. Only the download is not, because it is only
+   for the web player.
+   The page does not recommend a dialect for new programs.
 
 
 Two Dialects
@@ -69,14 +73,14 @@ Two Dialects
 The Picocomputer has a BASIC built just for it, with a brand new floating point
 library and nearly 64 KB for your programs. It started from Microsoft's
 original 6502 BASIC and learned the rest from GW-BASIC, now that Microsoft has
-released the source code of both. Nearly all of it has been rewritten since,
-and it stays compatible wherever that makes sense.
+released the source code of both. Today, only 8% of its code is left from the
+original. It stays compatible wherever that makes sense.
 
 It speaks two dialects, so it can run programs from two eras. Dialect 4 is the
 BASIC of the first home computers. It's the language of *Creative Computing*
 magazine and of David Ahl's *BASIC Computer Games*, so you can type in those
-listings and play them. Dialect 5 is the more modern BASIC of the PC. It's
-based on GW-BASIC, and it's what you start in. Use it for new programs.
+listings and play them. Dialect 5 is the more modern BASIC of the PC, based on
+GW-BASIC. The screen above is running dialect 5.
 
 Choosing a Dialect
 ------------------
@@ -152,7 +156,7 @@ Changing a Line
 Copy and Paste
 --------------
 
-.. More than the introduction says. Drag with the mouse to select, Ctrl-Shift-C, Ctrl-Shift-V. Cmd on a Mac.
+.. Pasting in a program from the web. Drag with the mouse to select, Ctrl-Shift-C, Ctrl-Shift-V. Cmd on a Mac.
    To paste a whole program, type NEW first, and put RUN only at the end.
    Link to Copy and Paste on the TERM page.
 
@@ -163,7 +167,9 @@ Saving and Loading
    SAVE replaces a file of the same name without asking. LOAD and NEW remove
    the program in memory. The name is used as you type it, and no .BAS is
    added.
-   Programs are plain text. A GW-BASIC program has to be saved there with ,A
+   FILES lists what is there. Where they are kept: the browser keeps them
+   between visits, the other machines keep them on a drive.
+   Programs are plain text, not tokens. A GW-BASIC program has to be saved there with ,A
    to load here.
    Bringing a program into the browser: paste it.
 
