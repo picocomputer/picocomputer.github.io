@@ -706,8 +706,7 @@ SWAP
 ----
 
 ``SWAP A,B`` trades the values of two variables. It works on arrays too, as in
-``SWAP A(1),A(2)``. The variables have to be the same type, and you have to set
-them first.
+``SWAP A(1),A(2)``. Both have to be the same type.
 
 
 Operators
