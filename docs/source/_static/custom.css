@@ -50,10 +50,10 @@ dl.c.function > dt.sig > span.pre {
    the right of the title and shift centered text to the left, so on this page
    they are positioned outside the flow instead. The heading link is taken out
    of the flow too, so its space does not move the title off center. */
-.article-container:has(#picocomputer-6502, #basic) {
+.article-container:has(#picocomputer-6502) {
     position: relative;
 }
-.article-container:has(#picocomputer-6502, #basic) > .content-icon-container {
+.article-container:has(#picocomputer-6502) > .content-icon-container {
     position: absolute;
     right: 0;
 }
@@ -97,20 +97,20 @@ dl.c.function > dt.sig > span.pre {
     text-decoration-color: #878787;
 }
 
-/* The BASIC page opens with the player, whose own banner says what it is. The
-   title stays for the browser tab, the navigation, and screen readers. The
-   page icons are out of the flow, as on the front page, because a float pushes
-   the player down. */
-#basic > h1 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+/* The BASIC page has its title centered over the player, as the front page
+   does. */
+.article-container:has(#basic) {
+    position: relative;
 }
-#basic > .showcase {
-    margin-top: 1em;
+.article-container:has(#basic) > .content-icon-container {
+    position: absolute;
+    right: 0;
+}
+#basic > h1 {
+    text-align: center;
+}
+#basic > h1 > .headerlink {
+    position: absolute;
 }
 
 /* A long example collapses to its first 20 lines, from custom.js. The copy

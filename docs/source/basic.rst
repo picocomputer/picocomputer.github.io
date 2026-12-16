@@ -11,23 +11,27 @@ BASIC
              allowfullscreen></iframe>
    </div>
 
-The Picocomputer has a BASIC built just for it, and it's all new: a new code
-base, a new floating point library, and nearly 64 KB to fill with your
-programs. Microsoft released the source code of its original 6502 BASIC and
-of GW-BASIC, and this BASIC was built by studying them both. It stays
-compatible wherever that makes sense, so the BASIC you remember is the BASIC
-you get. It's running right here. Click the screen and start typing.
+Click the screen, type in a program, and try it out:
 
-``RUN`` starts your program, and Ctrl-C stops it. Your browser keeps your saved
-programs between visits, but remember to save before you close this page.
-``SAVE "MYPROG"`` saves your program, ``LOAD "MYPROG"`` brings it back, and
-``FILES`` lists what you have saved.
+.. code-block:: text
 
-You can also |basic-download|. The download is ``basic.sav``, and
-:ref:`Opening a .sav <port-open-sav>` shows how to get your programs out of it
-with 7-Zip. Programs are saved as plain text, so they open in any text editor.
+   10 PRINT "HELLO, WORLD"
+   20 GOTO 10
 
-Looking something up? Jump to the `Index of Keywords`_ or `Error Messages`_.
+``RUN`` starts your program, and Ctrl-C stops it. You can paste in a program
+from anywhere on the web, too. Ctrl-Shift-V pastes, and Ctrl-Shift-C copies
+what you select with the mouse.
+
+Your browser keeps your saved programs between visits, but remember to save
+before you close this page. ``SAVE "MYPROG"`` saves your program, ``LOAD
+"MYPROG"`` brings it back, and ``FILES`` lists what you have saved.
+
+You can |basic-download|. Unpack ``basic.sav`` as described in :ref:`Opening a
+.sav <port-open-sav>`. Programs are saved as plain text, not
+tokens.
+
+This manual is organized by what you want to do. The `Index of Keywords`_ at
+the end lists every statement and function by name.
 
 .. |basic-download| raw:: html
 
@@ -62,35 +66,48 @@ Looking something up? Jump to the `Index of Keywords`_ or `Error Messages`_.
 Two Dialects
 ============
 
-.. This is a new BASIC, with new math, that speaks two older ones. Dialect 5
-   is like GW-BASIC on a PC. Dialect 4 is like the BASIC in the ROM of an 8-bit
-   home computer. Why there are two: so that a program from an old magazine or
-   book runs in the dialect it was written for.
-   It starts in dialect 5. Either way, a program and its variables share
-   nearly 64 KB.
+The Picocomputer has a BASIC built just for it, with a brand new floating point
+library and nearly 64 KB for your programs. It started from Microsoft's
+original 6502 BASIC and learned the rest from GW-BASIC, now that Microsoft has
+released the source code of both. Nearly all of it has been rewritten since,
+and it stays compatible wherever that makes sense.
+
+It speaks two dialects, so it can run programs from two eras. Dialect 4 is the
+BASIC of the first home computers. It's the language of *Creative Computing*
+magazine and of David Ahl's *BASIC Computer Games*, so you can type in those
+listings and play them. Dialect 5 is the more modern BASIC of the PC. It's
+based on GW-BASIC, and it's what you start in. Use it for new programs.
 
 Choosing a Dialect
 ------------------
 
-.. Dialect 5 for new programs, dialect 4 for old listings.
-   NEW DIALECT 4 and NEW DIALECT 5, typed at the prompt. It clears the
-   program, so save first. The prompt says which one you are in: OK in 4, Ok
-   in 5.
+.. NEW DIALECT 4 and NEW DIALECT 5, typed at the prompt. It clears the
+   program, so save first. The prompt says where you are: OK in 4, Ok in 5.
    A saved program comes back in its own dialect. A listing from somewhere
    else loads in the dialect you are in, or put REM DIALECT 4 at the top of
    the file, with no line number.
+   Some machines can start BASIC in a dialect: link to Booting to BASIC.
 
-The Main Differences
---------------------
+How They Differ
+---------------
 
-.. A short table, only what you meet in the first hour, with examples:
+.. The whole comparison is here, in a table, with examples. First what you meet
+   right away:
    - Spaces: FORI=1TO9 works in 4. In 5, put spaces around keywords.
    - Names: 2 characters count in 4, 40 in 5. In 4 a name can't have a keyword
      inside it, so TOTAL and SCORE don't work.
-   - Capitals: 4 turns everything you type into capitals, strings too. 5 keeps
-     strings as you typed them.
-   - Counting columns: TAB and POS count from 0 in 4, from 1 in 5.
-   Link to Dialect 4 and Dialect 5 Compared for the rest.
+   - Upper and lower case: 4 turns everything you type into capitals, strings
+     and replies to INPUT too. 5 keeps them as you typed them. Old programs
+     that ask for YES want 4.
+   - Counting columns: TAB and POS count from 0 in 4, from 1 in 5. TAB to a
+     column already passed.
+   Then the rest:
+   - Fractions where a whole number is wanted: down in 4, rounded in 5.
+   - FOR whose start is past its end, and which NEXT closes a FOR.
+   - DATA abc: ABC in 4, abc in 5.
+   - Division by zero and Overflow: stop the program in 4, a message and the
+     largest number in 5.
+   - How a message looks: ?SYNTAX ERROR IN 10 and Syntax error in 10.
 
 
 Writing a Program
@@ -103,6 +120,12 @@ Entering and Running
 
 .. A number and text adds or replaces a line, and a number alone deletes it.
    Line numbers 0 to 65529. RUN, RUN at a line, NEW.
+
+Statements, Remarks, and Spaces
+-------------------------------
+
+.. What goes on a line: several statements with ``:``, REM and ``'``, LET, ?
+   for PRINT, where spaces matter.
 
 Stopping a Program
 ------------------
@@ -129,7 +152,7 @@ Changing a Line
 Copy and Paste
 --------------
 
-.. Drag with the mouse to select, Ctrl-Shift-C, Ctrl-Shift-V. Cmd on a Mac.
+.. More than the introduction says. Drag with the mouse to select, Ctrl-Shift-C, Ctrl-Shift-V. Cmd on a Mac.
    To paste a whole program, type NEW first, and put RUN only at the end.
    Link to Copy and Paste on the TERM page.
 
@@ -155,13 +178,6 @@ Clearing and Tracing
 .. CLEAR, which takes no numbers. TRON and TROFF.
    A table of what RUN, CLEAR, NEW, LOAD, RENUM, and changing a line keep and
    clear.
-
-
-Program Lines
-=============
-
-.. Several statements with ``:``, REM and ``'``, LET, spaces, ? for PRINT,
-   lower case.
 
 
 Numbers and Strings
@@ -215,10 +231,10 @@ Converting Between Types
    Fractions where a whole number is wanted: 4 goes down, 5 rounds.
    Outside -32768 to 32767 is Overflow. A#=.1 is not .1#.
 
-Swapping Values
----------------
+SWAP
+----
 
-.. SWAP.
+.. Trading the values of two variables.
 
 
 Operators
@@ -413,13 +429,41 @@ Saving Scores and Other Data
    LINE INPUT #, INPUT$), adding to the end, and knowing when to stop (EOF,
    LOF, LOC).
 
-Building a Database
--------------------
 
-.. An address book, built up step by step: add, find, and change a record.
-   OPEN "R", FIELD, LSET, RSET, PUT, GET. Numbers in records: MKI$ MKS$ MKD$,
-   CVI CVS CVD. A record is up to 255 characters. Change a field only with
-   LSET and RSET.
+Database Files
+==============
+
+.. GW-BASIC calls these random files. What they are for: finding and changing
+   a record without reading the whole file. The sections build up an address
+   book, a step at a time.
+
+Planning a Record
+-----------------
+
+.. Deciding the fields and how long they are. OPEN "R" or FOR RANDOM, with LEN.
+   A record is up to 255 characters. FIELD.
+
+Storing and Reading Records
+---------------------------
+
+.. LSET, RSET, PUT, GET. Record numbers. Change a field only with LSET and
+   RSET.
+
+Numbers in Records
+------------------
+
+.. MKI$ MKS$ MKD$, CVI CVS CVD, and how many characters they take.
+
+Finding and Changing Records
+----------------------------
+
+.. How many records there are (LOF), searching, changing, marking a record as
+   deleted.
+
+The Address Book
+----------------
+
+.. The complete program.
 
 
 Programs That Run Programs
@@ -429,50 +473,77 @@ Programs That Run Programs
    memory.
 
 
-Graphics, Sound, and Memory
-===========================
+Memory
+======
 
 .. There are no drawing or sound statements. PEEK and POKE reach the hardware
-   that draws and plays. DEF SEG and DEF SEG="X", WAIT, BLOAD, BSAVE, FRE.
-   A complete example that shows something. Links to the RIA and VGA pages.
+   that draws and plays.
+
+PEEK, POKE, and DEF SEG
+-----------------------
+
+.. PEEK, POKE, WAIT. DEF SEG for 6502 RAM and DEF SEG="X" for XRAM. An example
+   that shows something. Links to the RIA and VGA pages.
+
+BLOAD and BSAVE
+---------------
+
+.. Loading and saving memory.
+
+How Much Is Left
+----------------
+
+.. FRE.
 
 
-Old Programs
-============
+Porting Programs
+================
 
-.. How to get a listing from a magazine or a PC running.
+.. Getting a program from a book, a magazine, or another computer running.
 
-Dialect 4 and Dialect 5 Compared
---------------------------------
+Picking the Dialect
+-------------------
 
-.. The full table. After the four rows at the top of the page:
-   - Fractions where a whole number is wanted: down in 4, rounded in 5.
-   - FOR whose start is past its end, and which NEXT closes a FOR.
-   - TAB to a column already passed.
-   - DATA abc: ABC in 4, abc in 5.
-   - Division by zero and Overflow: stop the program in 4, a message and the
-     largest number in 5.
-   - How a message looks: ?SYNTAX ERROR IN 10 and Syntax error in 10.
+.. Dialect 4: David Ahl's books, Creative Computing, the Commodore 64, the
+   Apple II. Dialect 5: GW-BASIC and the IBM PC.
+   How to tell: no spaces between the words, or a program that expects its
+   answers in capitals, is almost certainly dialect 4.
 
 What to Change
 --------------
 
-.. A table: the word in the listing, and what to write here. INKEY$, CLS,
-   LOCATE, COLOR, CLEAR with numbers, EDIT, LPRINT, SYSTEM, SOUND, PLAY, BEEP,
-   PSET, LINE, CIRCLE, USR, CALL, INP, OUT, TI.
+.. A table: the word in the listing, and what to write here. INKEY$, GET A$,
+   CLS, HOME, LOCATE, HTAB, VTAB, COLOR, CLEAR with numbers, EDIT, LPRINT,
+   SYSTEM, SOUND, PLAY, BEEP, PSET, LINE, CIRCLE, USR, CALL, SYS, INP, OUT, TI.
    INKEY$ and the other missing functions give no message, because they look
    like variables.
-   STRING$(255) is one too many. POKE addresses belong to another computer.
+   STRING$(255) is too long. POKE addresses belong to another computer.
 
 
-Starting and Leaving BASIC
-==========================
+Booting to BASIC
+================
 
-.. On an RP6502-PICO and on the emulator: starting it, starting with a program,
-   starting in dialect 4. It needs a USB drive. There is no SYSTEM: Ctrl-Alt-Del
-   on an RP6502-PICO, and save first.
-   Making a ROM of your own program: link to BASIC Programs on the SDK page.
-   That section still shows a CAPS statement, which this BASIC does not have.
+.. BASIC is a ROM like any other, and it runs on every machine. Link to the
+   machine pages for how to load a ROM.
+
+Power On and Go
+---------------
+
+.. The 1980 experience on an RP6502-PICO: turn it on and you are in BASIC.
+   INSTALL basic.rp6502, then SET BOOT BASIC. Add to the end of SET BOOT what
+   BASIC should start with, such as SET BOOT BASIC -d4 MENU.BAS.
+
+Starting With a Dialect or a Program
+------------------------------------
+
+.. basic -d4, basic -d5, basic GAME.BAS. On the RP6502-PICO, the RP6502-EMU,
+   and the RP6502-WEB. The MiSTer and the Pocket have no way to give them.
+
+Making a ROM of Your Program
+----------------------------
+
+.. Link to BASIC Programs on the SDK page. That section shows a CAPS statement,
+   which this BASIC does not have, so it needs a fix.
 
 
 Error Messages
