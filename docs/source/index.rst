@@ -11,6 +11,7 @@
    TERM <term>
    FONTS <fonts>
    PORT <port>
+   BASIC <basic>
 
 .. toctree::
    :hidden:
@@ -140,6 +141,7 @@ can use.
   its escape sequences.
 - :doc:`port`: the portability guide, covering sprite limits, gamepads and
   filesystems.
+- :doc:`basic`: programming in BASIC, with every statement and function.
 
 
 Get a Machine

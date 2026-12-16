@@ -97,6 +97,20 @@ dl.c.function > dt.sig > span.pre {
     text-decoration-color: #878787;
 }
 
+/* The BASIC page opens with the player, whose own banner says what it is. The
+   title stays for the browser tab, the navigation, and screen readers. */
+#basic > h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+#basic > .showcase {
+    margin-top: 1em;
+}
+
 /* A long example collapses to its first 20 lines, from custom.js. The copy
    button still copies all of it. */
 .highlight.collapsed pre {
