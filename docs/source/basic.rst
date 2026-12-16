@@ -378,9 +378,8 @@ starting at 10 and counting by tens. It changes the line numbers after
 your line 50, renumbers it as 100, and counts by fives from there. The lines
 before 50 keep their numbers.
 
-``DELETE 100-200`` deletes lines 100 to 200. There must be a line 200, or BASIC
-says ``Illegal function call`` and deletes nothing. The other ranges from
-``LIST`` work too: ``DELETE 100``, ``DELETE -200``, and ``DELETE 100-``.
+``DELETE 100-200`` deletes lines 100 to 200. The other ranges from ``LIST``
+work too: ``DELETE 100``, ``DELETE -200``, and ``DELETE 100-``.
 
 Clearing and Tracing
 --------------------
