@@ -113,6 +113,15 @@ dl.c.function > dt.sig > span.pre {
     position: absolute;
 }
 
+/* The 640x480 screen and the 5px border around it, which is set in
+   _static/basic/index.html. */
+#basic > .showcase {
+    max-width: min(650px, 75vh * 650 / 490);
+}
+#basic > .showcase iframe {
+    aspect-ratio: 650 / 490;
+}
+
 /* A long example collapses to its first 20 lines, from custom.js. The copy
    button still copies all of it. */
 .highlight.collapsed pre {
