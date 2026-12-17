@@ -1129,39 +1129,307 @@ Printing
 PRINT
 -----
 
-.. With ; and , and nothing. Where a long line wraps.
+``PRINT`` shows strings and numbers on the screen. ``?`` is a short way to
+type it. What goes between the items decides where the next one goes:
+
+.. list-table::
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Between items
+     - What it does
+   * - ``;``
+     - The next item goes right after this one.
+   * - ``,``
+     - The next item goes to the next column. Columns are 14 characters
+       wide.
+   * - Nothing at the end
+     - The next ``PRINT`` starts a new line.
+   * - ``;`` or ``,`` at the end
+     - The next ``PRINT`` goes on the same line.
+
+.. code-block:: text
+
+   10 PRINT "HELLO";
+   20 PRINT " THERE"
+   30 PRINT "TOTAL:";42
+   40 PRINT
+   50 PRINT 3;-3;3.5
+   RUN
+   HELLO THERE
+   TOTAL: 42
+
+    3 -3  3.5
+
+A number always has a space after it, and a space before it in place of a plus
+sign. A string has no spaces of its own, so put them in the quotes, as in
+``" THERE"``. ``PRINT`` on its own ends the line. If the line is already
+ended, that prints an empty line.
+
+If the next string or number doesn't fit on the rest of the line, it starts on
+the next line. Only a string too long for a whole line wraps, where the screen
+ends. The screen is 80 characters
+wide, or 40 in the 320-pixel-wide video modes.
 
 Printing in Columns
 -------------------
 
-.. Commas, TAB, SPC, POS. A table of names and prices as the example.
+Commas make quick columns:
+
+.. code-block:: text
+
+   10 PRINT "NAME","PRICE"
+   20 PRINT "APPLE",1.25
+   30 PRINT "BANANA",.5
+   RUN
+   NAME          PRICE
+   APPLE          1.25
+   BANANA         .5
+
+To line up the decimal points, as for money, use `PRINT USING`_. For other
+columns, use these:
+
+.. list-table::
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Function
+     - What it does
+   * - ``TAB(N)``
+     - Moves to column N. If the line is already past it, dialect 4 does
+       nothing, and dialect 5 goes to column N of the next line.
+   * - ``SPC(N)``
+     - Prints N spaces.
+   * - ``POS(0)``
+     - Gives the column that the next character goes in.
+
+Dialect 4 counts columns from 0, and dialect 5 counts them from 1, as GW-BASIC
+does. So ``TAB(12)`` moves one column further in dialect 4 than in dialect 5.
+In dialect 5, a number past the width of the screen wraps around, so on an
+80-column screen ``SPC(100)`` prints 20 spaces and ``TAB(100)`` goes to column
+20. Dialect 4 prints all 100 spaces.
+
+.. code-block:: text
+
+   10 PRINT "NAME";TAB(12);"PRICE"
+   20 PRINT "APPLE";TAB(12);1.25
+   RUN
+   NAME       PRICE
+   APPLE       1.25
+
+That's dialect 5. In dialect 4, ``PRICE`` lines up one column to the right.
 
 How Numbers Are Printed
 -----------------------
 
-.. In detail: 7 digits or 16, the space before and after, when the exponent
-   appears, no 0 before the point. A table of numbers and what prints.
+A single prints with up to 7 digits, and a double with up to 16. The last digit
+is rounded. There is no 0 before the point.
+
+A number prints with an exponent when it needs more digits than that, or when
+it is a fraction with too many zeros after the point. ``E+20`` means "times ten
+to the 20th", and a double uses ``D`` in place of ``E``. A whole number that
+its type holds exactly is the exception: it always prints all of its digits.
+
+.. list-table::
+   :widths: 35 40 25
+   :header-rows: 1
+
+   * - ``PRINT``
+     - You see
+     - Why
+   * - ``1/3``
+     - ``.3333333``
+     - 7 digits, no 0 before the point
+   * - ``1#/3``
+     - ``.3333333333333333``
+     - 16 digits for a double
+   * - ``2/3*1E10``
+     - ``6.666667E+09``
+     - Too many digits for a single
+   * - ``.000001``
+     - ``.000001``
+     - It fits in 7 places
+   * - ``1E-8``
+     - ``1E-08``
+     - Too many zeros after the point
+   * - ``16777215``
+     - ``16777215``
+     - A whole number a single holds exactly
+   * - ``1E16``
+     - ``1E+16``
+     - Too big for a single to hold exactly
+   * - ``1D16``
+     - ``10000000000000000``
+     - A whole number a double holds exactly
+   * - ``1.5D20``
+     - ``1.5D+20``
+     - Too big for a double to hold exactly
+
+``STR$`` turns a number into the same text that ``PRINT`` shows, without the
+space after it.
 
 PRINT USING
 -----------
 
-.. Complete: every character of a format, in tables for strings and for
-   numbers, with examples and what they print. A number that does not
-   fit.
+``PRINT USING`` prints with a format that you give it, which is the way to line
+up money and make tables:
+
+.. code-block:: text
+
+   PRINT USING "###.##";3.14159;10;-2.5
+     3.14 10.00 -2.50
+
+Each ``#`` is a place for a digit. Numbers line up on the right, and
+fractions are rounded to the places after the point. When the format runs out,
+it starts over for the next number, as in the example. Anything in the format
+that isn't a place prints as it is: ``PRINT USING "TOTAL: ###.##";4.5`` prints
+``TOTAL:   4.50``.
+
+These are the places for numbers:
+
+.. list-table::
+   :widths: 25 45 30
+   :header-rows: 1
+
+   * - Format
+     - What it does
+     - Example
+   * - ``#``
+     - A digit
+     - ``"###"`` with 42 is `` 42``
+   * - ``.``
+     - The point
+     - ``"#.##"`` with 2.5 is ``2.50``
+   * - ``,`` before the point
+     - A comma every three digits
+     - ``"#,###,###"`` with 1234567 is ``1,234,567``
+   * - ``+`` first or last
+     - The sign, + or -
+     - ``"+##"`` with 5 is `` +5``
+   * - ``-`` last
+     - A minus sign after the number
+     - ``"##.##-"`` with -5 is `` 5.00-``
+   * - ``**`` first
+     - Fills the space on the left with ``*``
+     - ``"**#.##"`` with 1.5 is ``**1.50``
+   * - ``$$`` first
+     - A ``$`` right before the digits
+     - ``"$$##.##"`` with 4.5 is ``  $4.50``
+   * - ``**$`` first
+     - Both of those
+     - ``"**$#.##"`` with 1.5 is ``**$1.50``
+   * - ``^^^^`` last
+     - An exponent
+     - ``"##.##^^^^"`` with 12345 is `` 1.23E+04``
+
+A number too big for its places prints whole, with a ``%`` in front:
+``PRINT USING "##";123`` prints ``%123``. A minus sign always prints, so a
+negative number needs a place for it too, or it gets the ``%``. A format shows at most 7 digits of a
+single, or 16 of a double. Any places past those print as 0.
+
+These are the places for strings:
+
+.. list-table::
+   :widths: 25 45 30
+   :header-rows: 1
+
+   * - Format
+     - What it does
+     - Example
+   * - ``!``
+     - The first character
+     - ``"!. !."`` with JOHN and SMITH is ``J. S.``
+   * - ``\  \``
+     - As many characters as the two ``\`` marks and the spaces between
+       them
+     - ``"\   \"`` with ABCDEFGH is ``ABCDE``
+   * - ``&``
+     - The whole string
+     - ``"&, &"`` with SMITH and JOHN is ``SMITH, JOHN``
+
+To print one of these characters as it is, put ``_`` before it. ``PRINT USING
+"_##";5`` prints ``#5``.
 
 WRITE
 -----
 
-.. Commas between the items and quotes around the strings.
+``WRITE`` prints its items with commas between them and quotation marks around
+the strings, and no extra spaces:
+
+.. code-block:: text
+
+   WRITE "APPLE",1.25,-3
+   "APPLE",1.25,-3
+
+That's the form ``INPUT #`` reads back, so ``WRITE #`` is the way to save data
+in a file. `Files`_ shows how.
 
 Clearing the Screen, Colors, and the Cursor
 -------------------------------------------
 
-.. There is no CLS, LOCATE, or COLOR. Open with the line that clears the
-   screen. Then a table of what you want and the string to print: go to a row
-   and column, change color, go back to normal, hide the cursor.
-   Join a sequence and its text with + before printing them.
-   Link to the TERM page.
+BASIC has no ``CLS``, ``LOCATE``, or ``COLOR``. Instead, you print escape
+sequences, short strings that the terminal acts on instead of showing. They
+all start with ``CHR$(27)``, so put it in a variable at the top of the
+program. This clears the screen and puts the cursor at the top left:
+
+.. code-block:: text
+
+   10 E$=CHR$(27)+"["
+   20 PRINT E$+"2J"+E$+"H";
+
+These are the ones you'll use most:
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - To do this
+     - Print this
+   * - Clear the screen
+     - ``E$+"2J"+E$+"H"``
+   * - Go to row R, column C
+     - ``E$+MID$(STR$(R),2)+";"+MID$(STR$(C),2)+"H"``
+   * - Text in color N
+     - ``E$+MID$(STR$(30+N),2)+"m"``
+   * - Background in color N
+     - ``E$+MID$(STR$(40+N),2)+"m"``
+   * - Bright text
+     - ``E$+"1m"``
+   * - Underline
+     - ``E$+"4m"``
+   * - Swap text and background
+     - ``E$+"7m"``
+   * - Back to normal
+     - ``E$+"0m"``
+   * - Hide the cursor
+     - ``E$+"?25l"``
+   * - Show the cursor
+     - ``E$+"?25h"``
+
+The colors are 0 black, 1 red, 2 green, 3 yellow, 4 blue, 5 magenta, 6 cyan,
+and 7 white. Rows and columns count from 1. ``MID$(STR$(N),2)`` is the number
+without the space in front, because the terminal wants just the digits.
+
+.. code-block:: text
+
+   30 PRINT E$+"31m";"RED";E$+"0m";" AND ";E$+"1;34m";"BRIGHT BLUE";E$+"0m"
+
+In dialect 4, everything you type is in capitals, and the lowercase letters at
+the end of some sequences matter. Use ``CHR$(109)`` for ``m``, ``CHR$(108)``
+for ``l``, and ``CHR$(104)`` for ``h``:
+
+.. code-block:: text
+
+   10 E$=CHR$(27)+"[":M$=CHR$(109)
+   20 PRINT E$+"31"+M$;"RED";E$+"0"+M$
+
+Colors and the other sequences take up no room on the line, so commas,
+``TAB``, ``SPC``, and ``POS`` still line things up. Moving the cursor is
+different. After a move, BASIC doesn't know where the cursor went, so ``TAB``
+and commas are off until the next line.
+
+:doc:`term` lists every sequence the terminal knows, including 256 colors,
+boxes, and more.
 
 
 Input
