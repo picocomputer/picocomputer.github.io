@@ -491,8 +491,8 @@ different variables, and you can use them all in the same program. ``A`` and
 Integers are the fastest, and they make good counters and array subscripts.
 Singles are faster than doubles, and doubles are more precise.
 
-All three can hold whole numbers. Integers are 16-bit, singles are 24-bit, and
-doubles are 56-bit:
+All three can hold whole numbers. Integers are 16-bit, singles are 25-bit, and
+doubles are 57-bit:
 
 .. list-table::
    :widths: 20 20 60
@@ -505,11 +505,11 @@ doubles are 56-bit:
      - 16-bit
      - -32768 to 32767
    * - Single
-     - 24-bit
-     - -16777215 to 16777215
+     - 25-bit
+     - -16777216 to 16777215
    * - Double
-     - 56-bit
-     - -72057594037927935 to 72057594037927935
+     - 57-bit
+     - -72057594037927936 to 72057594037927935
 
 Go past that in a single or a double, and you still get an answer, but the last
 digits are rounded off.
@@ -789,10 +789,10 @@ go from one to the other:
      - The number at the start of the string, or 0
      - ``VAL("12 APPLES")`` is 12
    * - ``HEX$(X)``
-     - The number in hexadecimal, up to 56 bits
+     - The number in hexadecimal
      - ``HEX$(255)`` is ``"FF"``
    * - ``OCT$(X)``
-     - The number in octal, up to 56 bits
+     - The number in octal
      - ``OCT$(8)`` is ``"10"``
 
 SWAP
@@ -977,8 +977,8 @@ because BASIC only compares two things at a time.
 Working With Bits
 -----------------
 
-The logic operators work on the bits of whole numbers, 16-bit, 24-bit, or
-56-bit:
+The logic operators work on the bits of whole numbers, 16-bit, 25-bit, or
+57-bit:
 
 .. list-table::
    :widths: 40 20 40
@@ -1009,7 +1009,7 @@ The logic operators work on the bits of whole numbers, 16-bit, 24-bit, or
 Fractions are rounded first, down in dialect 4 and to the nearest in dialect 5.
 ``2.5 AND 3`` is 2 in dialect 4, and 3 in dialect 5.
 
-A number that needs more than 56 bits is an ``Overflow``.
+A number that needs more than 57 bits is an ``Overflow``.
 
 Order of Operations
 -------------------
