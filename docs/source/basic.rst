@@ -71,7 +71,8 @@ Two Dialects
 ============
 
 The Picocomputer has a BASIC built just for it, with a brand new floating point
-library and nearly 64 KB for your programs. It started from Microsoft's
+library, a new garbage collector without the long pauses of the old BASICs, and
+nearly 64 KB for your programs. It started from Microsoft's
 original 6502 BASIC and learned the rest from GW-BASIC, now that Microsoft has
 released the source code of both. Today, only 8% of its code is left from the
 original.
