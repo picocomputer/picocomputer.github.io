@@ -776,12 +776,9 @@ These functions convert numbers when you ask:
    * - ``CDBL(X)``
      - A double
      - ``CDBL(.1)`` is .1000000014901161
-   * - ``INT(X)``
-     - The whole number at or below X
-     - ``INT(-2.7)`` is -3
-   * - ``FIX(X)``
-     - X without its fraction
-     - ``FIX(-2.7)`` is -2
+
+To drop a fraction and keep the type, use ``INT`` or ``FIX``, in `Math
+Functions`_.
 
 Strings and numbers don't mix. ``A$=5`` is a ``Type mismatch``. These functions
 go from one to the other:
@@ -1449,9 +1446,9 @@ reply in a variable. Give it a question to ask, and a ``?`` follows it:
     3 + 4 = 7
 
 For several variables, the reply has the same number of items, with commas
-between them. A reply that doesn't fit says ``?Redo from start`` and asks
-again: too few items or too many, text where a number belongs, or a number too
-big for its variable. Nothing is stored until a reply fits.
+between them. When a reply doesn't fit, BASIC says ``?Redo from start`` and
+asks again: too few items or too many, text where a number belongs, or a
+number too big for its variable. Nothing is stored until a reply fits.
 
 Pressing Enter alone gives 0 or an empty string when there is one
 variable, and asks again when there are more.
@@ -1523,16 +1520,16 @@ quits:
       90 IF K$="Q" OR K$=CHR$(113) THEN END
       100 GOTO 20
 
-In dialect 4, a ``"q"`` typed in a program line becomes ``"Q"``, so the dialect 4
-version uses ``CHR$(113)`` for a lowercase q.
+In dialect 4, a ``"q"`` typed in a program line becomes ``"Q"``, so the
+dialect 4 version uses ``CHR$(113)`` for a lowercase q.
 
-Keys pressed while the program is busy wait their turn, and each ``INKEY$``
+Keys pressed while the program is busy are kept in order, and each ``INKEY$``
 gives the next one. To wait for a key, as in "Press any key", loop until
 ``INKEY$`` gives one: ``100 IF INKEY$="" THEN 100``.
 
-The arrow keys and the other special keys each give a string that starts with
-``CHR$(27)``, the Escape character. ``INKEY$`` gives the whole string as one
-key:
+The arrow keys and the other special keys send an escape sequence, a string
+that starts with ``CHR$(27)``, the Escape character. ``INKEY$`` gives the
+whole sequence as one key:
 
 .. list-table::
    :widths: 40 60
@@ -1660,10 +1657,9 @@ negative ``STEP`` counts down. The name after ``NEXT`` can be left off, and
    ****
     10  8  6  4  2  0
 
-After the loop, the variable is one ``STEP`` past the last value it ran
-with. To leave a loop
-early, ``GOTO`` a line past its ``NEXT``. To leave an inner loop and go on with
-the outer one, ``GOTO`` the outer ``NEXT``.
+After the loop, the variable is one ``STEP`` past the last value it ran with.
+To leave a loop early, ``GOTO`` a line past its ``NEXT``. To leave an inner
+loop and go on with the outer one, ``GOTO`` the outer ``NEXT``.
 
 An integer loop variable, as in ``FOR I%=1 TO 100``, runs more than twice as
 fast.
@@ -1742,8 +1738,9 @@ The subroutine uses the same variables as the rest of the program. A loop in a
 subroutine needs its own variable, or it ends the loop that called it.
 
 ``RETURN 200`` comes back to line 200 instead. A subroutine can call another,
-or itself, about 25 deep, and fewer when loops are open too. Leaving a subroutine with ``GOTO`` instead of
-``RETURN`` uses up one of those each time, and ends in ``Out of memory``.
+or itself, about 25 deep, and fewer when loops are open too. Leaving a
+subroutine with ``GOTO`` instead of ``RETURN`` uses up one of those each time,
+and ends in ``Out of memory``.
 
 ON GOTO and ON GOSUB
 --------------------
@@ -1779,18 +1776,104 @@ statement.
 Math Functions
 ==============
 
-.. ABS SGN SQR, SIN COS TAN ATN in radians, LOG EXP. Degrees, other logarithms,
-   other roots.
+.. list-table::
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``ABS(X)``
+     - X without its sign. ``ABS(-3.5)`` is 3.5.
+   * - ``SGN(X)``
+     - -1 when X is negative, 0 when it's 0, and 1 when it's positive.
+   * - ``INT(X)``
+     - The whole number at or below X. ``INT(-2.7)`` is -3.
+   * - ``FIX(X)``
+     - X with its fraction dropped. ``FIX(-2.7)`` is -2.
+   * - ``SQR(X)``
+     - The square root.
+   * - ``SIN(X)``, ``COS(X)``, ``TAN(X)``
+     - The sine, cosine, and tangent of an angle in radians.
+   * - ``ATN(X)``
+     - The angle, in radians, whose tangent is X.
+   * - ``LOG(X)``
+     - The natural logarithm.
+   * - ``EXP(X)``
+     - e to the power X.
+
+Give a function a double, and it gives back a double: ``SQR(2#)`` is
+1.414213562373095.
+
+There is no ``PI``, but ``ATN(1)*4`` is pi, and ``ATN(1#)*4`` is pi as a
+double. To use degrees, multiply them by pi/180:
+
+.. code-block:: text
+
+   PI=ATN(1)*4:PRINT PI;SIN(30*PI/180)
+    3.141593  .5
+
+For a logarithm in another base, divide by the logarithm of the base:
+``LOG(1000)/LOG(10)`` is 3. For other roots, use a power: ``27^(1/3)`` is 3.
+For the cube root of a number that might be negative, use
+``SGN(X)*ABS(X)^(1/3)``.
 
 Random Numbers
 --------------
 
-.. RND and RANDOMIZE. Rolling a die. Different every time, or the same again.
+``RND(1)`` gives a random number from 0 up to, but not including, 1. To roll a
+die, multiply and take the whole part: ``INT(RND(1)*6)+1`` is 1 to 6.
+
+.. code-block:: text
+
+   10 RANDOMIZE 1984
+   20 FOR I=1 TO 10
+   30   PRINT INT(RND(1)*6)+1;
+   40 NEXT I
+   RUN
+    2  2  5  1  6  3  1  5  6  4
+
+When BASIC starts, it gets a random seed from the host, so a program that
+just wants some randomness for a game never needs to set a seed.
+
+``RANDOMIZE`` sets the seed. The same seed gives the same numbers every
+time, which is handy for testing a game, and is why you'll see the same rolls
+as above. ``RANDOMIZE`` alone asks the user for the seed, and ``RANDOMIZE
+TIMER`` uses the clock.
+
+``RND`` alone is the same as ``RND(1)``. ``RND(0)`` gives the last number
+again. ``RND`` with a negative number, as in ``RND(-1)``, sets the seed, like
+``RANDOMIZE``.
 
 Your Own Functions
 ------------------
 
-.. DEF FN, in a program only.
+``DEF FN`` makes a function out of a formula. The name starts with ``FN``, and
+the parameters in parentheses stand for the values the function is given:
+
+.. code-block:: text
+
+   10 DEF FNC(F)=(F-32)*5/9
+   20 DEF FNR(X,P)=INT(X*10^P+.5)/10^P
+   30 FOR F=32 TO 212 STEP 60
+   40   PRINT F;FNR(FNC(F),1)
+   50 NEXT F
+   RUN
+    32  0
+    92  33.3
+    152  66.7
+    212  100
+
+``FNC`` turns Fahrenheit into Celsius, and ``FNR`` rounds X to P places. A
+function can have any number of parameters, or none, as in ``DEF
+FND=INT(RND(1)*6)+1``. A function whose name ends in ``$`` gives a string.
+
+The parameters belong to the function. Line 30's ``F`` is not changed by
+``FNC``, even though they have the same name. Other variables in the
+formula are used as they are when the function runs.
+
+The ``DEF FN`` line has to run before the function is used. In dialect 4, as
+for variables, only the first two letters after ``FN`` count, so ``FNABC`` and
+``FNABD`` are the same function.
 
 
 String Functions
