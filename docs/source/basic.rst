@@ -333,6 +333,9 @@ Programs are saved as plain text, not tokens, so you can write and change them
 in any text editor. A program from GW-BASIC has to be saved as text before it
 will load here. In GW-BASIC, type ``SAVE "GAME.BAS",A``.
 
+When a file has a bad line in it, the message tells you where to look. ``Syntax
+error after 100`` means that the trouble is in the line that follows line 100.
+
 Where your programs are kept depends on the machine:
 
 - The RP6502-PICO saves to a USB drive. The emulator saves on your computer, in
@@ -762,10 +765,9 @@ Arithmetic
      - Raises to a power
      - ``2^10`` is 1024
 
-``\`` and ``MOD`` round both numbers to integers before they divide. Dialect 4
-rounds down, so ``7.5\2`` is ``7\2``, which is 3. Dialect 5 rounds to the
-nearest, so ``7.5\2`` is ``8\2``, which is 4. A number outside of -32768 to
-32767 is an ``Overflow``, which stops the program in both dialects.
+``\`` and ``MOD`` round both numbers to whole numbers before they divide.
+Dialect 4 rounds down, so ``7.5\2`` is ``7\2``, which is 3. Dialect 5 rounds to
+the nearest, so ``7.5\2`` is ``8\2``, which is 4.
 
 With negative numbers, ``\`` drops the fraction, and ``MOD`` takes the sign of
 the first number. ``-7\2`` is -3, and ``-7 MOD 2`` is -1.
@@ -901,7 +903,7 @@ which is true, and ``1 AND 2`` is 0, which is false. Use ``X=0`` instead of
 Working With Bits
 -----------------
 
-The logic operators work on all 16 bits of an integer:
+The logic operators work on the bits of whole numbers:
 
 .. list-table::
    :widths: 40 20 40
@@ -927,12 +929,16 @@ The logic operators work on all 16 bits of an integer:
      - Flipping all of the bits
 
 Fractions are rounded first, down in dialect 4 and to the nearest in dialect 5.
-``2.5 AND 3`` is 2 in dialect 4, and 3 in dialect 5. A number outside of -32768
-to 32767 is an ``Overflow``.
+``2.5 AND 3`` is 2 in dialect 4, and 3 in dialect 5.
 
-The top bit is 32768, which is too big for an integer, so type it in
-hexadecimal. ``X% AND &H8000`` is -32768 when the bit is on, and 0 when it's
-off.
+The numbers can be bigger than an integer, so 32-bit math works. ``40000 AND
+255`` is 64, and ``3000000000 OR 1`` is 3000000001. The limit is about 3.6E+16,
+and past that is an ``Overflow``. Keep big answers in a double. A single has
+only 7 digits, and an integer stops at 32767.
+
+Hexadecimal numbers from ``&H8000`` to ``&HFFFF`` are negative, and the sign
+fills in all of the higher bits. To get the low 16 bits of a bigger number, use
+``X# AND 65535``, not ``X# AND &HFFFF``.
 
 Order of Operations
 -------------------
