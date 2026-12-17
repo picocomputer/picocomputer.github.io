@@ -2304,7 +2304,8 @@ These write to a file and read from it:
    * - ``LOF(1)``
      - The length of the file in bytes.
    * - ``LOC(1)``
-     - The 128-byte blocks read or written since the file was opened.
+     - The position in the file: how many bytes come before the next one
+       read or written.
 
 A device reads the same way as a file. This prints the bytes that a MIDI
 keyboard sends as keys are played:
