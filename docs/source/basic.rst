@@ -2440,54 +2440,245 @@ dialect, as `Converting Between Types`_ shows.
 Programs That Run Programs
 ==========================
 
-.. RUN a file, CHAIN, COMMON, CHAIN MERGE. A menu, and a program too big for
-   memory.
+A program can run another program from a file. ``RUN`` starts it fresh, and
+``CHAIN`` passes it variables:
+
+.. list-table::
+   :widths: 45 55
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``RUN "GAME.BAS"``
+     - Runs the program in the file. Its variables start empty, and open
+       files are closed.
+   * - ``RUN "GAME.BAS",R``
+     - The same, but open files stay open.
+   * - ``LOAD "GAME.BAS",R``
+     - The same as ``RUN "GAME.BAS",R``.
+   * - ``COMMON N$,G,I$()``
+     - Names the variables that ``CHAIN`` passes. An array needs ``()``
+       after its name.
+   * - ``CHAIN "PART2.BAS"``
+     - Runs the program in the file, and passes it the variables that
+       ``COMMON`` names. Open files stay open.
+   * - ``CHAIN "PART2.BAS",100``
+     - The same, starting at line 100.
+   * - ``CHAIN "PART2.BAS",,ALL``
+     - Passes every variable.
+   * - ``CHAIN "PART2.BAS",100,ALL``
+     - Starts at line 100 and passes every variable.
+   * - ``CHAIN MERGE "MORE.BAS",1000``
+     - Adds the file's lines to the program instead of replacing it, then
+       goes on at line 1000.
+   * - ``CHAIN MERGE "MORE.BAS",1000,ALL``
+     - The same, passing every variable.
+   * - ``CHAIN MERGE "MORE.BAS",1000,DELETE 1000-1990``
+     - Deletes lines 1000 to 1990 first.
+
+A menu can run each program, and each program runs the menu again when it's
+done:
+
+.. code-block:: text
+
+   10 PRINT "1 Times table  2 Countdown  3 Quit"
+   20 INPUT "Choice";C
+   30 IF C=1 THEN RUN "TIMES.BAS"
+   40 IF C=2 THEN RUN "COUNT.BAS"
+   50 IF C=3 THEN END
+   60 GOTO 20
+
+``TIMES.BAS`` ends with ``RUN "MENU.BAS"``, and so does ``COUNT.BAS``.
+
+A program too big for memory can be split into parts that ``CHAIN`` to each
+other. This game passes the player's name, gold, and things found between a
+cave and a castle:
+
+.. code-block:: text
+
+   PART1.BAS
+   10 COMMON N$,G,I$()
+   20 DIM I$(3)
+   30 INPUT "Your name";N$
+   100 PRINT "You are in the cave, ";N$;". You have";G;"gold."
+   110 IF I$(1)="" THEN I$(1)="lamp":PRINT "You find a lamp."
+   120 G=G+10:PRINT "You find 10 gold."
+   130 INPUT "Go to the castle (Y/N)";A$
+   140 IF A$="Y" OR A$="y" THEN CHAIN "PART2.BAS"
+   150 PRINT "Goodbye, ";N$;". You end with";G;"gold."
+
+   PART2.BAS
+   10 COMMON N$,G,I$()
+   20 PRINT "You are in the castle, ";N$;". You have";G;"gold."
+   30 IF I$(2)="" THEN I$(2)="key":PRINT "You find a key."
+   40 G=G-5:PRINT "The guard takes 5 gold."
+   50 CHAIN "PART1.BAS",100
+
+The ``COMMON`` goes in each program that chains, and only the variables it
+names go across. ``PART2.BAS`` goes back to line 100, past the ``DIM``,
+because an array that came across already exists: a second ``DIM`` of it is
+``Duplicate Definition``.
+
+After a ``CHAIN``, the ``DEF FN`` lines have to run again, ``READ`` starts from
+the first ``DATA``, and ``ON ERROR`` is off. Without ``MERGE``, ``DEFINT`` has
+to be given again too. ``CHAIN`` works only between programs in the same
+dialect.
 
 
 Memory
 ======
 
-.. There are no drawing or sound statements. PEEK and POKE reach the hardware
-   that draws and plays.
+These are advanced statements and functions that read and change memory
+directly.
 
 PEEK, POKE, and DEF SEG
 -----------------------
 
-.. PEEK, POKE, WAIT. DEF SEG for 6502 RAM and DEF SEG="X" for XRAM. An example
-   that shows something. Links to the RIA and VGA pages.
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement or function
+     - What it does
+   * - ``PEEK(A)``
+     - Gives the byte at address A, 0 to 255.
+   * - ``POKE A,B``
+     - Puts byte B at address A.
+   * - ``WAIT A,B``
+     - Waits until the byte at address A has one of the bits of B set.
+       Ctrl-C stops the wait.
+   * - ``WAIT A,B,C``
+     - The same, with the byte first changed by ``XOR C``.
+   * - ``DEF SEG``
+     - Makes ``PEEK``, ``POKE``, ``WAIT``, ``BLOAD``, and ``BSAVE`` use the
+       64 KB of extended RAM (XRAM). This is how a program starts.
+   * - ``DEF SEG=0``
+     - Makes them use the 64 KB of the 6502 instead.
+
+An address is 0 to 65535. This keeps ten squares in XRAM and reads them back:
+
+.. code-block:: text
+
+   10 FOR I=0 TO 9:POKE I,I*I:NEXT I
+   20 FOR I=0 TO 9:PRINT PEEK(I);:NEXT I
+   RUN
+    0  1  4  9  16  25  36  49  64  81
+
+With ``DEF SEG=0``, ``PEEK`` and ``POKE`` reach the VIA chip, at &HFFD0 to
+&HFFDF, as the :ref:`memory map <sdk-memory-map>` shows. The VIA is yours to
+play with. How BASIC uses the rest of the 6502's memory, the RIA included, is
+deliberately not documented, so a ``POKE`` there will almost certainly have
+side effects you don't want.
 
 BLOAD and BSAVE
 ---------------
 
-.. Loading and saving memory.
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``BSAVE "SQUARES.BIN",0,10``
+     - Saves 10 bytes, from address 0 on, in a file.
+   * - ``BLOAD "SQUARES.BIN",0,10``
+     - Loads 10 bytes of the file to address 0 on.
 
 How Much Is Left
 ----------------
 
-.. FRE.
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``FRE(0)``
+     - The bytes free for the program, its variables, and its strings.
+   * - ``FRE("")``
+     - The same, after the strings are packed together.
 
 
 Porting Programs
 ================
 
-.. Getting a program from a book, a magazine, or another computer running.
+A listing from a book, a magazine, or another computer usually runs here with
+a few changes.
 
 Picking the Dialect
 -------------------
 
-.. Dialect 4: David Ahl's books, Creative Computing, the Commodore 64, the
-   Apple II. Dialect 5: GW-BASIC and the IBM PC.
-   How to tell: no spaces between the words, or a program that expects its
-   answers in capitals, is almost certainly dialect 4.
+Dialect 4 is for David Ahl's books, Creative Computing, the Commodore 64, and
+the Apple II. Dialect 5 is for GW-BASIC and the IBM PC.
+
+A listing with no spaces between its words, as in ``FORI=1TO10``, needs
+dialect 4. A listing with long names, such as ``TOTAL`` or ``PLAYER1``, needs
+dialect 5: in dialect 4 only the first two letters count, and a name with a
+word like ``TO`` in it is a ``Syntax error``. A listing with lowercase letters
+in its strings needs dialect 5.
+
+In dialect 4, a key read with ``INKEY$`` or ``INPUT$`` keeps its case, while
+a listing usually checks for capitals. Press Caps Lock before you run it.
 
 What to Change
 --------------
 
-.. A table: the word in the listing, and what to write here. GET A$,
-   CLS, HOME, LOCATE, HTAB, VTAB, COLOR, CLEAR with numbers, EDIT, LPRINT,
-   SYSTEM, SOUND, PLAY, BEEP, PSET, LINE, CIRCLE, USR, CALL, SYS, INP, OUT, TI.
-   The missing functions give no message, because they look like variables.
-   STRING$(255) is too long. POKE addresses belong to another computer.
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
+
+   * - In the listing
+     - Write here
+   * - ``HOME``, ``PRINT CHR$(147)``
+     - ``CLS``
+   * - ``HTAB C``
+     - ``LOCATE ,C``
+   * - ``VTAB R``
+     - ``LOCATE R``
+   * - ``INVERSE``, ``FLASH``
+     - An escape sequence, as `Escape Sequences`_ shows.
+   * - ``NORMAL``
+     - ``COLOR``
+   * - ``GET A$`` that waits for a key (Apple)
+     - ``A$=INPUT$(1)``
+   * - ``GET A$`` that doesn't wait (Commodore)
+     - ``A$=INKEY$``
+   * - ``PEEK(-16384)`` and ``POKE -16368,0`` (Apple keyboard)
+     - ``A$=INKEY$``
+   * - ``POKE 53281,C`` (Commodore background)
+     - ``COLOR ,C``
+   * - ``TI$``
+     - ``TIME$``
+   * - ``TI``
+     - ``TIMER(.01)``, which counts hundredths of a second, not sixtieths.
+   * - ``RND(-TI)``, ``RANDOMIZE``
+     - Leave them out. The numbers are different every run.
+   * - ``ONERR GOTO`` (Apple)
+     - ``ON ERROR GOTO``
+   * - ``OPEN 1,8,2,"FILE"`` (Commodore)
+     - ``OPEN "FILE" FOR INPUT AS #1``
+   * - ``CLEAR 500``
+     - ``CLEAR``
+   * - ``LPRINT``, ``LLIST``
+     - ``PRINT``, ``LIST``
+   * - ``STRING$(255,"*")``
+     - ``STRING$(254,"*")``, the longest a string can be.
+   * - ``BEEP``
+     - ``PRINT CHR$(7);``
+   * - ``SOUND``, ``PLAY``, ``PSET``, ``LINE``, ``CIRCLE``, ``DRAW``,
+       ``SCREEN``
+     - There are no sound or drawing statements yet.
+   * - ``SYSTEM``, ``BYE``, ``WIDTH``, ``KEY OFF``
+     - Leave them out.
+   * - ``USR``, ``CALL``, ``SYS``, ``VARPTR``, ``INP``, ``OUT``
+     - These run machine code or reach hardware of another computer. Leave
+       them out.
+
+A missing statement is a ``Syntax error``. A missing function gives no
+message, because it looks like a variable: ``TI``, ``USR(0)``, and ``INP(5)``
+are 0. Look for them by name. A ``POKE`` or ``PEEK`` of another computer's
+address reaches XRAM here, so it changes nothing on the screen, and it gives no
+message either.
 
 
 Booting to BASIC
