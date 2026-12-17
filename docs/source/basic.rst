@@ -142,9 +142,10 @@ Most of BASIC is the same in both dialects. These are the differences:
    * - ``DATA abc``, with no quotes
      - Reads as ``ABC``.
      - Reads as ``abc``.
-   * - Division by zero and overflow
+   * - Division by zero, and overflow of a single or a double
      - The program stops with an error.
-     - BASIC prints the message and goes on with the largest number it has.
+     - BASIC prints the message and goes on with the largest number of that
+       type. With ``ON ERROR``, it goes to the handler.
    * - Messages
      - ``?SYNTAX ERROR IN 10``, ``BREAK IN 20``
      - ``Syntax error in 10``, ``Break in 20``
@@ -2098,8 +2099,65 @@ and the rest of the program never gets a turn.
 Handling Errors
 ===============
 
-.. ON ERROR GOTO, RESUME, ERR, ERL, ERROR. The example: a file that is not
-   there yet.
+An error usually stops the program. ``ON ERROR GOTO`` sends the program to an
+error handler instead. The handler deals with the error and goes back to the
+program with ``RESUME``. It can check ``ERR`` to see which error it was.
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement or function
+     - What it does
+   * - ``ON ERROR GOTO line``
+     - Sends the program to the handler at the line when an error happens.
+   * - ``ON ERROR GOTO 0``
+     - Turns the handler off. In the handler, it stops the program with the
+       error's message.
+   * - ``RESUME``
+     - Runs the statement with the error again.
+   * - ``RESUME 0``
+     - The same as ``RESUME``.
+   * - ``RESUME NEXT``
+     - Goes on with the statement after the error.
+   * - ``RESUME line``
+     - Goes on at the line.
+   * - ``ERR``
+     - The number of the error. `Error Messages`_ lists them.
+   * - ``ERL``
+     - The line the error was in, or 65535 for a line typed at the prompt.
+   * - ``ERROR N``
+     - Makes error N happen. Without a handler, it stops the program.
+
+A game that keeps its high score in a file has no file the first time it
+runs. This one starts with a high score to beat when the file isn't there:
+
+.. code-block:: text
+
+   10 ON ERROR GOTO 100
+   20 OPEN "I",1,"HISCORE.DAT"
+   30 INPUT #1,HS,PN$
+   40 CLOSE 1
+   50 ON ERROR GOTO 0
+   60 PRINT "High score";HS;"by ";PN$
+   70 END
+   100 HS=1000:PN$="RDT":CLOSE 1
+   110 RESUME 50
+
+The first time the program runs, line 20 has an error, because there's no
+``HISCORE.DAT``. The handler at line 100 sets the high score to beat, closes
+the file in case it was open, and goes back to line 50. Line 50 turns the
+handler off, so a later error stops the program as usual. The ``END`` in line
+70 keeps the program from running into the handler. A handler ends with
+``RESUME``, ``ON ERROR GOTO 0``, or ``END``.
+
+An error inside the handler stops the program. Ctrl-C is not an error, so it
+stops the program too. A reply to ``INPUT`` that doesn't fit is not an error
+either: BASIC asks again, as `Asking the User`_ shows.
+
+A division by zero, or an overflow of a single or a double, goes to the
+handler when there is one. Without one, dialect 4 stops the program, and
+dialect 5 prints the message and goes on.
 
 
 Files
