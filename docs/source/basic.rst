@@ -701,11 +701,16 @@ Math here means ``+``, ``-``, ``*``, ``/``, and ``^``:
      - A single
      - ``7/2`` is 3.5
    * - Any types with ``\``, ``MOD``, or a logic operator
-     - An integer, or a double if it doesn't fit
+     - The smallest type that holds the answer
      - ``100000\3`` is 33333
    * - Any comparison
      - An integer, -1 or 0
      - ``2.5>1`` is -1
+
+When ``+``, ``-``, or ``*`` works on whole numbers a single holds exactly and
+the answer is too big for a single, the answer is a double, so it stays exact.
+``32767*32767`` is 1073676289, and ``HI*65536+LO`` keeps every bit. Store an
+answer like that in a double variable, such as ``X#``.
 
 This happens one operator at a time, so a double at the end of a formula
 doesn't help the part that came before it. In ``1/3+1#``, the ``1/3`` is
@@ -741,6 +746,12 @@ Dialect 5 rounds to the nearest, and a half goes away from zero:
 
 The same rounding happens anywhere BASIC needs a whole number, such as an array
 subscript. A number too big for an integer is an ``Overflow``.
+
+A single variable takes a whole number only if it can hold it exactly.
+``A=123456789`` is an ``Overflow``, because a single doesn't have room for all
+of those digits, and ``INPUT A`` asks again for that reply. To round a number
+on purpose, type it with a ``!``, as in ``123456789!``, or use ``CSNG``.
+Fractions are always rounded.
 
 A double doesn't gain any digits when you set it from a single. After
 ``A#=.1``, ``A#`` is .1000000014901161, because ``.1`` is a single. Use
@@ -797,6 +808,10 @@ go from one to the other:
 
 A negative number prints as 4, 8, or 16 hexadecimal digits, whichever it fits
 in. ``HEX$(-1)`` is ``"FFFF"``, and ``HEX$(-40000)`` is ``"FFFF63C0"``.
+
+To read a hexadecimal string back, put a 0 in front of it, as in
+``VAL("&H0"+HEX$(X))``. Without the 0, four digits read back as an integer, so
+``"9C40"`` comes back as -25536 instead of 40000.
 
 SWAP
 ----
@@ -1013,6 +1028,20 @@ Fractions are rounded first, down in dialect 4 and to the nearest in dialect 5.
 ``2.5 AND 3`` is 2 in dialect 4, and 3 in dialect 5.
 
 A number that needs more than 57 bits is an ``Overflow``.
+
+``&HFFFF`` is -1, which has all of its bits on, so ``X AND &HFFFF`` doesn't
+change X. Use 65535, or ``&H0FFFF``, to keep the low 16 bits.
+
+To put two 16-bit numbers together, multiply one and add the other, and keep
+the answer in a double. To take them apart again, use ``\`` and ``AND``:
+
+.. code-block:: text
+
+   10 HI=&H0DEAD:LO=&H0BEEF
+   20 X#=HI*65536+LO
+   30 PRINT HEX$(X#);" ";HEX$(X#\65536);" ";HEX$(X# AND 65535)
+   RUN
+   DEADBEEF DEAD BEEF
 
 Order of Operations
 -------------------
