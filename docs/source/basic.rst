@@ -795,6 +795,9 @@ go from one to the other:
      - The number in octal
      - ``OCT$(8)`` is ``"10"``
 
+A negative number prints as 4, 8, or 16 hexadecimal digits, whichever it fits
+in. ``HEX$(-1)`` is ``"FFFF"``, and ``HEX$(-40000)`` is ``"FFFF63C0"``.
+
 SWAP
 ----
 
