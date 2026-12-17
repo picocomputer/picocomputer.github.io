@@ -496,6 +496,9 @@ BASIC's exponent is 8 bits instead of 11. An exponent that fits in a byte is
 much faster on an 8-bit processor, and the 3 bits it saves make the number more
 precise. The trade is range. The largest double is 1.7E+38 instead of 1.8E+308.
 
+Use doubles for big whole numbers too. They are exact up to 16 digits, and they
+work with every operator, including ``MOD`` and ``AND``.
+
 There is no infinity or NaN. A result that is too big is an ``Overflow``, and a
 result that is too small is 0.
 
@@ -931,10 +934,9 @@ The logic operators work on the bits of whole numbers:
 Fractions are rounded first, down in dialect 4 and to the nearest in dialect 5.
 ``2.5 AND 3`` is 2 in dialect 4, and 3 in dialect 5.
 
-The numbers can be bigger than an integer, so 32-bit math works. ``40000 AND
-255`` is 64, and ``3000000000 OR 1`` is 3000000001. The limit is about 3.6E+16,
-and past that is an ``Overflow``. Keep big answers in a double. A single has
-only 7 digits, and an integer stops at 32767.
+The numbers can be bigger than an integer. ``40000 AND 255`` is 64, and
+``3000000000 OR 1`` is 3000000001. Keep big numbers in a double, which has room
+for 55 bits and a sign. A number past that, about 3.6E+16, is an ``Overflow``.
 
 Hexadecimal numbers from ``&H8000`` to ``&HFFFF`` are negative, and the sign
 fills in all of the higher bits. To get the low 16 bits of a bigger number, use
