@@ -1203,21 +1203,31 @@ columns, use these:
    * - ``POS(0)``
      - Gives the column that the next character goes in.
 
-Dialect 4 counts columns from 0, and dialect 5 counts them from 1, as GW-BASIC
-does. So ``TAB(12)`` moves one column further in dialect 4 than in dialect 5.
-In dialect 5, a number past the width of the screen wraps around, so on an
-80-column screen ``SPC(100)`` prints 20 spaces and ``TAB(100)`` goes to column
-20. Dialect 4 prints all 100 spaces.
+Dialect 4 counts columns from 0, and dialect 5 counts them from 1. So
+``TAB(12)`` moves one column further in dialect 4 than in dialect 5. In dialect
+5, a number past the width of the screen wraps around, so on an 80-column
+screen ``SPC(100)`` prints 20 spaces and ``TAB(100)`` goes to column 20.
+Dialect 4 prints all 100 spaces.
 
-.. code-block:: text
+.. tab:: Dialect 5
 
-   10 PRINT "NAME";TAB(12);"PRICE"
-   20 PRINT "APPLE";TAB(12);1.25
-   RUN
-   NAME       PRICE
-   APPLE       1.25
+   .. code-block:: text
 
-That's dialect 5. In dialect 4, ``PRICE`` lines up one column to the right.
+      10 PRINT "NAME";TAB(12);"PRICE"
+      20 PRINT "APPLE";TAB(12);1.25
+      RUN
+      NAME       PRICE
+      APPLE       1.25
+
+.. tab:: Dialect 4
+
+   .. code-block:: text
+
+      10 PRINT "NAME";TAB(12);"PRICE"
+      20 PRINT "APPLE";TAB(12);1.25
+      RUN
+      NAME        PRICE
+      APPLE        1.25
 
 How Numbers Are Printed
 -----------------------
@@ -1405,69 +1415,20 @@ After ``LOCATE``, ``TAB``, commas, and ``POS`` count from the new column.
 Escape Sequences
 ----------------
 
-For everything else, print escape sequences. These are
-short strings that the terminal acts on instead of showing. They all start
-with ``CHR$(27)``, so put it in a variable at the top of the program. This
-clears the screen and puts the cursor at the top left:
+The terminal can do much more, such as underlining and drawing boxes, through
+escape sequences. These are short strings that start with ``CHR$(27)``, and
+:doc:`term` lists them all. Print them along with your text. BASIC knows that
+they take no room on the line, so commas, ``TAB``, ``POS``, and ``LOCATE`` work
+as you'd expect. This underlines a word:
 
 .. code-block:: text
 
-   10 E$=CHR$(27)+"["
-   20 PRINT E$+"2J"+E$+"H";
+   PRINT CHR$(27);"[4m";"HELLO";CHR$(27);"[0m"
 
-These are the ones you'll use most:
-
-.. list-table::
-   :widths: 35 65
-   :header-rows: 1
-
-   * - To do this
-     - Print this
-   * - Clear the screen
-     - ``E$+"2J"+E$+"H"``
-   * - Go to row R, column C
-     - ``E$+MID$(STR$(R),2)+";"+MID$(STR$(C),2)+"H"``
-   * - Text in color N
-     - ``E$+MID$(STR$(30+N),2)+"m"``
-   * - Background in color N
-     - ``E$+MID$(STR$(40+N),2)+"m"``
-   * - Bright text
-     - ``E$+"1m"``
-   * - Underline
-     - ``E$+"4m"``
-   * - Swap text and background
-     - ``E$+"7m"``
-   * - Back to normal
-     - ``E$+"0m"``
-   * - Hide the cursor
-     - ``E$+"?25l"``
-   * - Show the cursor
-     - ``E$+"?25h"``
-
-The colors are 0 black, 1 red, 2 green, 3 yellow, 4 blue, 5 magenta, 6 cyan,
-and 7 white. Rows and columns count from 1. ``MID$(STR$(N),2)`` is the number
-without the space in front, because the terminal wants just the digits.
-
-.. code-block:: text
-
-   30 PRINT E$+"31m";"RED";E$+"0m";" AND ";E$+"1;34m";"BRIGHT BLUE";E$+"0m"
-
-In dialect 4, everything you type is in capitals, and the lowercase letters at
-the end of some sequences matter. Use ``CHR$(109)`` for ``m``, ``CHR$(108)``
-for ``l``, and ``CHR$(104)`` for ``h``:
-
-.. code-block:: text
-
-   10 E$=CHR$(27)+"[":M$=CHR$(109)
-   20 PRINT E$+"31"+M$;"RED";E$+"0"+M$
-
-Colors and the other sequences take up no room on the line, so commas,
-``TAB``, ``SPC``, and ``POS`` still line things up. Moving the cursor with a
-sequence is different. BASIC doesn't know where the cursor went, so ``TAB``
-and commas are off until the next line. ``LOCATE`` doesn't have that problem.
-
-:doc:`term` lists every sequence the terminal knows, including 256 colors,
-boxes, and more.
+Many sequences end in a lowercase letter, like the ``m`` here. In dialect 4,
+everything you type is in capitals, so type ``CHR$(109)`` for the ``m``.
+Sequences that move the cursor are the one thing BASIC doesn't follow, so use
+``LOCATE`` for that.
 
 
 Input
