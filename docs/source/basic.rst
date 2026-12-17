@@ -451,8 +451,8 @@ Types
 -----
 
 A variable is a single unless you say otherwise. A single is a number with up
-to 7 digits, and it can have a fraction. For another type, put a mark at the
-end of the variable's name:
+to 7 digits, and it can have a fraction, like 2.5. For another type, put a mark
+at the end of the variable's name:
 
 .. list-table::
    :widths: 10 15 45 15 15
@@ -495,21 +495,21 @@ All three can hold whole numbers. Integers are 16-bit, singles are 24-bit, and
 doubles are 56-bit:
 
 .. list-table::
-   :widths: 25 25 50
+   :widths: 20 20 60
    :header-rows: 1
 
    * - Type
      - Whole numbers
-     - Biggest
+     - Range
    * - Integer
      - 16-bit
-     - 32767
+     - -32768 to 32767
    * - Single
      - 24-bit
-     - 16777215
+     - -16777215 to 16777215
    * - Double
      - 56-bit
-     - 72057594037927935
+     - -72057594037927935 to 72057594037927935
 
 Go past that in a single or a double, and you still get an answer, but the last
 digits are rounded off.
@@ -522,10 +522,33 @@ bits instead of 11, which is much faster on an 8-bit processor.
 Variables
 ---------
 
-A variable's name starts with a letter. After that it can have letters and
-digits, and in dialect 5, periods. A name can't be a keyword, such as
-``NAME$``, and it can't start with ``FN``. `How They Differ`_ has the rest of
-the rules for names.
+A variable's name starts with a letter, and the rest can be letters and digits.
+Capitals don't matter, so ``hits`` and ``HITS`` are the same variable. The
+dialects have different rules for longer names:
+
+.. list-table::
+   :widths: 20 40 40
+   :header-rows: 1
+
+   * -
+     - Dialect 4
+     - Dialect 5
+   * - Length
+     - As long as you like, but only the first two characters count. ``COUNT``
+       and ``COUNTER`` are the same variable.
+     - Up to 40 characters, and all of them count. ``COUNT`` and ``COUNTER``
+       are different variables.
+   * - Keywords
+     - A name can't have a keyword anywhere in it. ``TOTAL`` has ``TO``, and
+       ``SCORE`` has ``OR``.
+     - A name can't be a keyword, but it can have one in it. ``TOTAL`` and
+       ``SCORE`` are fine.
+   * - Periods
+     - Not allowed.
+     - Allowed, as in ``HIGH.SCORE``.
+
+In both dialects, a name can't start with ``FN``, because that's how you use a
+function made with ``DEF FN``.
 
 Until you set it, a number is 0 and a string is empty.
 
@@ -652,23 +675,45 @@ Definition``.
 For the memory that an array takes, multiply the number of variables in it by
 the bytes in the `Types`_ table. ``BOARD%`` above is 81 integers, or 162 bytes.
 
+Type Promotion
+--------------
+
+You can mix types of numbers in a formula. BASIC picks the type of the answer.
+Math here means ``+``, ``-``, ``*``, ``/``, and ``^``:
+
+.. list-table::
+   :widths: 40 35 25
+   :header-rows: 1
+
+   * - Formula
+     - Answer
+     - Example
+   * - Math with a double and any other type
+     - A double
+     - ``1/3#`` is .3333333333333333
+   * - Math with a single and an integer, or two singles
+     - A single
+     - ``1.5+1`` is 2.5
+   * - Two integers with ``+``, ``-``, or ``*``
+     - An integer, or a single if it doesn't fit
+     - ``300*300`` is 90000
+   * - Two integers with ``/`` or ``^``
+     - A single
+     - ``7/2`` is 3.5
+   * - Any types with ``\``, ``MOD``, or a logic operator
+     - An integer, or a double if it doesn't fit
+     - ``100000\3`` is 33333
+   * - Any comparison
+     - An integer, -1 or 0
+     - ``2.5>1`` is -1
+
+This happens one operator at a time, so a double at the end of a formula
+doesn't help the part that came before it. In ``1/3+1#``, the ``1/3`` is
+already a single, so the answer is only right to 7 digits. Write ``1#/3+1`` to
+get all 16.
+
 Converting Between Types
 ------------------------
-
-You can mix types of numbers in a formula. With a double in it, the answer is a
-double. Otherwise, it's a single, unless both numbers are integers. Integers
-give an integer when you add, subtract, or multiply, and a single if the answer
-is too big for an integer:
-
-.. code-block:: text
-
-   PRINT 7/2;300*300;1/3+1#
-    3.5  90000  1.333333343267441
-
-In the last one, ``1/3`` is a single, so the answer is only right to 7 digits.
-``1#/3+1`` is right to all 16. Setting a variable works the same way. After
-``A#=.1``, ``A#`` is .1000000014901161, because ``.1`` is a single. Use
-``A#=.1#``.
 
 Setting a variable converts the number to the type of the variable. An integer
 has no room for a fraction, so the number is rounded. Dialect 4 rounds down.
@@ -696,6 +741,10 @@ Dialect 5 rounds to the nearest, and a half goes away from zero:
 
 The same rounding happens anywhere BASIC needs a whole number, such as an array
 subscript. A number too big for an integer is an ``Overflow``.
+
+A double doesn't gain any digits when you set it from a single. After
+``A#=.1``, ``A#`` is .1000000014901161, because ``.1`` is a single. Use
+``A#=.1#``.
 
 These functions convert numbers when you ask:
 
@@ -886,9 +935,6 @@ Use ``AND``, ``OR``, and ``NOT`` to combine comparisons in an ``IF``:
    10 IF AGE>12 AND AGE<20 THEN PRINT "TEENAGER"
    20 IF A$="Y" OR A$="YES" THEN PRINT "OK"
 
-Write out both comparisons. ``A=1 OR 2`` is always true, because 2 is true, and
-so is ``12<AGE<20``, because -1 and 0 are both less than 20.
-
 These are all of the logic operators:
 
 .. list-table::
@@ -922,6 +968,11 @@ Any number except 0 counts as true, so ``IF X`` is the same as ``IF X<>0``. But
 the logic operators are only sure to work with comparisons. ``NOT 1`` is -2,
 which is true, and ``1 AND 2`` is 0, which is false. Use ``X=0`` instead of
 ``NOT X``, and ``X<>0 AND Y<>0`` instead of ``X AND Y``.
+
+To see if A is 1 or 2, use ``A=1 OR A=2``. It's tempting to type ``A=1 OR 2``,
+but that asks if ``A=1`` is true or ``2`` is true, and 2 by itself is always
+true. For a range, use ``AGE>12 AND AGE<20``. ``12<AGE<20`` doesn't work,
+because BASIC only compares two things at a time.
 
 Working With Bits
 -----------------
