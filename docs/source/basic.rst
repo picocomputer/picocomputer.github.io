@@ -1322,10 +1322,10 @@ These are the places for numbers:
      - An exponent
      - ``"##.##^^^^"`` with 12345 is `` 1.23E+04``
 
-A number too big for its places prints whole, with a ``%`` in front:
-``PRINT USING "##";123`` prints ``%123``. A minus sign always prints, so a
-negative number needs a place for it too, or it gets the ``%``. A format shows at most 7 digits of a
-single, or 16 of a double. Any places past those print as 0.
+A number too big for its places prints whole, with a ``%`` in front: ``PRINT
+USING "##";123`` prints ``%123``. A minus sign always prints, so a negative
+number needs a place for it too, or it gets the ``%``. A format shows at most 7
+digits of a single, or 16 of a double. Any places past those print as 0.
 
 These are the places for strings:
 
