@@ -733,23 +733,284 @@ Operators
 Arithmetic
 ----------
 
-.. + - * / ^ \ MOD, and the type of the answer. Division by zero and Overflow.
+.. list-table::
+   :widths: 20 45 35
+   :header-rows: 1
+
+   * - Operator
+     - What it does
+     - Example
+   * - ``+``
+     - Adds numbers, and joins strings
+     - ``2+3`` is 5
+   * - ``-``
+     - Subtracts, or changes the sign
+     - ``2-3`` is -1
+   * - ``*``
+     - Multiplies
+     - ``2*3`` is 6
+   * - ``/``
+     - Divides
+     - ``7/2`` is 3.5
+   * - ``\``
+     - Divides whole numbers and drops the remainder
+     - ``7\2`` is 3
+   * - ``MOD``
+     - Gives the remainder
+     - ``7 MOD 2`` is 1
+   * - ``^``
+     - Raises to a power
+     - ``2^10`` is 1024
+
+``\`` and ``MOD`` round both numbers to integers before they divide. Dialect 4
+rounds down, so ``7.5\2`` is ``7\2``, which is 3. Dialect 5 rounds to the
+nearest, so ``7.5\2`` is ``8\2``, which is 4. A number outside of -32768 to
+32767 is an ``Overflow``, which stops the program in both dialects.
+
+With negative numbers, ``\`` drops the fraction, and ``MOD`` takes the sign of
+the first number. ``-7\2`` is -3, and ``-7 MOD 2`` is -1.
+
+A negative number can be raised only to a whole power. ``(-8)^(1/3)`` is an
+``Illegal function call``.
+
+Dividing by zero stops the program in dialect 4. Dialect 5 prints ``Division by
+zero`` and goes on. The answer is the largest number a single can hold,
+1.701412E+38.
+
+An answer that is too big for a single or a double is an ``Overflow``. That
+stops the program in dialect 4 too, and dialect 5 goes on with the largest
+number. A number that is too big for an integer, as in ``A%=40000``, stops the
+program in both dialects. `Handling Errors`_ shows how to catch these.
+
+``+`` joins strings. ``"CAT"+"DOG"`` is ``"CATDOG"``. A string can't be longer
+than 254 characters, so joining strings past that is a ``String too long``.
 
 Comparing
 ---------
 
-.. = <> < > <= >=, for numbers and for strings. True is -1 and false is 0.
+.. list-table::
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Operator
+     - True when
+   * - ``A=B``
+     - A and B are equal
+   * - ``A<>B``
+     - A and B are different
+   * - ``A<B``
+     - A is less than B
+   * - ``A>B``
+     - A is greater than B
+   * - ``A<=B``
+     - A is less than or equal to B
+   * - ``A>=B``
+     - A is greater than or equal to B
+
+A comparison gives you a number, -1 for true and 0 for false:
+
+.. code-block:: text
+
+   PRINT 5>3;5<3
+   -1  0
+
+Strings compare by character code, starting from the left. Digits come before
+capitals, and capitals come before lower case:
+
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
+
+   * - True
+     - Why
+   * - ``"APPLE"<"BANANA"``
+     - A comes before B
+   * - ``"CAT"<"CATS"``
+     - The shorter one is first when the rest is the same
+   * - ``"Zebra"<"apple"``
+     - Capitals come first. Dialect 4 types everything in capitals, so there
+       it's ``"ZEBRA"<"APPLE"``, which is false.
+   * - ``"10"<"9"``
+     - 1 comes before 9
+   * - ``"CAT"<>"CAT "``
+     - Spaces count
+
+A string and a number don't compare. ``"5"=5`` is a ``Type mismatch``.
+
+Be careful with ``=`` and fractions. Most fractions, even .1, aren't exact in
+binary. Add .1 ten times, and the answer prints as 1, but it isn't equal to 1.
+Check that the numbers are close instead:
+
+.. code-block:: text
+
+   10 FOR I=1 TO 10:X=X+.1:NEXT
+   20 IF X=1 THEN PRINT "EQUAL"
+   30 IF ABS(X-1)<.0001 THEN PRINT "CLOSE ENOUGH"
+   RUN
+   CLOSE ENOUGH
+
+A single and a double can have the same problem. ``.1=.1#`` is false.
 
 Logic
 -----
 
-.. NOT AND OR XOR EQV IMP. Conditions, and bits.
+Use ``AND``, ``OR``, and ``NOT`` to combine comparisons in an ``IF``:
+
+.. code-block:: text
+
+   10 IF AGE>12 AND AGE<20 THEN PRINT "TEENAGER"
+   20 IF A$="Y" OR A$="YES" THEN PRINT "OK"
+
+Write out both comparisons. ``A=1 OR 2`` is always true, because 2 is true, and
+so is ``12<AGE<20``, because -1 and 0 are both less than 20.
+
+These are all of the logic operators:
+
+.. list-table::
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Operator
+     - True when
+   * - ``NOT A``
+     - A is false
+   * - ``A AND B``
+     - Both are true
+   * - ``A OR B``
+     - Either one is true, or both
+   * - ``A XOR B``
+     - One is true, but not both
+   * - ``A EQV B``
+     - Both are true, or both are false
+   * - ``A IMP B``
+     - Always, unless A is true and B is false
+
+BASIC works out both sides of ``AND`` and ``OR`` every time. ``IF X<>0 AND
+10/X>2`` still divides by zero when X is 0. Put one ``IF`` inside another
+instead:
+
+.. code-block:: text
+
+   10 IF X<>0 THEN IF 10/X>2 THEN PRINT "BIG"
+
+Any number except 0 counts as true, so ``IF X`` is the same as ``IF X<>0``. But
+the logic operators are only sure to work with comparisons. ``NOT 1`` is -2,
+which is true, and ``1 AND 2`` is 0, which is false. Use ``X=0`` instead of
+``NOT X``, and ``X<>0 AND Y<>0`` instead of ``X AND Y``.
+
+Working With Bits
+-----------------
+
+The logic operators work on all 16 bits of an integer:
+
+.. list-table::
+   :widths: 40 20 40
+   :header-rows: 1
+
+   * - Example
+     - Answer
+     - What it's good for
+   * - ``13 AND 1``
+     - 1
+     - Checking a bit. This one is 1 for odd numbers.
+   * - ``&H41 OR &H20``
+     - 97
+     - Turning on a bit. This turns A into a.
+   * - ``&H61 AND &HDF``
+     - 65
+     - Turning off a bit. This turns a into A.
+   * - ``5 XOR 1``
+     - 4
+     - Flipping a bit
+   * - ``NOT 5``
+     - -6
+     - Flipping all of the bits
+
+Fractions are rounded first, down in dialect 4 and to the nearest in dialect 5.
+``2.5 AND 3`` is 2 in dialect 4, and 3 in dialect 5. A number outside of -32768
+to 32767 is an ``Overflow``.
+
+The top bit is 32768, which is too big for an integer, so type it in
+hexadecimal. ``X% AND &H8000`` is -32768 when the bit is on, and 0 when it's
+off.
 
 Order of Operations
 -------------------
 
-.. A table, first to last. Examples that surprise: -2^2, 2^3^2, A=1 OR 2,
-   1<X<5.
+BASIC works out a formula in this order. Operators on the same row go from left
+to right:
+
+.. list-table::
+   :widths: 10 40 50
+   :header-rows: 1
+
+   * -
+     - Operators
+     -
+   * - 1
+     - ``( )``
+     - Parentheses and functions
+   * - 2
+     - ``^``
+     - Powers
+   * - 3
+     - ``-``
+     - Changing the sign
+   * - 4
+     - ``*`` ``/``
+     - Multiplying and dividing
+   * - 5
+     - ``\``
+     - Dividing whole numbers
+   * - 6
+     - ``MOD``
+     - Remainders
+   * - 7
+     - ``+`` ``-``
+     - Adding and subtracting
+   * - 8
+     - ``=`` ``<>`` ``<`` ``>`` ``<=`` ``>=``
+     - Comparing
+   * - 9
+     - ``NOT``
+     -
+   * - 10
+     - ``AND``
+     -
+   * - 11
+     - ``OR``
+     -
+   * - 12
+     - ``XOR``
+     -
+   * - 13
+     - ``EQV``
+     -
+   * - 14
+     - ``IMP``
+     -
+
+These can surprise you:
+
+.. list-table::
+   :widths: 30 20 50
+   :header-rows: 1
+
+   * - Formula
+     - Answer
+     - Why
+   * - ``-2^2``
+     - -4
+     - The power is first. ``(-2)^2`` is 4.
+   * - ``2^3^2``
+     - 64
+     - Left to right, so it's ``8^2``
+   * - ``7 MOD 2*3``
+     - 1
+     - ``*`` is first, so it's ``7 MOD 6``
+   * - ``1 OR 2 AND 4``
+     - 1
+     - ``AND`` is first, so it's ``1 OR 0``
 
 
 Printing
