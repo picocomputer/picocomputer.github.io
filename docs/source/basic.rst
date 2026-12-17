@@ -2129,27 +2129,29 @@ program with ``RESUME``. It can check ``ERR`` to see which error it was.
    * - ``ERROR N``
      - Makes error N happen. Without a handler, it stops the program.
 
-A game that keeps its high score in a file has no file the first time it
-runs. This one starts with a high score to beat when the file isn't there:
+This program divides two numbers. When the second one is 0, the handler says
+so and asks again, instead of the program stopping:
 
 .. code-block:: text
 
    10 ON ERROR GOTO 100
-   20 OPEN "I",1,"HISCORE.DAT"
-   30 INPUT #1,HS,PN$
-   40 CLOSE 1
-   50 ON ERROR GOTO 0
-   60 PRINT "High score";HS;"by ";PN$
-   70 END
-   100 HS=1000:PN$="RDT":CLOSE 1
-   110 RESUME 50
+   20 INPUT "Two numbers";A,B
+   30 C=A/B:PRINT A;"divided by";B;"is";C
+   40 GOTO 20
+   100 IF ERR=11 THEN PRINT "Can't divide by zero":RESUME 20
+   110 ON ERROR GOTO 0
+   RUN
+   Two numbers? 10,4
+    10 divided by 4 is 2.5
+   Two numbers? 5,0
+   Can't divide by zero
+   Two numbers?
 
-The first time the program runs, line 20 has an error, because there's no
-``HISCORE.DAT``. The handler at line 100 sets the high score to beat, closes
-the file in case it was open, and goes back to line 50. Line 50 turns the
-handler off, so a later error stops the program as usual. The ``END`` in line
-70 keeps the program from running into the handler. A handler ends with
-``RESUME``, ``ON ERROR GOTO 0``, or ``END``.
+Error 11 is ``Division by zero``. The handler checks ``ERR`` for it, and
+``RESUME 20`` goes back for new numbers. Any other error gets to line 110,
+which stops the program with that error's message. Line 30 works out the
+answer before it prints, so nothing is printed when the division fails. A
+handler ends with ``RESUME``, ``ON ERROR GOTO 0``, or ``END``.
 
 An error inside the handler stops the program. Ctrl-C is not an error, so it
 stops the program too. A reply to ``INPUT`` that doesn't fit is not an error
@@ -2166,53 +2168,272 @@ Files
 Files and Directories
 ---------------------
 
-.. FILES, KILL, NAME, CHDIR, MKDIR, RMDIR, patterns with * and ?.
-   Names and drives: link to the PORT page.
+``FILES`` lists the files in the current directory. A directory holds files,
+and other directories, so related files can be kept together. This makes a
+directory for games and saves a program in it:
+
+.. code-block:: text
+
+   MKDIR "GAMES"
+   SAVE "GAMES/HELLO.BAS"
+   CHDIR "GAMES"
+   FILES
+   MSC0:/GAMES
+       55 HELLO.BAS
+
+After ``CHDIR "GAMES"``, ``GAMES`` is the current directory, so ``FILES``,
+``SAVE``, and ``LOAD`` work there without the ``GAMES/``. ``CHDIR ".."`` goes
+back up. ``FILES`` shows the current directory and its drive first, then each
+file with its size in bytes.
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``FILES``
+     - Lists the files and directories in the current directory.
+   * - ``FILES "*.BAS"``
+     - Lists the ones that match a pattern.
+   * - ``KILL "OLD.BAS"``
+     - Removes a file. A pattern removes every file that matches.
+   * - ``NAME "A.BAS" AS "B.BAS"``
+     - Renames a file or a directory, or moves it to another directory on
+       the same drive. A file that already has the new name is replaced.
+   * - ``CHDIR "GAMES"``
+     - Makes a directory the current one. A drive name alone, as in
+       ``CHDIR "MSC0:"``, changes drive.
+   * - ``MKDIR "GAMES"``
+     - Makes a directory.
+   * - ``RMDIR "GAMES"``
+     - Removes a directory, which must be empty.
+
+In a pattern, ``*`` matches any run of characters and ``?`` matches any one.
+A ``.`` is a character like any other, so ``*.*`` matches only names with a
+``.`` in them, and ``*`` matches every name. A pattern works only in the last
+part of a path. ``FILES`` stops at ``--MORE--`` when the screen is full.
+
+Close a file before you ``KILL`` or ``NAME`` it, or it can give ``File already
+open``. The drives, and the characters a name can have, are in
+:ref:`port-filesystems`.
 
 Saving Scores and Other Data
 ----------------------------
 
-.. First a complete high score program, which also works the first time, when
-   there is no file. Then opening and closing (both forms of OPEN, CLOSE,
-   RESET), writing (PRINT #, PRINT # USING, WRITE #), reading (INPUT #,
-   LINE INPUT #, INPUT$), adding to the end, and knowing when to stop (EOF,
-   LOF, LOC).
+This game keeps its high score in a file:
+
+.. code-block:: text
+
+   10 ON ERROR GOTO 200
+   20 OPEN "HISCORE.DAT" FOR INPUT AS #1
+   30 INPUT #1,HS,PN$
+   40 CLOSE 1
+   50 ON ERROR GOTO 0
+   60 PRINT "High score";HS;"by ";PN$
+   70 INPUT "Your score";S
+   80 IF S<=HS THEN END
+   90 INPUT "Your name";PN$
+   100 OPEN "HISCORE.NEW" FOR OUTPUT AS #1
+   110 WRITE #1,S,PN$
+   120 CLOSE 1
+   130 NAME "HISCORE.NEW" AS "HISCORE.DAT"
+   140 END
+   200 HS=1000:PN$="RDT":CLOSE 1
+   210 RESUME 50
+
+The first time it runs there's no ``HISCORE.DAT``, so line 20 has an error,
+and the error handler at line 200 sets a high score to beat, as `Handling
+Errors`_ explains. ``WRITE #`` puts commas between the items and quotation
+marks around the strings, the way ``INPUT #`` reads them back. The new score
+goes into ``HISCORE.NEW`` first, and ``NAME`` replaces ``HISCORE.DAT`` with it
+only once it's written, so the old score is never lost halfway. A program that
+has to be sure can also look for ``HISCORE.NEW`` when ``HISCORE.DAT`` is
+missing.
+
+These open and close files, and devices such as a MIDI instrument, which are
+read and written like files. A file number is 1 to 15. In ``OPEN`` and
+``CLOSE``, the ``#`` in front of a file number can be left out.
+
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``OPEN "NAME" FOR OUTPUT AS #1``
+     - Opens a file to write, as file 1. It empties the file first, or
+       makes it.
+   * - ``OPEN "NAME" FOR INPUT AS #1``
+     - Opens a file to read.
+   * - ``OPEN "NAME" FOR APPEND AS #1``
+     - Opens a file to add to its end, or makes it.
+   * - ``CLOSE 1``
+     - Closes file 1. ``CLOSE 1,2`` closes both.
+   * - ``CLOSE``
+     - Closes every file.
+   * - ``RESET``
+     - The same as ``CLOSE``.
+
+``END``, ``RUN``, ``NEW``, and ``LOAD`` close every file. ``STOP`` and an
+error leave them open.
+
+These write to a file and read from it:
+
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
+
+   * - Statement or function
+     - What it does
+   * - ``PRINT #1,items``
+     - Writes the items as ``PRINT`` shows them.
+   * - ``PRINT #1,USING "##.##";items``
+     - Writes the items as ``PRINT USING`` shows them.
+   * - ``WRITE #1,items``
+     - Writes the items with commas between them and quotation marks
+       around the strings.
+   * - ``INPUT #1,variables``
+     - Reads items, as ``INPUT`` reads a reply.
+   * - ``LINE INPUT #1,A$``
+     - Reads a whole line.
+   * - ``INPUT$(N,1)``
+     - Reads N characters, line ends included.
+   * - ``EOF(1)``
+     - -1 when there is nothing more to read, else 0.
+   * - ``LOF(1)``
+     - The length of the file in bytes.
+   * - ``LOC(1)``
+     - The 128-byte blocks read or written since the file was opened.
+
+A device reads the same way as a file. This prints the bytes that a MIDI
+keyboard sends as keys are played:
+
+.. code-block:: text
+
+   10 OPEN "MIDI0:" FOR INPUT AS #1
+   20 PRINT ASC(INPUT$(1,1));
+   30 GOTO 20
+   RUN
+    144  56  109  144  55  61  144  57  66  128  56  109  128  55  61
+
+``INPUT$`` waits for each byte, so the program waits for the keyboard. Press
+Ctrl-C to stop it.
+
+In a file, ``TAB`` counts columns as it does on the screen, from 0 in dialect 4
+and from 1 in dialect 5.
 
 
 Database Files
 ==============
 
-.. GW-BASIC calls these random files. What they are for: finding and changing
-   a record without reading the whole file. The sections build up an address
-   book, a step at a time.
+A database file is a file of records, all the same length. A program can
+read or write any record by its number, without reading the ones before it.
+GW-BASIC calls these random files.
 
-Planning a Record
------------------
+This keeps 10 high scores in the 10 records of a database file:
 
-.. Deciding the fields and how long they are. OPEN "R" or FOR RANDOM, with LEN.
-   A record is up to 255 characters. FIELD.
+.. code-block:: text
 
-Storing and Reading Records
----------------------------
+   10 OPEN "SCORES.DAT" FOR RANDOM AS #1 LEN=14
+   20 FIELD 1,10 AS NM$,4 AS SC$
+   30 NN$="Ann":NS=500:GOSUB 200
+   40 NN$="Bob":NS=900:GOSUB 200
+   50 NN$="Cy":NS=700:GOSUB 200
+   60 FOR P=1 TO 10:GET 1,P:IF CVS(SC$) THEN PRINT P;NM$;CVS(SC$)
+   70 NEXT P:CLOSE 1:END
+   200 REM Add score NS by name NN$
+   210 GET 1,10:IF CVS(SC$)>=NS THEN RETURN
+   220 FOR I=10 TO 2 STEP -1
+   230   GET 1,I-1:IF CVS(SC$)>=NS THEN 250
+   240   PUT 1,I:NEXT I
+   250 LSET NM$=NN$:LSET SC$=MKS$(NS):PUT 1,I:RETURN
+   RUN
+    1 Bob        900
+    2 Cy         700
+    3 Ann        500
 
-.. LSET, RSET, PUT, GET. Record numbers. Change a field only with LSET and
-   RSET.
+Line 10 opens the file with records of 14 bytes, and line 20 splits each
+record into two fields: 10 bytes of name in ``NM$`` and 4 bytes of score in
+``SC$``. A field is always a string, so a number goes into one through a
+function that turns it into a string, here ``MKS$``, and comes back out
+through ``CVS``. Lines 30 to 50 add three scores, and line 60 prints the
+table.
+
+The subroutine at line 200 adds a score. It starts at position 10 and works up,
+moving each lower score down a position, until it finds one at least as high.
+``GET`` and ``PUT`` use the same fields, so a ``GET`` followed by a ``PUT`` to
+the next number moves a record. ``LSET`` puts the new name and score into the
+fields, and the last ``PUT`` writes them. A record that was never written
+reads as zeros, so a new file needs no setting up, and line 60 skips the
+empty positions.
+
+Records and Fields
+------------------
+
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
+
+   * - Statement or function
+     - What it does
+   * - ``OPEN "NAME" FOR RANDOM AS #1 LEN=14``
+     - Opens a database file as file 1, with records of 14 bytes. A record
+       is 1 to 255 bytes, or 128 when ``LEN`` is left out.
+   * - ``FIELD 1,10 AS NM$,4 AS SC$``
+     - Splits each record into fields, with a string variable for each.
+   * - ``LSET NM$=A$``
+     - Puts ``A$`` into the field at the left, with spaces after it. A
+       longer string is cut to fit.
+   * - ``RSET NM$=A$``
+     - The same, at the right.
+   * - ``PUT 1,N``
+     - Writes the fields as record N.
+   * - ``PUT 1``
+     - Writes the next record.
+   * - ``GET 1,N``
+     - Reads record N into the fields.
+   * - ``GET 1``
+     - Reads the next record.
+   * - ``LOF(1)``
+     - The length of the file in bytes. Divide it by the length of a record
+       to get the number of records.
+   * - ``LOC(1)``
+     - The number of the record last read or written.
+   * - ``EOF(1)``
+     - -1 after a ``GET`` of a record that isn't all in the file.
+
+Change a field only with ``LSET`` or ``RSET``. ``NM$="Bob"`` or ``INPUT NM$``
+makes ``NM$`` an ordinary variable again, no longer part of the record. To
+ask for a name, ``INPUT`` it into another variable, then ``LSET`` the field.
 
 Numbers in Records
 ------------------
 
-.. MKI$ MKS$ MKD$, CVI CVS CVD, and how many characters they take.
+A field holds a string, so a number goes into a record through these
+functions:
 
-Finding and Changing Records
-----------------------------
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
 
-.. How many records there are (LOF), searching, changing, marking a record as
-   deleted.
+   * - Function
+     - What it gives
+   * - ``MKI$(N)``
+     - An integer as a 2-byte string.
+   * - ``MKS$(N)``
+     - A single as a 4-byte string.
+   * - ``MKD$(N)``
+     - A double as an 8-byte string.
+   * - ``CVI(A$)``
+     - The integer back from a 2-byte string.
+   * - ``CVS(A$)``
+     - The single back from a 4-byte string.
+   * - ``CVD(A$)``
+     - The double back from an 8-byte string.
 
-The Address Book
-----------------
-
-.. The complete program.
+``MKI$`` makes a fraction whole as ``CINT`` does, which is different in each
+dialect, as `Converting Between Types`_ shows.
 
 
 Programs That Run Programs
