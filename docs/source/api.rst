@@ -1638,10 +1638,10 @@ Each RIA attribute has a value from 0 to 0x7FFFFFFF.
        serial terminal, or to 0 to use the height of the VGA terminal again.
    * - | 0x0C
        | ``RIA_ATTR_RLN_SUPPRESS_NL``
-     - Set it to 1 for a program that draws a form. A line that ends at
-       Enter or at Ctrl-C then leaves the cursor on the row of the field, so
-       a field on the last row does not scroll the terminal. The line that
-       the program reads still ends with ``\n``.
+     - Set it to 1 for a program that draws a form. Whatever ends the line,
+       such as the user pressing Enter, then leaves the cursor on the row of
+       the field, so a field on the last row does not scroll the terminal.
+       The line that the program reads still ends with ``\n``.
    * - | 0x0D
        | ``RIA_ATTR_TERM_QUIET``
      - Set it to 1 to turn off the replies of the VGA terminal to
