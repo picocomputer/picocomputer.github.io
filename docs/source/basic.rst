@@ -1418,8 +1418,8 @@ Escape Sequences
 The terminal can do much more, such as underlining and drawing boxes, through
 escape sequences. These are short strings that start with ``CHR$(27)``, and
 :doc:`term` lists them all. Print them along with your text. BASIC knows that
-they take no room on the line, so commas, ``TAB``, ``POS``, and ``LOCATE`` work
-as you'd expect.
+they take no room on the line, so commas, ``TAB``, ``POS``, and the move to a
+new line when text doesn't fit all work as you'd expect.
 
 In dialect 4, everything you type is in capitals, but many sequences end in a
 lowercase letter. Type that letter with ``CHR$``. This underlines a word in
