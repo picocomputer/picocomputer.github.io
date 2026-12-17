@@ -1367,10 +1367,48 @@ in a file. `Files`_ shows how.
 Clearing the Screen, Colors, and the Cursor
 -------------------------------------------
 
-BASIC has no ``CLS``, ``LOCATE``, or ``COLOR``. Instead, you print escape
-sequences, short strings that the terminal acts on instead of showing. They
-all start with ``CHR$(27)``, so put it in a variable at the top of the
-program. This clears the screen and puts the cursor at the top left:
+Three statements handle the screen:
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``CLS``
+     - Clears the screen in the background color and puts the cursor at
+       the top left.
+   * - ``COLOR F,B``
+     - Sets the text color to F and the background color to B, each 0 to
+       255. Leave one out to keep it, as in ``COLOR ,4``. ``COLOR`` alone
+       goes back to the normal colors, and turns off bright text and
+       underlining too.
+   * - ``LOCATE R,C,V,S``
+     - Moves the cursor to row R, column C, counting from 1. V is 1 to
+       show the cursor and 0 to hide it. S is its shape, 0 to 6. Leave out
+       any of them, as in ``LOCATE ,,0``.
+
+.. code-block:: text
+
+   10 COLOR 15,4:CLS
+   20 LOCATE 10,30:PRINT "HELLO"
+
+The colors are the terminal's 256-color palette. 0 to 7 are black, red,
+green, yellow, blue, magenta, cyan, and white, and 8 to 15 are the bright
+ones. GW-BASIC numbers its colors differently, so a ported program may need
+its colors changed. The cursor shapes are 0 the normal cursor, 1 and 2 a
+block, 3 and 4 an underline, and 5 and 6 a bar, blinking or steady.
+
+``CLS`` changes nothing else, so the colors and the cursor stay as they were.
+After ``LOCATE``, ``TAB``, commas, and ``POS`` count from the new column.
+
+Escape Sequences
+----------------
+
+For everything else, print escape sequences. These are
+short strings that the terminal acts on instead of showing. They all start
+with ``CHR$(27)``, so put it in a variable at the top of the program. This
+clears the screen and puts the cursor at the top left:
 
 .. code-block:: text
 
@@ -1424,9 +1462,9 @@ for ``l``, and ``CHR$(104)`` for ``h``:
    20 PRINT E$+"31"+M$;"RED";E$+"0"+M$
 
 Colors and the other sequences take up no room on the line, so commas,
-``TAB``, ``SPC``, and ``POS`` still line things up. Moving the cursor is
-different. After a move, BASIC doesn't know where the cursor went, so ``TAB``
-and commas are off until the next line.
+``TAB``, ``SPC``, and ``POS`` still line things up. Moving the cursor with a
+sequence is different. BASIC doesn't know where the cursor went, so ``TAB``
+and commas are off until the next line. ``LOCATE`` doesn't have that problem.
 
 :doc:`term` lists every sequence the terminal knows, including 256 colors,
 boxes, and more.
