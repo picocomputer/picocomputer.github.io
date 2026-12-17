@@ -1213,11 +1213,11 @@ Dialect 4 prints all 100 spaces.
 
    .. code-block:: text
 
-      10 PRINT "NAME";TAB(12);"PRICE"
-      20 PRINT "APPLE";TAB(12);1.25
+      10 PRINT "Name";TAB(12);"Price"
+      20 PRINT "Apple";TAB(12);1.25
       RUN
-      NAME       PRICE
-      APPLE       1.25
+      Name       Price
+      Apple       1.25
 
 .. tab:: Dialect 4
 
