@@ -97,8 +97,7 @@ load in dialect 4, make this the first line of the file, with no line number:
 
    REM DIALECT 4
 
-BASIC can start in either dialect. `Starting With a Dialect or a Program`_
-shows how.
+BASIC can start in either dialect. `Booting to BASIC`_ shows how.
 
 How They Differ
 ---------------
@@ -2602,14 +2601,18 @@ How Much Is Left
 Porting Programs
 ================
 
-A listing from a book, a magazine, or another computer usually runs here with
-a few changes.
+Programs written for a particular home computer are often full of ``POKE``
+statements and machine code for its hardware, and they can be hard to port. Others, such as
+the ones in David Ahl's books and Creative Computing, use no particular
+hardware, and they often run here with no changes at all. Most are somewhere
+in between. `What to Change`_ lists the common things that many BASICs had,
+each in its own way. Anything beyond that is yours to work out.
 
 Picking the Dialect
 -------------------
 
-Dialect 4 is for David Ahl's books, Creative Computing, the Commodore 64, and
-the Apple II. Dialect 5 is for GW-BASIC and the IBM PC.
+Dialect 5 is the BASIC of GW-BASIC, and dialect 4 is for the BASICs that came
+before it.
 
 A listing with no spaces between its words, as in ``FORI=1TO10``, needs
 dialect 4. A listing with long names, such as ``TOTAL`` or ``PLAYER1``, needs
@@ -2617,8 +2620,8 @@ dialect 5: in dialect 4 only the first two letters count, and a name with a
 word like ``TO`` in it is a ``Syntax error``. A listing with lowercase letters
 in its strings needs dialect 5.
 
-In dialect 4, a key read with ``INKEY$`` or ``INPUT$`` keeps its case, while
-a listing usually checks for capitals. Press Caps Lock before you run it.
+In dialect 4, a key read with ``INKEY$`` or ``INPUT$`` keeps its case. To check
+for a lowercase key, use ``CHR$``, as `Reading Keys in a Game`_ shows.
 
 What to Change
 --------------
@@ -2645,8 +2648,6 @@ What to Change
      - ``A$=INKEY$``
    * - ``PEEK(-16384)`` and ``POKE -16368,0`` (Apple keyboard)
      - ``A$=INKEY$``
-   * - ``POKE 53281,C`` (Commodore background)
-     - ``COLOR ,C``
    * - ``TI$``
      - ``TIME$``
    * - ``TI``
@@ -2674,50 +2675,520 @@ What to Change
      - These run machine code or reach hardware of another computer. Leave
        them out.
 
-A missing statement is a ``Syntax error``. A missing function gives no
-message, because it looks like a variable: ``TI``, ``USR(0)``, and ``INP(5)``
-are 0. Look for them by name. A ``POKE`` or ``PEEK`` of another computer's
-address reaches XRAM here, so it changes nothing on the screen, and it gives no
-message either.
-
 
 Booting to BASIC
 ================
 
-.. Repeat that it needs a USB drive, and why (The Swap File).
-   BASIC is a ROM like any other, and it runs on every machine. Link to the
-   machine pages for how to load a ROM.
+BASIC comes as ``basic.rp6502``, a ROM that loads like any other on every
+machine. On an RP6502-PICO, BASIC needs a USB drive, as `The Swap File`_
+explains.
+
+To start BASIC in a dialect, or with a program running, add these after its
+name:
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Argument
+     - What it does
+   * - ``-d4``
+     - Starts in dialect 4.
+   * - ``-d5``
+     - Starts in dialect 5, as BASIC does without an argument.
+   * - ``GAME.BAS``
+     - Loads the program and runs it.
 
 Power On and Go
 ---------------
 
-.. The 1980 experience on an RP6502-PICO: turn it on and you are in BASIC.
-   INSTALL basic.rp6502, then SET BOOT BASIC. Add to the end of SET BOOT what
-   BASIC should start with, such as SET BOOT BASIC -d4 MENU.BAS.
+An RP6502-PICO can start BASIC as soon as it's turned on. Type these at the
+monitor:
 
-Starting With a Dialect or a Program
-------------------------------------
+.. code-block:: text
 
-.. basic -d4, basic -d5, basic GAME.BAS. On the RP6502-PICO, the RP6502-EMU,
-   and the RP6502-WEB. The MiSTer and the Pocket have no way to give them.
+   INSTALL basic.rp6502
+   SET BOOT BASIC
+
+``INSTALL`` copies BASIC into the RIA's flash, and ``SET BOOT`` makes it start
+at power-on. Add an argument to ``SET BOOT`` to start in dialect 4, or to run a
+program:
+
+.. code-block:: text
+
+   SET BOOT BASIC -d4
+   SET BOOT BASIC MENU.BAS
+
+Starting the Emulator
+---------------------
+
+To start BASIC in the emulator, give it BASIC's ROM, then ``--`` and BASIC's
+argument:
+
+.. code-block:: text
+
+   rp6502-emu basic.rp6502 -- -d4
+   rp6502-emu basic.rp6502 -- GAME.BAS
+
+BASIC finds ``GAME.BAS`` in the directory you start the emulator from.
 
 Making a ROM of Your Program
 ----------------------------
 
-.. Link to BASIC Programs on the SDK page. That section shows a CAPS statement,
-   which this BASIC does not have, so it needs a fix.
+The SDK can put your program and BASIC together in one ROM. Share that one
+file, and anyone can run your program like any other ROM, without getting
+BASIC first. :ref:`sdk-basic` shows how.
 
 
 Error Messages
 ==============
 
-.. A table: number, message, what it usually means, and what to do. Then the
-   messages with no number: Break, ?Redo from start.
+``ERR`` gives the number of an error, as `Handling Errors`_ shows. Dialect 4
+prints the message in capitals, between ``?`` and ``ERROR``, as in
+``?OVERFLOW ERROR`` for ``Overflow``.
+
+.. list-table::
+   :widths: 8 30 62
+   :header-rows: 1
+
+   * - Number
+     - Message
+     - What it usually means
+   * - 1
+     - ``NEXT without FOR``
+     - A ``NEXT`` with no loop for it.
+   * - 2
+     - ``Syntax error``
+     - A line BASIC can't read, such as a misspelled word.
+   * - 3
+     - ``RETURN without GOSUB``
+     - A ``RETURN`` with no ``GOSUB`` to go back to.
+   * - 4
+     - ``Out of DATA``
+     - A ``READ`` past the last ``DATA`` item.
+   * - 5
+     - ``Illegal function call``
+     - A number a statement or function can't take, such as ``SQR(-1)``.
+   * - 6
+     - ``Overflow``
+     - A number too big for its type.
+   * - 7
+     - ``Out of memory``
+     - The program and its variables don't fit, or subroutines are nested too
+       deep.
+   * - 8
+     - ``Undefined line number``
+     - A ``GOTO``, ``GOSUB``, or other statement names a line that isn't there.
+   * - 9
+     - ``Subscript out of range``
+     - An array element past the size of the array.
+   * - 10
+     - ``Duplicate Definition``
+     - A ``DIM`` of an array that already exists.
+   * - 11
+     - ``Division by zero``
+     - A division by 0.
+   * - 12
+     - ``Illegal direct``
+     - A statement typed at the prompt that works only in a program, such as
+       ``DEF FN``.
+   * - 13
+     - ``Type mismatch``
+     - A string where a number belongs, or a number where a string belongs.
+   * - 14
+     - ``Out of string space``
+     - No room is left for strings.
+   * - 15
+     - ``String too long``
+     - A string longer than 254 characters.
+   * - 16
+     - ``String formula too complex``
+     - A string formula with too many parts in parentheses.
+   * - 17
+     - ``Can't continue``
+     - A ``CONT`` when the program can't go on, as after it was changed.
+   * - 18
+     - ``Undefined user function``
+     - An ``FN`` used before its ``DEF FN`` ran.
+   * - 19
+     - ``No RESUME``
+     - An error handler ran past the end of the program.
+   * - 20
+     - ``RESUME without error``
+     - A ``RESUME`` outside an error handler.
+   * - 21
+     - ``Unprintable error``
+     - An ``ERROR`` with a number that has no message.
+   * - 22
+     - ``Missing operand``
+     - Something missing after an operator or a word, as in ``A=2+``.
+   * - 23
+     - ``Line buffer overflow``
+     - A line too long to type or to load.
+   * - 26
+     - ``FOR Without NEXT``
+     - In dialect 5, a ``FOR`` with no ``NEXT`` below it.
+   * - 29
+     - ``WHILE without WEND``
+     - A ``WHILE`` with no ``WEND`` below it.
+   * - 30
+     - ``WEND without WHILE``
+     - A ``WEND`` with no ``WHILE`` for it.
+   * - 50
+     - ``FIELD overflow``
+     - A ``FIELD`` longer than the record, or reading or writing past the end
+       of a record.
+   * - 52
+     - ``Bad file number``
+     - A file number that isn't open, or isn't 1 to 15.
+   * - 53
+     - ``File not found``
+     - A file or directory that isn't there.
+   * - 54
+     - ``Bad file mode``
+     - A statement that doesn't suit how the file was opened, such as ``GET``
+       on a file opened for input.
+   * - 55
+     - ``File already open``
+     - A file number already in use, or a file that is open and can't be used
+       that way.
+   * - 57
+     - ``Device I/O Error``
+     - The drive or the device failed.
+   * - 58
+     - ``File already exists``
+     - A name that is already taken, or an ``RMDIR`` of a directory that isn't
+       empty.
+   * - 61
+     - ``Disk full``
+     - No room is left on the drive.
+   * - 62
+     - ``Input past end``
+     - A read past the end of a file.
+   * - 63
+     - ``Bad record number``
+     - A record number below 1.
+   * - 64
+     - ``Bad file name``
+     - A name that a drive doesn't allow.
+   * - 66
+     - ``Direct statement in file``
+     - A file being loaded has a line without a line number.
+   * - 67
+     - ``Too many files``
+     - Too many files are open at once.
+   * - 68
+     - ``Device Unavailable``
+     - A drive that isn't there.
+   * - 75
+     - ``Path/File Access Error``
+     - The drive refused, as when writing where a program may not.
+   * - 76
+     - ``Path not found``
+     - An ``RMDIR`` of a file.
+
+These messages have no number:
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Message
+     - What it means
+   * - ``Break``
+     - Ctrl-C or ``STOP`` stopped the program. ``CONT`` goes on.
+   * - ``?Redo from start``
+     - A reply to ``INPUT`` didn't fit, and BASIC asks again.
+   * - ``Unable to load dialect``
+     - The dialect a file or ``NEW DIALECT`` asked for can't be loaded.
 
 
 Index of Keywords
 =================
 
-.. Every statement, function, and operator in alphabetical order, with
-   syntax and a link. The words that are not here too, with a link to what to
-   use.
+.. list-table::
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Keyword
+     - Section
+   * - ``ABS``
+     - `Math Functions`_
+   * - ``AND``
+     - `Logic`_, `Working With Bits`_
+   * - ``ASC``
+     - `String Functions`_
+   * - ``ATN``
+     - `Math Functions`_
+   * - ``AUTO``
+     - `Numbering Lines`_
+   * - ``BLOAD``
+     - `BLOAD and BSAVE`_
+   * - ``BSAVE``
+     - `BLOAD and BSAVE`_
+   * - ``CDBL``
+     - `Converting Between Types`_
+   * - ``CHAIN``
+     - `Programs That Run Programs`_
+   * - ``CHAIN MERGE``
+     - `Programs That Run Programs`_
+   * - ``CHDIR``
+     - `Files and Directories`_
+   * - ``CHR$``
+     - `String Functions`_
+   * - ``CINT``
+     - `Converting Between Types`_
+   * - ``CLEAR``
+     - `Clearing and Tracing`_
+   * - ``CLOSE``
+     - `Saving Scores and Other Data`_
+   * - ``CLS``
+     - `Clearing the Screen, Colors, and the Cursor`_
+   * - ``COLOR``
+     - `Clearing the Screen, Colors, and the Cursor`_
+   * - ``COMMON``
+     - `Programs That Run Programs`_
+   * - ``CONT``
+     - `Stopping a Program`_
+   * - ``COS``
+     - `Math Functions`_
+   * - ``CSNG``
+     - `Converting Between Types`_
+   * - ``CSRLIN``
+     - `Clearing the Screen, Colors, and the Cursor`_
+   * - ``CVD``
+     - `Numbers in Records`_
+   * - ``CVI``
+     - `Numbers in Records`_
+   * - ``CVS``
+     - `Numbers in Records`_
+   * - ``DATA``
+     - `Lists of Data in the Program`_
+   * - ``DATE$``
+     - `Date and Time`_
+   * - ``DEF FN``
+     - `Your Own Functions`_
+   * - ``DEF SEG``
+     - `PEEK, POKE, and DEF SEG`_
+   * - ``DEFDBL``
+     - `Variables`_
+   * - ``DEFINT``
+     - `Variables`_
+   * - ``DEFSNG``
+     - `Variables`_
+   * - ``DEFSTR``
+     - `Variables`_
+   * - ``DELETE``
+     - `Numbering Lines`_
+   * - ``DIM``
+     - `Arrays`_
+   * - ``ELSE``
+     - `IF, THEN, and ELSE`_
+   * - ``END``
+     - `Stopping a Program`_
+   * - ``EOF``
+     - `Saving Scores and Other Data`_, `Records and Fields`_
+   * - ``EQV``
+     - `Logic`_
+   * - ``ERASE``
+     - `Arrays`_
+   * - ``ERL``
+     - `Handling Errors`_
+   * - ``ERR``
+     - `Handling Errors`_
+   * - ``ERROR``
+     - `Handling Errors`_
+   * - ``EXP``
+     - `Math Functions`_
+   * - ``FIELD``
+     - `Records and Fields`_
+   * - ``FILES``
+     - `Files and Directories`_
+   * - ``FIX``
+     - `Math Functions`_
+   * - ``FOR``
+     - `FOR and NEXT`_
+   * - ``FRE``
+     - `How Much Is Left`_
+   * - ``GET``
+     - `Records and Fields`_
+   * - ``GOSUB``
+     - `GOSUB and RETURN`_
+   * - ``GOTO``
+     - `GOTO`_
+   * - ``HEX$``
+     - `Converting Between Types`_, `String Functions`_
+   * - ``IF``
+     - `IF, THEN, and ELSE`_
+   * - ``IMP``
+     - `Logic`_
+   * - ``INKEY$``
+     - `Reading Keys in a Game`_
+   * - ``INPUT``
+     - `Asking the User`_
+   * - ``INPUT #``
+     - `Saving Scores and Other Data`_
+   * - ``INPUT$``
+     - `Reading Keys in a Game`_, `Saving Scores and Other Data`_
+   * - ``INSTR``
+     - `String Functions`_
+   * - ``INT``
+     - `Math Functions`_
+   * - ``KILL``
+     - `Files and Directories`_
+   * - ``LEFT$``
+     - `String Functions`_
+   * - ``LEN``
+     - `String Functions`_
+   * - ``LET``
+     - `Statements, Remarks, and Spaces`_
+   * - ``LINE INPUT``
+     - `Asking the User`_
+   * - ``LINE INPUT #``
+     - `Saving Scores and Other Data`_
+   * - ``LIST``
+     - `Listing`_
+   * - ``LOAD``
+     - `Saving and Loading`_
+   * - ``LOC``
+     - `Saving Scores and Other Data`_, `Records and Fields`_
+   * - ``LOCATE``
+     - `Clearing the Screen, Colors, and the Cursor`_
+   * - ``LOF``
+     - `Saving Scores and Other Data`_, `Records and Fields`_
+   * - ``LOG``
+     - `Math Functions`_
+   * - ``LSET``
+     - `Records and Fields`_
+   * - ``MERGE``
+     - `Saving and Loading`_
+   * - ``MID$``
+     - `String Functions`_
+   * - ``MKD$``
+     - `Numbers in Records`_
+   * - ``MKDIR``
+     - `Files and Directories`_
+   * - ``MKI$``
+     - `Numbers in Records`_
+   * - ``MKS$``
+     - `Numbers in Records`_
+   * - ``MOD``
+     - `Arithmetic`_
+   * - ``NAME``
+     - `Files and Directories`_
+   * - ``NEW``
+     - `Clearing and Tracing`_
+   * - ``NEXT``
+     - `FOR and NEXT`_
+   * - ``NOT``
+     - `Logic`_, `Working With Bits`_
+   * - ``OCT$``
+     - `Converting Between Types`_, `String Functions`_
+   * - ``ON ERROR GOTO``
+     - `Handling Errors`_
+   * - ``ON GOSUB``
+     - `ON GOTO and ON GOSUB`_
+   * - ``ON GOTO``
+     - `ON GOTO and ON GOSUB`_
+   * - ``ON TIMER``
+     - `Doing Something Every Few Seconds`_
+   * - ``OPEN``
+     - `Saving Scores and Other Data`_, `Records and Fields`_
+   * - ``OPTION BASE``
+     - `Arrays`_
+   * - ``OR``
+     - `Logic`_, `Working With Bits`_
+   * - ``PEEK``
+     - `PEEK, POKE, and DEF SEG`_
+   * - ``POKE``
+     - `PEEK, POKE, and DEF SEG`_
+   * - ``POS``
+     - `Printing in Columns`_, `Clearing the Screen, Colors, and the Cursor`_
+   * - ``PRINT``
+     - `PRINT`_
+   * - ``PRINT #``
+     - `Saving Scores and Other Data`_
+   * - ``PRINT USING``
+     - `PRINT USING`_
+   * - ``PUT``
+     - `Records and Fields`_
+   * - ``RANDOMIZE``
+     - `Random Numbers`_
+   * - ``READ``
+     - `Lists of Data in the Program`_
+   * - ``REM``
+     - `Statements, Remarks, and Spaces`_
+   * - ``RENUM``
+     - `Numbering Lines`_
+   * - ``RESET``
+     - `Saving Scores and Other Data`_
+   * - ``RESTORE``
+     - `Lists of Data in the Program`_
+   * - ``RESUME``
+     - `Handling Errors`_
+   * - ``RETURN``
+     - `GOSUB and RETURN`_
+   * - ``RIGHT$``
+     - `String Functions`_
+   * - ``RMDIR``
+     - `Files and Directories`_
+   * - ``RND``
+     - `Random Numbers`_
+   * - ``RSET``
+     - `Records and Fields`_
+   * - ``RUN``
+     - `Entering and Running`_, `Programs That Run Programs`_
+   * - ``SAVE``
+     - `Saving and Loading`_
+   * - ``SGN``
+     - `Math Functions`_
+   * - ``SIN``
+     - `Math Functions`_
+   * - ``SPACE$``
+     - `String Functions`_
+   * - ``SPC``
+     - `Printing in Columns`_
+   * - ``SQR``
+     - `Math Functions`_
+   * - ``STOP``
+     - `Stopping a Program`_
+   * - ``STR$``
+     - `Converting Between Types`_, `String Functions`_
+   * - ``STRING$``
+     - `String Functions`_
+   * - ``SWAP``
+     - `SWAP`_
+   * - ``TAB``
+     - `Printing in Columns`_
+   * - ``TAN``
+     - `Math Functions`_
+   * - ``THEN``
+     - `IF, THEN, and ELSE`_
+   * - ``TIME$``
+     - `Date and Time`_
+   * - ``TIMER``
+     - `Timing a Program`_
+   * - ``TIMER OFF``
+     - `Doing Something Every Few Seconds`_
+   * - ``TIMER ON``
+     - `Doing Something Every Few Seconds`_
+   * - ``TIMER STOP``
+     - `Doing Something Every Few Seconds`_
+   * - ``TROFF``
+     - `Clearing and Tracing`_
+   * - ``TRON``
+     - `Clearing and Tracing`_
+   * - ``VAL``
+     - `Converting Between Types`_, `String Functions`_
+   * - ``WAIT``
+     - `PEEK, POKE, and DEF SEG`_
+   * - ``WEND``
+     - `WHILE and WEND`_
+   * - ``WHILE``
+     - `WHILE and WEND`_
+   * - ``WRITE``
+     - `WRITE`_
+   * - ``WRITE #``
+     - `Saving Scores and Other Data`_
+   * - ``XOR``
+     - `Logic`_, `Working With Bits`_

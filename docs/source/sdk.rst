@@ -457,21 +457,19 @@ files.
   rp6502_basic(trek instructions.bas)
 
 At start, BASIC runs the asset ``autorun.bas`` if the ROM has one.
-Otherwise BASIC starts at the ``OK`` prompt. When ``rp6502_basic()`` has
+Otherwise BASIC starts at the prompt. When ``rp6502_basic()`` has
 a second argument, ``instructions.bas`` above, it adds an ``autorun.bas``
 that runs that program.
 
 A project may add its own ``autorun.bas`` asset instead, and call
 ``rp6502_basic()`` without a second argument. ``autorun.bas`` is a good
-place to adjust the ``CAPS`` setting if needed, and to print a message
-that says how long a large program takes to load:
+place to print a message that says how long a large program takes to load:
 
 .. code-block:: text
   :caption: src/autorun.bas
 
-  10 CAPS 0
-  20 PRINT "Loading, about 10 seconds..."
-  30 RUN "ROM:GAME.BAS"
+  10 PRINT "Loading, about 10 seconds..."
+  20 RUN "ROM:GAME.BAS"
 
 .. code-block:: cmake
 
