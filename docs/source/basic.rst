@@ -1419,14 +1419,16 @@ The terminal can do much more, such as underlining and drawing boxes, through
 escape sequences. These are short strings that start with ``CHR$(27)``, and
 :doc:`term` lists them all. Print them along with your text. BASIC knows that
 they take no room on the line, so commas, ``TAB``, ``POS``, and ``LOCATE`` work
-as you'd expect. This underlines a word:
+as you'd expect.
+
+Many sequences end in a lowercase letter, and dialect 4 turns everything you
+type into capitals. So type the lowercase letter with ``CHR$``, which works in
+both dialects. This underlines a word, with ``CHR$(109)`` for each ``m``:
 
 .. code-block:: text
 
-   PRINT CHR$(27);"[4m";"HELLO";CHR$(27);"[0m"
+   PRINT CHR$(27);"[4";CHR$(109);"HELLO";CHR$(27);"[0";CHR$(109)
 
-Many sequences end in a lowercase letter, like the ``m`` here. In dialect 4,
-everything you type is in capitals, so type ``CHR$(109)`` for the ``m``.
 Sequences that move the cursor are the one thing BASIC doesn't follow, so use
 ``LOCATE`` for that.
 
