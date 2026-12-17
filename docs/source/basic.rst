@@ -1421,9 +1421,9 @@ escape sequences. These are short strings that start with ``CHR$(27)``, and
 they take no room on the line, so commas, ``TAB``, ``POS``, and ``LOCATE`` work
 as you'd expect.
 
-Many sequences end in a lowercase letter, and dialect 4 turns everything you
-type into capitals. So type the lowercase letter with ``CHR$``, which works in
-both dialects. This underlines a word, with ``CHR$(109)`` for each ``m``:
+In dialect 4, everything you type is in capitals, but many sequences end in a
+lowercase letter. Type that letter with ``CHR$``. This underlines a word in
+dialect 4, with ``CHR$(109)`` for each ``m``:
 
 .. code-block:: text
 
