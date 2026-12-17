@@ -1599,34 +1599,181 @@ Decisions, Loops, and Subroutines
 IF, THEN, and ELSE
 ------------------
 
-.. With a line number, with statements, nested.
+``IF`` tests something, and ``THEN`` says what to do when it's true. After
+``THEN`` comes a line number to go to, or statements to run:
+
+.. code-block:: text
+
+   10 N=7
+   20 INPUT "Guess";G
+   30 IF G<N THEN PRINT "Too low":GOTO 20
+   40 IF G>N THEN PRINT "Too high":GOTO 20
+   50 PRINT "Right!"
+   RUN
+   Guess? 3
+   Too low
+   Guess? 9
+   Too high
+   Guess? 7
+   Right!
+
+When the test is false, BASIC skips the rest of the line, every statement
+after the ``THEN``, and goes on with the next line.
+
+``ELSE`` says what to do when the test is false. Everything after ``ELSE``, to
+the end of the line, belongs to it:
+
+.. code-block:: text
+
+   30 IF G=N THEN PRINT "Right!" ELSE PRINT "Wrong":GOTO 20
+
+In an ``IF`` inside another ``IF``, an ``ELSE`` goes with the nearest ``THEN``
+that doesn't have one yet.
 
 GOTO
 ----
 
-.. Short.
+``GOTO 100`` goes on at line 100. To pick a line with a variable, use `ON GOTO
+and ON GOSUB`_.
 
 FOR and NEXT
 ------------
 
-.. STEP, counting down, NEXT with several names. Integer variables are faster.
-   When the start is past the end: runs once in 4, not at all in 5. Which NEXT
-   belongs to which FOR.
+``FOR`` and ``NEXT`` run the lines between them once for each value of a
+variable. ``STEP`` sets how much the variable changes each time, and a
+negative ``STEP`` counts down. The name after ``NEXT`` can be left off, and
+``NEXT J,I`` ends two loops at once.
+
+.. code-block:: text
+
+   10 FOR ROW=1 TO 4
+   20   FOR STAR=1 TO ROW
+   30     PRINT "*";
+   40   NEXT STAR
+   50   PRINT
+   60 NEXT ROW
+   70 FOR N=10 TO 0 STEP -2:PRINT N;:NEXT N
+   RUN
+   *
+   **
+   ***
+   ****
+    10  8  6  4  2  0
+
+After the loop, the variable is one ``STEP`` past the last value it ran
+with. To leave a loop
+early, ``GOTO`` a line past its ``NEXT``. To leave an inner loop and go on with
+the outer one, ``GOTO`` the outer ``NEXT``.
+
+An integer loop variable, as in ``FOR I%=1 TO 100``, runs more than twice as
+fast.
+
+An old delay loop, such as ``FOR I=1 TO 1000:NEXT``, is over much sooner here
+than on the computers of the time. Use ``TIMER`` for a delay, as `Timing a
+Program`_ shows.
+
+In dialect 4, ``FOR`` puts the loop on a stack, and any ``NEXT`` with the
+loop's name takes it from there, wherever that ``NEXT`` is. The end is tested
+at the ``NEXT``, so a loop always runs at least once.
+
+In dialect 5, ``FOR`` and ``NEXT`` pair up like ``WHILE`` and ``WEND``: the
+``FOR`` finds its ``NEXT`` below it, and only that ``NEXT`` runs the loop. A
+loop whose start is already past its end, such as ``FOR I=5 TO 1``, goes
+straight past its ``NEXT`` without running.
+
+So to skip the rest of the loop for one value, dialect 5 goes to the
+``NEXT``, and dialect 4 can also use a second ``NEXT``. Both of these print 1,
+2, 4, and 5:
+
+.. tab:: Dialect 5
+
+   .. code-block:: text
+
+      10 FOR I=1 TO 5
+      20   IF I=3 THEN 40
+      30   PRINT I;
+      40 NEXT I
+
+.. tab:: Dialect 4
+
+   .. code-block:: text
+
+      10 FOR I=1 TO 5
+      20   IF I=3 THEN NEXT I
+      30   PRINT I;
+      40 NEXT I
 
 WHILE and WEND
 --------------
 
-.. A loop that asks first.
+``WHILE`` runs the lines up to ``WEND`` for as long as its test is true. It
+tests first, so when the test starts out false, the lines don't run at all:
+
+.. code-block:: text
+
+   10 N=1
+   20 WHILE N<100
+   30   PRINT N;
+   40   N=N*2
+   50 WEND
+   RUN
+    1  2  4  8  16  32  64
 
 GOSUB and RETURN
 ----------------
 
-.. RETURN to a line.
+``GOSUB`` runs a subroutine: it goes to a line, and the ``RETURN`` at the end
+of the subroutine comes back to the statement after the ``GOSUB``:
+
+.. code-block:: text
+
+   10 FOR I=1 TO 3
+   20   GOSUB 100
+   30 NEXT I
+   40 END
+   100 PRINT "Line";I
+   110 RETURN
+   RUN
+   Line 1
+   Line 2
+   Line 3
+
+The subroutine uses the same variables as the rest of the program. A loop in a
+subroutine needs its own variable, or it ends the loop that called it.
+
+``RETURN 200`` comes back to line 200 instead. A subroutine can call another,
+or itself, about 25 deep, and fewer when loops are open too. Leaving a subroutine with ``GOTO`` instead of
+``RETURN`` uses up one of those each time, and ends in ``Out of memory``.
 
 ON GOTO and ON GOSUB
 --------------------
 
-.. A menu as the example.
+``ON N GOTO`` goes to the first line in the list when N is 1, the second when
+it's 2, and so on. ``ON N GOSUB`` does the same with subroutines, which makes
+a menu:
+
+.. code-block:: text
+
+   10 PRINT "1 Hello  2 Count  3 Quit"
+   20 INPUT "Choice";C
+   30 ON C GOSUB 100,200,300
+   40 GOTO 10
+   100 PRINT "Hello there":RETURN
+   200 FOR I=1 TO 3:PRINT I;:NEXT I:PRINT:RETURN
+   300 PRINT "Goodbye":END
+   RUN
+   1 Hello  2 Count  3 Quit
+   Choice? 1
+   Hello there
+   1 Hello  2 Count  3 Quit
+   Choice? 2
+    1  2  3
+   1 Hello  2 Count  3 Quit
+   Choice? 3
+   Goodbye
+
+When N is 0, or more than the lines in the list, BASIC goes on with the next
+statement.
 
 
 Math Functions
