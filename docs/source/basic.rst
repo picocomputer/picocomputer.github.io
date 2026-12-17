@@ -1485,9 +1485,22 @@ marks too, into one string variable. It adds no ``?`` to its question:
 Reading Keys in a Game
 ----------------------
 
-``INKEY$`` gives the key the user pressed, or an empty string when no key is
-waiting. It never waits, so a game can go on moving things while it watches
-the keyboard. This moves a star around the screen with the arrow keys, and Q
+These functions read keys as they are typed. The keys don't show on the
+screen:
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``INKEY$``
+     - The key the user pressed, or an empty string when no key is waiting.
+   * - ``INPUT$(N)``
+     - The next N characters typed, waiting for them.
+
+``INKEY$`` never waits, so a game can go on moving things while it watches the
+keyboard. This moves a star around the screen with the arrow keys, and Q
 quits:
 
 .. tab:: Dialect 5
@@ -1820,8 +1833,29 @@ For the cube root of a number that might be negative, use
 Random Numbers
 --------------
 
-``RND(1)`` gives a random number from 0 up to, but not including, 1. To roll a
-die, multiply and take the whole part: ``INT(RND(1)*6)+1`` is 1 to 6.
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Function or statement
+     - What it does
+   * - ``RND(1)``
+     - Gives the next random number, from 0 up to, but not including, 1.
+   * - ``RND``
+     - The same as ``RND(1)``.
+   * - ``RND(0)``
+     - Gives the last number again.
+   * - ``RND(-N)``
+     - Sets the seed from N, and then gives a number.
+   * - ``RANDOMIZE N``
+     - Sets the seed to N.
+   * - ``RANDOMIZE``
+     - Asks the user for the seed.
+   * - ``RANDOMIZE TIMER``
+     - Sets the seed from the clock.
+
+To roll a die, multiply and take the whole part: ``INT(RND(1)*6)+1`` is 1 to
+6.
 
 .. code-block:: text
 
@@ -1835,14 +1869,8 @@ die, multiply and take the whole part: ``INT(RND(1)*6)+1`` is 1 to 6.
 When BASIC starts, it gets a random seed from the host, so a program that
 just wants some randomness for a game never needs to set a seed.
 
-``RANDOMIZE`` sets the seed. The same seed gives the same numbers every
-time, which is handy for testing a game, and is why you'll see the same rolls
-as above. ``RANDOMIZE`` alone asks the user for the seed, and ``RANDOMIZE
-TIMER`` uses the clock.
-
-``RND`` alone is the same as ``RND(1)``. ``RND(0)`` gives the last number
-again. ``RND`` with a negative number, as in ``RND(-1)``, sets the seed, like
-``RANDOMIZE``.
+The same seed gives the same numbers every time, which is handy for testing a
+game, and is why you'll see the same rolls as above.
 
 Your Own Functions
 ------------------
@@ -1879,8 +1907,85 @@ for variables, only the first two letters after ``FN`` count, so ``FNABC`` and
 String Functions
 ================
 
-.. Joining with +. LEN, LEFT$, RIGHT$, MID$, INSTR, ASC, CHR$, SPACE$,
-   STRING$, MID$ as a statement. Links to STR$ and VAL. At most 254 characters.
+A string can be up to 254 characters long. ``+`` joins strings:
+``"Hi"+" "+"there"`` is ``"Hi there"``. These functions take strings apart:
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``LEN(A$)``
+     - The number of characters.
+   * - ``LEFT$(A$,N)``
+     - The first N characters.
+   * - ``RIGHT$(A$,N)``
+     - The last N characters.
+   * - ``MID$(A$,S,N)``
+     - N characters, starting at character S.
+   * - ``MID$(A$,S)``
+     - The characters from character S to the end.
+   * - ``INSTR(A$,B$)``
+     - Where ``B$`` first appears in ``A$``, or 0 if it doesn't.
+   * - ``INSTR(S,A$,B$)``
+     - The same, starting at character S.
+
+.. code-block:: text
+
+   10 A$="Picocomputer"
+   20 PRINT LEN(A$);LEFT$(A$,4);" ";RIGHT$(A$,8);" ";MID$(A$,5,3)
+   30 PRINT INSTR(A$,"com");INSTR(A$,"xyz")
+   RUN
+    12 Pico computer com
+    5  0
+
+On the left of an ``=``, ``MID$`` puts characters into a string instead of
+taking them out: ``A$="Hello":MID$(A$,1)="J"`` makes ``A$`` into
+``"Jello"``. It replaces only characters that are already there and never
+makes the string longer. To place text in columns, start with spaces:
+``L$=SPACE$(20):MID$(L$,1)=N$:MID$(L$,15)=S$``.
+
+These functions make strings out of characters and their codes:
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``ASC(A$)``
+     - The code of the first character. ``ASC("A")`` is 65.
+   * - ``CHR$(N)``
+     - The character with code N. ``CHR$(97)`` is ``"a"``.
+   * - ``SPACE$(N)``
+     - N spaces.
+   * - ``STRING$(N,A$)``
+     - N copies of the first character of ``A$``.
+   * - ``STRING$(N,C)``
+     - N copies of the character with code C.
+
+In dialect 4, a letter you type becomes a capital, so use ``CHR$`` for a
+lowercase letter: ``CHR$(97)`` for a.
+
+These functions turn numbers into strings and back:
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``STR$(X)``
+     - The number as ``PRINT`` shows it, with a space in front if it isn't
+       negative. ``STR$(5)`` is ``" 5"``.
+   * - ``VAL(A$)``
+     - The number at the start of the string, or 0. ``VAL("12 APPLES")`` is
+       12.
+   * - ``HEX$(X)``
+     - The number in hexadecimal. ``HEX$(255)`` is ``"FF"``.
+   * - ``OCT$(X)``
+     - The number in octal. ``OCT$(8)`` is ``"10"``.
 
 
 Dates, Times, and Timers
