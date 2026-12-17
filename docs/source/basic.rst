@@ -1680,7 +1680,8 @@ To leave a loop early, ``GOTO`` a line past its ``NEXT``. To leave an inner
 loop and go on with the outer one, ``GOTO`` the outer ``NEXT``.
 
 An integer loop variable, as in ``FOR I%=1 TO 100``, runs more than twice as
-fast.
+fast. A double can't be a loop variable: ``FOR X#=1 TO 3`` is a ``Type
+mismatch``.
 
 An old delay loop, such as ``FOR I=1 TO 1000:NEXT``, is over much sooner here
 than on the computers of the time. Use ``TIMER`` for a delay, as `Timing a
