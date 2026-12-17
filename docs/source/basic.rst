@@ -773,9 +773,9 @@ the first number. ``-7\2`` is -3, and ``-7 MOD 2`` is -1.
 A negative number can be raised only to a whole power. ``(-8)^(1/3)`` is an
 ``Illegal function call``.
 
-Dividing by zero stops the program in dialect 4. Dialect 5 prints ``Division by
-zero`` and goes on. The answer is the largest number a single can hold,
-1.701412E+38.
+Dividing by zero stops the program in dialect 4. Dialect 5 prints a message,
+such as ``Division by zero in 20``, and goes on. The answer is the largest
+number a single can hold, 1.701412E+38.
 
 An answer that is too big for a single or a double is an ``Overflow``. That
 stops the program in dialect 4 too, and dialect 5 goes on with the largest
