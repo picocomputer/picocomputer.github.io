@@ -1374,13 +1374,13 @@ in a file. `Files`_ shows how.
 Clearing the Screen, Colors, and the Cursor
 -------------------------------------------
 
-Three statements handle the screen:
+These handle the screen:
 
 .. list-table::
    :widths: 35 65
    :header-rows: 1
 
-   * - Statement
+   * - Statement or function
      - What it does
    * - ``CLS``
      - Clears the screen in the background color and puts the cursor at
@@ -1394,6 +1394,11 @@ Three statements handle the screen:
      - Moves the cursor to row R, column C, counting from 1. V is 1 to
        show the cursor and 0 to hide it. S is its shape, 0 to 6. Leave out
        any of them, as in ``LOCATE ,,0``.
+   * - ``CSRLIN``
+     - Gives the row the cursor is on, counting from 1.
+   * - ``POS(0)``
+     - Gives the column the cursor is on. Dialect 5 counts from 1, and
+       dialect 4 counts from 0.
 
 .. code-block:: text
 
@@ -1994,17 +1999,100 @@ Dates, Times, and Timers
 Date and Time
 -------------
 
-.. DATE$ and TIME$, and setting the clock on an RP6502-PICO.
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``DATE$``
+     - The date, as ``"12-25-2026"``.
+   * - ``TIME$``
+     - The time on a 24-hour clock, as ``"14:30:05"``.
 
 Timing a Program
 ----------------
 
-.. TIMER, and TIMER(.001). A delay that is the same on every machine.
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``TIMER``
+     - The seconds since midnight, a whole number.
+   * - ``TIMER(.001)``
+     - The milliseconds since the program was started with ``RUN``.
+   * - ``TIMER(.01)``
+     - The hundredths of a second since ``RUN``.
+   * - ``TIMER(.1)``
+     - The tenths of a second since ``RUN``.
+   * - ``TIMER(1)``
+     - The seconds since ``RUN``.
+
+The counts since ``RUN`` are 31 bits, more than the 25 bits of a single, so
+keep them in a double variable, such as ``T#``. After 2^31-1, which is about
+24.9 days of milliseconds, they start again at 0.
+
+This times a loop:
+
+.. code-block:: text
+
+   10 FOR I=1 TO 20000:NEXT I
+   20 PRINT "The loop took";TIMER(.001);"milliseconds"
 
 Doing Something Every Few Seconds
 ---------------------------------
 
-.. ON TIMER GOSUB, TIMER ON, TIMER OFF, TIMER STOP.
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``ON TIMER(N) GOSUB line``
+     - Sets the subroutine to run every N seconds, from .001 to 86400.
+   * - ``TIMER ON``
+     - Starts the timer.
+   * - ``TIMER OFF``
+     - Stops the timer.
+   * - ``TIMER STOP``
+     - Holds the timer. A time that comes while it's held runs the
+       subroutine once at the next ``TIMER ON``.
+
+The subroutine runs between statements, so the program goes on with what it
+was doing when the subroutine returns. This counts down from 10, one number a
+second, while a clock ticks in the corner of the screen. The subroutine puts
+the cursor back where it found it, so the next number goes after the last
+one. ``POS(0)`` counts from 0 in dialect 4, so the dialect 4 version adds 1
+for ``LOCATE``:
+
+.. tab:: Dialect 5
+
+   .. code-block:: text
+
+      10 CLS:ON TIMER(1) GOSUB 100:TIMER ON
+      20 FOR I=10 TO 1 STEP -1:PRINT I;
+      30 T#=TIMER(.001):WHILE TIMER(.001)-T#<1000:WEND
+      40 NEXT I:PRINT "Liftoff!":END
+      100 R=CSRLIN:C=POS(0)
+      110 LOCATE 1,72:PRINT TIME$;:LOCATE R,C:RETURN
+
+.. tab:: Dialect 4
+
+   .. code-block:: text
+
+      10 CLS:ON TIMER(1) GOSUB 100:TIMER ON
+      20 FOR I=10 TO 1 STEP -1:PRINT I;
+      30 T#=TIMER(.001):WHILE TIMER(.001)-T#<1000:WEND
+      40 NEXT I:PRINT "LIFTOFF!":END
+      100 R=CSRLIN:C=POS(0)+1
+      110 LOCATE 1,72:PRINT TIME$;:LOCATE R,C:RETURN
+
+Set the timer up once, before the loop, because each ``ON TIMER`` and ``TIMER
+ON`` starts the wait over. Keep the subroutine shorter than the time in
+``ON TIMER``: one that takes longer is due to run again as soon as it returns,
+and the rest of the program never gets a turn.
 
 
 Handling Errors
