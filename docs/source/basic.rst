@@ -1409,9 +1409,6 @@ ones. GW-BASIC numbers its colors differently, so a ported program may need
 its colors changed. The cursor shapes are 0 the normal cursor, 1 and 2 a
 block, 3 and 4 an underline, and 5 and 6 a bar, blinking or steady.
 
-``CLS`` changes nothing else, so the colors and the cursor stay as they were.
-After ``LOCATE``, ``TAB``, commas, and ``POS`` count from the new column.
-
 Escape Sequences
 ----------------
 
@@ -1436,20 +1433,164 @@ Input
 Asking the User
 ---------------
 
-.. INPUT and its forms, what ?Redo from start wants, what Enter alone gives,
-   LINE INPUT.
+``INPUT`` waits for the user to type a reply and press Enter, and puts the
+reply in a variable. Give it a question to ask, and a ``?`` follows it:
+
+.. code-block:: text
+
+   10 INPUT "What's your name";N$
+   20 PRINT "Hello, ";N$
+   30 INPUT "Two numbers to add";A,B
+   40 PRINT A;"+";B;"=";A+B
+   RUN
+   What's your name? Ann
+   Hello, Ann
+   Two numbers to add? 3,4
+    3 + 4 = 7
+
+For several variables, the reply has the same number of items, with commas
+between them. A reply that doesn't fit says ``?Redo from start`` and asks
+again: too few items or too many, text where a number belongs, or a number too
+big for its variable. Nothing is stored until a reply fits.
+
+Pressing Enter alone gives 0 or an empty string when there is one
+variable, and asks again when there are more.
+
+A reply is kept as the user typed it, so a program that asks for Y or N should
+check for both: ``IF K$="Y" OR K$="y" THEN 100``.
+
+A string in a reply needs quotation marks only if it has a comma, or
+spaces at the start or the end that should be kept.
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Form
+     - What it does
+   * - ``INPUT "Age: ",A``
+     - Asks ``Age:``, with no ``?``.
+   * - ``INPUT;"Age";A``
+     - Keeps the cursor on the same line after Enter, so the next
+       ``PRINT`` goes after the reply.
+
+``LINE INPUT`` takes the whole line as it is typed, commas and quotation
+marks too, into one string variable. It adds no ``?`` to its question:
+
+.. code-block:: text
+
+   10 LINE INPUT "Say something: ";S$
+   20 PRINT "You said: ";S$
+   RUN
+   Say something: Well, "hi" there
+   You said: Well, "hi" there
 
 Reading Keys in a Game
 ----------------------
 
-.. There is no INKEY$. First sentence, and then what to use: a short program
-   that reads TTY: and goes on when no key is waiting. INPUT$(1) when it
-   should wait. The arrow keys.
+``INKEY$`` gives the key the user pressed, or an empty string when no key is
+waiting. It never waits, so a game can go on moving things while it watches
+the keyboard. This moves a star around the screen with the arrow keys, and Q
+quits:
+
+.. tab:: Dialect 5
+
+   .. code-block:: text
+
+      10 X=20:Y=10:CLS
+      20 LOCATE Y,X:PRINT "*";
+      30 K$=INKEY$:IF K$="" THEN 30
+      40 LOCATE Y,X:PRINT " ";
+      50 IF K$=CHR$(27)+"[A" AND Y>1 THEN Y=Y-1
+      60 IF K$=CHR$(27)+"[B" AND Y<20 THEN Y=Y+1
+      70 IF K$=CHR$(27)+"[C" AND X<40 THEN X=X+1
+      80 IF K$=CHR$(27)+"[D" AND X>1 THEN X=X-1
+      90 IF K$="Q" OR K$="q" THEN END
+      100 GOTO 20
+
+.. tab:: Dialect 4
+
+   .. code-block:: text
+
+      10 X=20:Y=10:CLS
+      20 LOCATE Y,X:PRINT "*";
+      30 K$=INKEY$:IF K$="" THEN 30
+      40 LOCATE Y,X:PRINT " ";
+      50 IF K$=CHR$(27)+"[A" AND Y>1 THEN Y=Y-1
+      60 IF K$=CHR$(27)+"[B" AND Y<20 THEN Y=Y+1
+      70 IF K$=CHR$(27)+"[C" AND X<40 THEN X=X+1
+      80 IF K$=CHR$(27)+"[D" AND X>1 THEN X=X-1
+      90 IF K$="Q" OR K$=CHR$(113) THEN END
+      100 GOTO 20
+
+In dialect 4, a ``"q"`` typed in a program line becomes ``"Q"``, so the dialect 4
+version uses ``CHR$(113)`` for a lowercase q.
+
+Keys pressed while the program is busy wait their turn, and each ``INKEY$``
+gives the next one. To wait for a key, as in "Press any key", loop until
+``INKEY$`` gives one: ``100 IF INKEY$="" THEN 100``.
+
+The arrow keys and the other special keys each give a string that starts with
+``CHR$(27)``, the Escape character. ``INKEY$`` gives the whole string as one
+key:
+
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
+
+   * - Key
+     - ``INKEY$`` gives
+   * - Up, Down, Right, Left
+     - ``CHR$(27)+"[A"``, ``"[B"``, ``"[C"``, ``"[D"``
+   * - Home, End
+     - ``CHR$(27)+"[H"``, ``"[F"``
+   * - Insert, Delete
+     - ``CHR$(27)+"[2~"``, ``"[3~"``
+   * - Page Up, Page Down
+     - ``CHR$(27)+"[5~"``, ``"[6~"``
+   * - F1 to F4
+     - ``CHR$(27)+"OP"``, ``"OQ"``, ``"OR"``, ``"OS"``
+   * - Escape
+     - ``CHR$(27)``
+   * - Enter, Tab, Backspace
+     - ``CHR$(13)``, ``CHR$(9)``, ``CHR$(127)``
+
+The other function keys, and keys held with Shift, Ctrl, or Alt, are in
+:doc:`term`.
 
 Lists of Data in the Program
 ----------------------------
 
-.. DATA, READ, RESTORE.
+``DATA`` lines hold a list of numbers and strings. ``READ`` takes the next
+ones from the list, in order, into variables. ``RESTORE`` starts the list
+over, and ``RESTORE`` with a line number starts it at that line:
+
+.. code-block:: text
+
+   10 FOR I=1 TO 3
+   20 READ P$,D
+   30 PRINT P$;" is";D;"million km from the Sun"
+   40 NEXT
+   50 RESTORE 110
+   60 READ P$:PRINT "From line 110: ";P$
+   100 DATA Mercury,58,Venus,108
+   110 DATA "Earth, home",150
+   RUN
+   Mercury is 58 million km from the Sun
+   Venus is 108 million km from the Sun
+   Earth, home is 150 million km from the Sun
+   From line 110: Earth, home
+
+``DATA`` lines can go anywhere in the program. They don't do anything when
+the program gets to them, so they are often put at the end.
+
+Put a string in quotation marks if it has a comma, a colon, or spaces at the
+start or the end that should be kept. To put a remark after ``DATA``, start it
+with ``:'``, as in ``DATA 31,28,31:' JAN TO MAR``.
+
+A ``READ`` past the end of the list is ``Out of DATA``. A ``READ`` of text into
+a number variable is a ``Syntax error``, and the message gives the number of
+the ``DATA`` line, so you can find the item to fix.
 
 
 Decisions, Loops, and Subroutines
@@ -1639,11 +1780,10 @@ Picking the Dialect
 What to Change
 --------------
 
-.. A table: the word in the listing, and what to write here. INKEY$, GET A$,
+.. A table: the word in the listing, and what to write here. GET A$,
    CLS, HOME, LOCATE, HTAB, VTAB, COLOR, CLEAR with numbers, EDIT, LPRINT,
    SYSTEM, SOUND, PLAY, BEEP, PSET, LINE, CIRCLE, USR, CALL, SYS, INP, OUT, TI.
-   INKEY$ and the other missing functions give no message, because they look
-   like variables.
+   The missing functions give no message, because they look like variables.
    STRING$(255) is too long. POKE addresses belong to another computer.
 
 
