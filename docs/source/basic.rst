@@ -2633,6 +2633,8 @@ What to Change
 
    * - In the listing
      - Write here
+   * - ``A[2]``, an array subscript in brackets
+     - ``A(2)``
    * - ``HOME``, ``PRINT CHR$(147)``
      - ``CLS``
    * - ``HTAB C``
