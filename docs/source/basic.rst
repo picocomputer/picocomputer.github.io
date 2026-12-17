@@ -1429,9 +1429,6 @@ dialect 4, with ``CHR$(109)`` for each ``m``:
 
    PRINT CHR$(27);"[4";CHR$(109);"HELLO";CHR$(27);"[0";CHR$(109)
 
-Sequences that move the cursor are the one thing BASIC doesn't follow, so use
-``LOCATE`` for that.
-
 
 Input
 =====
