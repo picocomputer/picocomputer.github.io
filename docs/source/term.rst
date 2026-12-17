@@ -309,8 +309,10 @@ Poke these to change the line:
 - To end the line as Enter does, poke ``\r``. A form does this when the
   user presses Tab to go to the next field.
 - To cancel the line when the user presses Ctrl-C, poke ``\x03``. The
-  line shows ``^C`` and ends. :ref:`RIA_ATTR_SIGINT <api-ria-attributes>`
-  tells the program that the user pressed Ctrl-C.
+  line shows ``^C`` and ends, on a new line as at Enter, or on the same
+  row with :ref:`RIA_ATTR_RLN_SUPPRESS_NL <api-ria-attributes>`.
+  :ref:`RIA_ATTR_SIGINT <api-ria-attributes>` tells the program that the
+  user pressed Ctrl-C.
 
 
 Terminal
