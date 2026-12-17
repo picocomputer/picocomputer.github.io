@@ -491,17 +491,33 @@ different variables, and you can use them all in the same program. ``A`` and
 Integers are the fastest, and they make good counters and array subscripts.
 Singles are faster than doubles, and doubles are more precise.
 
-Doubles aren't the IEEE doubles that C and Python use. Both take 8 bytes, but
-BASIC's exponent is 8 bits instead of 11. An exponent that fits in a byte is
-much faster on an 8-bit processor, and the 3 bits it saves make the number more
-precise. The trade is range. The largest double is 1.7E+38 instead of 1.8E+308.
+All three can hold whole numbers. Integers are 16-bit, singles are 24-bit, and
+doubles are 56-bit:
 
-Singles and doubles hold whole numbers too, and they are exact, up to 7 digits
-in a single and 16 in a double. Every operator works on them, including ``MOD``
-and ``AND``.
+.. list-table::
+   :widths: 25 25 50
+   :header-rows: 1
 
-There is no infinity or NaN. A result that is too big is an ``Overflow``, and a
-result that is too small is 0.
+   * - Type
+     - Whole numbers
+     - Biggest
+   * - Integer
+     - 16-bit
+     - 32767
+   * - Single
+     - 24-bit
+     - 16777215
+   * - Double
+     - 56-bit
+     - 72057594037927935
+
+Go past that in a single or a double, and you still get an answer, but the last
+digits are rounded off.
+
+A result over 1.7E+38 is an ``Overflow``, and a result that is too small is 0.
+If you've used doubles in another language, these are a little more precise,
+but they don't go as high, and there is no infinity or NaN. Their exponent is 8
+bits instead of 11, which is much faster on an 8-bit processor.
 
 Variables
 ---------
@@ -563,7 +579,10 @@ You can let BASIC pick the type of a number, or put a mark after it:
      - ``&H`` is hexadecimal, so this is 255
    * - ``&HFFFF``
      - Integer
-     - ``&H8000`` and up are negative, so this is -1
+     - Four digits fill all 16 bits, so this is -1
+   * - ``&H10000``
+     - Single
+     - More than four digits make a bigger number, so this is 65536
    * - ``&O17``
      - Integer
      - ``&O`` is octal, so this is 15
@@ -721,10 +740,10 @@ go from one to the other:
      - The number at the start of the string, or 0
      - ``VAL("12 APPLES")`` is 12
    * - ``HEX$(X)``
-     - The number in hexadecimal
+     - The number in hexadecimal, up to 56 bits
      - ``HEX$(255)`` is ``"FF"``
    * - ``OCT$(X)``
-     - The number in octal
+     - The number in octal, up to 56 bits
      - ``OCT$(8)`` is ``"10"``
 
 SWAP
@@ -907,7 +926,8 @@ which is true, and ``1 AND 2`` is 0, which is false. Use ``X=0`` instead of
 Working With Bits
 -----------------
 
-The logic operators work on the bits of whole numbers:
+The logic operators work on the bits of whole numbers, 16-bit, 24-bit, or
+56-bit:
 
 .. list-table::
    :widths: 40 20 40
@@ -938,8 +958,7 @@ The logic operators work on the bits of whole numbers:
 Fractions are rounded first, down in dialect 4 and to the nearest in dialect 5.
 ``2.5 AND 3`` is 2 in dialect 4, and 3 in dialect 5.
 
-Integers, singles, and doubles all work. A number past about 3.6E+16 is an
-``Overflow``, because a double doesn't have room for all of its bits.
+A number that needs more than 56 bits is an ``Overflow``.
 
 Order of Operations
 -------------------
