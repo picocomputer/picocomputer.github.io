@@ -2274,8 +2274,8 @@ all back to the defaults, as it does the drum part's settings, the ``"OPL"`` set
 ``PLAY 0`` stops the music: it empties every channel's waiting notes, drums
 included, and cuts off every note at once, whatever its release.
 
-Each channel holds up to 32 notes and rests waiting to be played; ``@n``,
-``V``, and ``T`` take no place. ``PLAY``
+Each channel holds up to 32 notes, rests, and tempo changes waiting to be
+played; ``@n`` and ``V`` take no place. ``PLAY``
 puts its strings' notes in, waiting while there is no room. With ``MB``,
 the program then goes on while the music plays; with ``MF``, the default,
 ``PLAY`` also waits for the music to finish. Each ``PLAY`` starts where all
@@ -2480,7 +2480,7 @@ from the music's, which carry on from one ``SFX`` to the next. With ``MB``, the
 default, ``SFX`` doesn't wait. With ``MF``, ``SFX`` waits for a channel when
 every one it could take is playing an effect, and then waits for the effect
 to finish. ``SFX MB`` never waits, so an effect can't have more than 32
-notes in a string.
+notes, rests, and tempo changes in a string.
 
 An effect takes the highest channel that isn't playing an effect: the first
 takes channel 8, the next channel 7, and so on down. An effect started again
@@ -2497,7 +2497,8 @@ cuts its notes off at once. When there aren't enough channels for an effect,
 it is not played.
 
 ``SFX`` gives the same errors as ``PLAY``, and ``Illegal function call``
-for a string of more than 32 notes, before anything sounds.
+for a string of more than 32 notes, rests, and tempo changes, before
+anything sounds.
 
 Apart from ``MF`` and ``MB``, every effect starts from the defaults: octave
 4, length 4, tempo 120, volume 8, instrument 0, and ``MN``. A ``T`` in an effect doesn't change the music's

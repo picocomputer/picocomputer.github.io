@@ -296,13 +296,17 @@ fields. Call these between reads:
    * - :ref:`ria_rln_peek() <api-rln-peek>`
      - Returns the line so far and where the cursor is in it.
    * - :ref:`ria_rln_poke() <api-rln-poke>`
-     - Types text into the line. The text replaces the characters at the
-       cursor.
+     - Types text into the line, or starts a line with it. The text
+       replaces the characters at the cursor.
+
+The user's Enter waits until the program calls ``read()``, so a poke can
+still change a line that the user has finished typing.
 
 Poke these to change the line:
 
-- To start the line with text already in it, poke the text after the
-  first ``read()``.
+- To start the line with text already in it, poke the text before the
+  first ``read()``. The poke starts the line, and what the user typed
+  ahead goes after the text.
 - To move the cursor, poke CUF or CUB. See `Cursor Movement`_.
 - To insert, delete, or erase characters, poke ICH, DCH, or ECH. See
   `Editing`_.

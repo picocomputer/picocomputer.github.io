@@ -1109,12 +1109,18 @@ RLN_POKE
 
 .. c:function:: int ria_rln_poke (const char* poke)
 
-   ``ria_rln_poke()`` sends a string to the :ref:`line editor
-   <term-nonblocking-read-line>` as typed input, in overwrite mode. While
-   the line editor is not reading a line, the call does nothing.
+   ``ria_rln_poke()`` types a string into the :ref:`line editor
+   <term-nonblocking-read-line>`, as if the user typed it, in overwrite
+   mode. When the line editor is not reading a line, the poke starts one,
+   as the first ``read()`` of ``CON:`` does, and the string goes in before
+   anything that the user typed ahead. It fails with EBUSY while a line
+   that has ended waits for the program to read it, and after the input
+   of the console has ended.
 
-   A control byte, 0x00 to 0x1F, ends the input and discards the rest of
-   the string. An empty string sends 0x00. ESC (``\33``) is the
+   A control byte, 0x00 to 0x1F, ends the line and discards the rest of
+   the string. So a poke that starts with a control byte while no line is
+   being read starts a line and ends it at once, before the user types
+   anything. An empty string sends 0x00. ESC (``\33``) is the
    exception: it starts an escape sequence, which must end within the same
    string. A poke never lands in the middle of a key that the user is
    typing. When ``RIA_ATTR_RLN_LENGTH`` is 2 or more, the line editor
@@ -1128,7 +1134,7 @@ RLN_POKE
       most 512.
    :returns: 0. -1 on error.
    :a regs: return
-   :errno: EINVAL
+   :errno: EBUSY, EINVAL
 
 
 Time
