@@ -109,19 +109,20 @@ smallest and the largest, and `Frames`_ lists each mode's total.
    * - `The Interrupt`_: portal 1, for page flips and the devices
      - 54
      - --
-   * - `The Interrupt`_: three events in the event table
+   * - `The Interrupt`_: the event table, with ``TIMER``, ``VSYNC``, and
+       ``PLAY``
      - 138
      - --
    * - `The Interrupt`_: the traps of the keyboard, the gamepads, and the
        tablet
-     - 309
+     - 330
      - --
    * - `The Interrupt`_: the devices mapped at start and unmapped at a
        switch of dialect
      - 27
      - --
    * - Total
-     - 1,772
+     - 1,793
      - 7,054 to 7,174
 
 The resident bytes include 96 bytes of variables. The keywords are 120 of the
@@ -141,8 +142,8 @@ Frames
      - Dialect 4
      - Dialect 5
    * - Resident image, bytes
-     - 34,202
-     - 35,471
+     - 34,223
+     - 35,492
    * - Frames, for a program that never draws or plays
      - 115
      - 110
@@ -1939,7 +1940,10 @@ key is trapped. A key that goes down while a statement runs, such as an
 These give an error, and nothing is changed:
 
 - A line that isn't in the program: ``Undefined line number``.
-- ``ON KEYBOARD(n)`` and ``ON KEYBOARD GOTO``: ``Syntax error``.
+- ``ON KEYBOARD GOTO``: ``Syntax error``.
+
+With a parenthesis after it, ``KEYBOARD`` is the function, not the trap: ``ON
+KEYBOARD(n)+1 GOTO`` is an ordinary ``ON n GOTO``.
 
 **KEYBOARD ON, KEYBOARD OFF, and KEYBOARD STOP**
 
@@ -2074,7 +2078,10 @@ a frame, in the interrupt, so with no VGA no button is trapped.
 These give an error, and nothing is changed:
 
 - A line that isn't in the program: ``Undefined line number``.
-- ``ON GAMEPAD(n)`` and ``ON GAMEPAD GOTO``: ``Syntax error``.
+- ``ON GAMEPAD GOTO``: ``Syntax error``.
+
+With a parenthesis after it, ``GAMEPAD`` is the function, not the trap: ``ON
+GAMEPAD(p, o)+1 GOTO`` is an ordinary ``ON n GOTO``.
 
 **GAMEPAD ON, GAMEPAD OFF, and GAMEPAD STOP**
 
@@ -2195,8 +2202,9 @@ to SHARED.
 ``TABLET(-3)`` returns how far the scroll wheel turned since it was last
 read, and ``TABLET(-4)`` how far the sideways scroll moved, each -128 to 127.
 Reading one starts its count again from 0. ``RUN``, ``CLEAR``, and the others
-above start both counts from 0. Between two reads, the wheel can turn at most
-127 steps either way. More than that wraps around.
+above start both counts from 0. A move of more than 127 steps between two
+reads wraps around: 128 steps one way reads as -128, and 129 the other way as
+127.
 
 These give an error:
 
@@ -2234,6 +2242,7 @@ down, or the scroll wheel moving.
 any contact traps, and so does a finger that touches a touchscreen. The
 scroll wheel and the sideways scroll trap when they move. Moving the
 pointer never traps, and neither does hover or a button that comes back up.
+Buttons and scrolls before the next statement give one trap.
 The subroutine reads ``TABLET`` to see what happened.
 
 A line number of 0 takes the subroutine away. ``ON TABLET`` leaves
@@ -2244,7 +2253,10 @@ in the interrupt, so with no VGA nothing is trapped.
 These give an error, and nothing is changed:
 
 - A line that isn't in the program: ``Undefined line number``.
-- ``ON TABLET(n)`` and ``ON TABLET GOTO``: ``Syntax error``.
+- ``ON TABLET GOTO``: ``Syntax error``.
+
+With a parenthesis after it, ``TABLET`` is the function, not the trap: ``ON
+TABLET(n)+1 GOTO`` is an ordinary ``ON n GOTO``.
 
 **TABLET ON, TABLET OFF, and TABLET STOP**
 
@@ -2464,15 +2476,14 @@ Built this way:
 - The interrupt keeps A, X, Y, and portal 1's address and step on the stack,
   at most 12 bytes below the stack pointer.
 
-Cost: 589 resident bytes: 61 for the interrupt and Ctrl-C, 54 for portal 1,
-138 for the event table's first three events, 309 for the traps of the
-keyboard, the gamepads, and the tablet, and 27 to map the devices. With the
-sound code read,
-the interrupt takes about 210 cycles a frame while nothing plays, 2,200 to
-3,300 while music plays, about 15,000 in a frame where nine notes start with
-new instruments, and about 21,800 at the worst measured. So at the slowest
-clocks, under about 1.3 MHz, the busiest frames of dense music take longer
-than a frame.
+Cost: 610 resident bytes: 61 for the interrupt and Ctrl-C, 54 for portal 1, 138
+for the event table with ``TIMER``, ``VSYNC``, and ``PLAY``, 330 for the traps
+of the keyboard, the gamepads, and the tablet, and 27 to map the devices. With
+the sound code read, the interrupt takes about 210 cycles a frame while nothing
+plays, 2,200 to 3,300 while music plays, about 15,000 in a frame where nine
+notes start with new instruments, and about 21,800 at the worst measured. So at
+the slowest clocks, under about 1.3 MHz, the busiest frames of dense music take
+longer than a frame.
 
 Sound
 =====
