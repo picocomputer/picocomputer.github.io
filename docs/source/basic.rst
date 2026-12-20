@@ -195,7 +195,7 @@ Enter these lines, and then type ``RUN``:
 You can enter lines in any order, and BASIC keeps them sorted by number. It's
 common to count by tens, which leaves room to add lines in between. Enter a
 line with a number you've already used, and it replaces the old line. Enter
-just the number, and that line is deleted. Line numbers can be from 0 to 65529.
+just the number, and that line is deleted. Line numbers can be from 0 to 65534.
 
 ``NEW`` erases the program in memory, so that you can start another.
 

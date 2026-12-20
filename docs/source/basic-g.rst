@@ -35,8 +35,8 @@ smallest and the largest, and `Frames`_ lists each mode's total.
      - Resident
      - Drawing code
    * - `Screen`_: ``SCREEN``, frames, prompt, and ``CONT``
-     - 472
-     - 309 to 372
+     - 438
+     - 310 to 373
    * - `Pages`_: ``PCOPY``
      - 10
      - 20 to 59
@@ -48,25 +48,25 @@ smallest and the largest, and `Frames`_ lists each mode's total.
      - 23
    * - `CLS`_
      - 10
-     - 94
+     - 88
    * - `PSET, PRESET, and POINT`_: ``PSET``, ``PRESET``
      - 19
-     - 33
+     - 25
    * - `PSET, PRESET, and POINT`_: ``POINT``
      - 10
      - 95
    * - `LINE`_
      - 10
-     - 784
+     - 807 to 817
    * - `CIRCLE`_
      - 11
-     - 1,031
+     - 1,064
    * - `PAINT`_
      - 10
      - 1,045
    * - `VIEW, WINDOW, and PMAP`_: ``VIEW``
      - 9
-     - 403
+     - 375
    * - `VIEW, WINDOW, and PMAP`_: ``WINDOW``
      - 11
      - 204
@@ -78,16 +78,16 @@ smallest and the largest, and `Frames`_ lists each mode's total.
      - 82
    * - `DRAW`_
      - 9
-     - 1,135
+     - 1,118
    * - `GET and PUT`_
      - 17
-     - 711 to 745
+     - 701 to 735
    * - Shared: reading points and colors
      - --
      - 326
    * - Shared: pixels and filled boxes
      - --
-     - 507 to 529
+     - 483 to 505
    * - Shared: floating point
      - --
      - 105
@@ -101,7 +101,7 @@ smallest and the largest, and `Frames`_ lists each mode's total.
      - 20
      - --
    * - `VSYNC`_
-     - 143
+     - 138
      - --
    * - `The Interrupt`_ and Ctrl-C
      - 61
@@ -113,8 +113,8 @@ smallest and the largest, and `Frames`_ lists each mode's total.
      - 138
      - --
    * - Total
-     - 1,225
-     - 7,067 to 7,177
+     - 1,186
+     - 7,054 to 7,174
 
 The resident bytes include 55 bytes of variables. The keywords are 105 of the
 resident bytes: 75 for the names and 30 for the vectors, which the table counts
@@ -126,33 +126,30 @@ Frames
 ------
 
 .. list-table::
-   :widths: 40 15 15 15 15
+   :widths: 40 30 30
    :header-rows: 1
 
    * -
-     - 4
      - Dialect 4
-     - 5
      - Dialect 5
    * - Resident image, bytes
-     - 36,296
-     - 37,527
-     - 37,594
-     - 38,825
-   * - Frames, for a program that never draws
-     - 105
-     - 101
-     - 100
-     - 96
+     - 33,596
+     - 34,865
+   * - Frames, for a program that never draws or plays
+     - 117
+     - 112
    * - Frames, while drawing
-     - --
-     - 72
-     - --
-     - 67
+     - 88
+     - 83
+   * - Frames, while playing sound
+     - 95
+     - 90
+   * - Frames, while drawing and playing sound
+     - 66
+     - 61
 
-A program that never draws still loses 4 frames, in both dialects, because
-the resident code is there whether or not it uses ``SCREEN``. While drawing, the
-drawing code takes 29 frames more, in every mode. The drawing code runs with
+While drawing, the drawing code takes 29 frames, in every mode. While sound
+is in use, the sound code takes 22. The drawing code runs with
 237 bytes of variables in the same frames:
 
 .. list-table::
@@ -165,77 +162,77 @@ drawing code takes 29 frames more, in every mode. The drawing code runs with
      - Dialect 4 code
      - Dialect 4 with variables
    * - 1
-     - 7,109
-     - 7,346
-     - 7,047
-     - 7,284
+     - 7,064
+     - 7,301
+     - 7,002
+     - 7,239
    * - 2
-     - 7,128
-     - 7,365
+     - 7,093
+     - 7,330
+     - 7,031
+     - 7,268
+   * - 3
      - 7,066
      - 7,303
-   * - 3
-     - 7,107
-     - 7,344
-     - 7,045
-     - 7,282
+     - 7,004
+     - 7,241
    * - 4
-     - 7,148
-     - 7,385
-     - 7,086
-     - 7,323
+     - 7,103
+     - 7,340
+     - 7,041
+     - 7,278
    * - 5
-     - 7,167
-     - 7,404
+     - 7,132
+     - 7,369
+     - 7,070
+     - 7,307
+   * - 6
      - 7,105
      - 7,342
-   * - 6
-     - 7,146
-     - 7,383
-     - 7,084
-     - 7,321
+     - 7,043
+     - 7,280
    * - 7
-     - 7,160
-     - 7,397
-     - 7,098
-     - 7,335
-   * - 8
-     - 7,177
-     - 7,414
      - 7,115
      - 7,352
+     - 7,053
+     - 7,290
+   * - 8
+     - 7,142
+     - 7,379
+     - 7,080
+     - 7,317
    * - 9
-     - 7,156
-     - 7,393
-     - 7,094
-     - 7,331
+     - 7,115
+     - 7,352
+     - 7,053
+     - 7,290
    * - 10
-     - 7,067
-     - 7,304
-     - 7,005
-     - 7,242
+     - 7,022
+     - 7,259
+     - 6,960
+     - 7,197
    * - 11
-     - 7,106
-     - 7,343
-     - 7,044
-     - 7,281
+     - 7,061
+     - 7,298
+     - 6,999
+     - 7,236
    * - 12
-     - 7,116
-     - 7,353
-     - 7,054
-     - 7,291
+     - 7,071
+     - 7,308
+     - 7,009
+     - 7,246
 
 These cuts give one frame back:
 
-- For every program: 232 resident bytes in dialect 4, 253 in dialect 5.
+- For every program: 128 resident bytes in dialect 4, 120 in dialect 5.
 - While drawing: a mode's code and variables cut to 28 frames, 7,168 bytes.
-  That is 74 bytes in mode 10 up to 184 in mode 8 in dialect 4, and 136 up to 246
-  in dialect 5. The 29th frame has 72 to 182 bytes unused in dialect 4, and 10 to 120 in
+  That is 29 bytes in mode 10 up to 149 in mode 8 in dialect 4, and 91 up to 211
+  in dialect 5. The 29th frame has 107 to 227 bytes unused in dialect 4, and 45 to 165 in
   dialect 5.
 
 Start-up code grows by 6 bytes, and its pages go to the cache after start-up.
-The ROM file also carries the drawing code of each dialect's 12 modes, 84,867
-bytes for dialect 4 and 85,611 for dialect 5.
+The ROM file also carries the drawing code of each dialect's 12 modes, 84,345
+bytes for dialect 4 and 85,089 for dialect 5.
 
 Screen
 ======
@@ -389,8 +386,6 @@ These give an error, and nothing is changed:
 - A number outside -32768 to 32767: ``Overflow``.
 - A string for an argument: ``Type mismatch``.
 - A fifth argument: ``Syntax error``.
-- A new mode that would leave fewer than 8 frames to the page cache: ``Out of
-  memory``.
 - The mode's drawing code can't be read from BASIC's ROM: the error the file
   system gives, such as ``File not found``. The program stops, so it can still
   be saved, and BASIC goes on, back on the console.
@@ -434,7 +429,7 @@ Built this way:
 - With no VGA, a page change waits until Ctrl-C.
 - After a change between 40 and 80 columns, ``POS`` is not read again.
 
-Cost: 472 resident bytes, and 309 to 372 bytes in the drawing code.
+Cost: 422 resident bytes, and 310 to 373 bytes in the drawing code.
 
 VIEW PRINT
 ==========
@@ -777,7 +772,7 @@ Built this way:
 - ``CLS 1`` leaves the text and the cursor alone, and ``CLS 2`` leaves the
   picture alone. In GW-BASIC the text is part of the picture.
 
-Cost: 10 resident bytes, 94 bytes in the drawing code.
+Cost: 10 resident bytes, 88 bytes in the drawing code.
 
 PSET, PRESET, and POINT
 =======================
@@ -903,7 +898,7 @@ Inverts a point: slot 0 becomes 3, 1 becomes 2, and so on.
 Prints 160 and 100: a new mode puts the last point at the center of the
 screen.
 
-Cost: ``PSET`` and ``PRESET`` are 19 resident bytes, 33 bytes in the drawing
+Cost: ``PSET`` and ``PRESET`` are 19 resident bytes, 25 bytes in the drawing
 code. ``POINT`` is 10 resident bytes, 95 bytes in the drawing code.
 
 LINE
@@ -973,7 +968,7 @@ These give an error, and nothing is drawn:
 
 ``LINE`` followed by ``INPUT`` is ``LINE INPUT``, which is unchanged. With no
 graphics mode on, ``LINE A$`` and ``LINE`` alone give ``Illegal function
-call``, where BASIC without graphics gave ``Syntax error``.
+call``.
 
 **Examples:**
 
@@ -1003,9 +998,10 @@ Built this way:
 - The rounding where a line is cut was fitted to GW-BASIC 3.23 by
   measurement. Some very long lines that overflow in GW-BASIC are drawn here.
 
-Cost: 10 resident bytes, 784 bytes in the drawing code: 187 for the statement
-and boxes, 313 for the line, and 284 for cutting it to the view. In dialect 4 the
-statement and boxes are 184, so ``LINE`` is 781. The line code also draws
+Cost: 10 resident bytes, 807 to 817 bytes in the drawing code: 186 for the
+statement and boxes, 344 to 354 for the line (344 at 1 bit a pixel, 354 at 2,
+and 348 at 4), and 277 for cutting it to the view. In dialect 4 the statement
+and boxes are 183, so ``LINE`` is 804 to 814. The line code also draws
 ``CIRCLE``'s radius lines, ``DRAW``'s lines, and ``VIEW``'s border.
 
 CIRCLE
@@ -1105,9 +1101,9 @@ Built this way:
 - At a negative angle the line to the center is drawn once, and no point of
   the arc is drawn there.
 
-Cost: 11 resident bytes, 1,031 bytes in the drawing code: 425 for the
-statement, 215 for the angles, 183 for the eight-way plot, 93 for the arc
-test, 111 for the aspect, and 4 for the constant SQR(2)/2.
+Cost: 11 resident bytes, 1,064 bytes in the drawing code: 427 for the
+statement, 211 for the angles, 277 for the eight-way plot, 88 for the arc
+test, 57 for the aspect, and 4 for the constant SQR(2)/2.
 
 PAINT
 =====
@@ -1466,7 +1462,7 @@ column of the window's middle, and the pixel row of its bottom edge.
 With the same window, prints 1, the world x of the screen's last column.
 
 Cost: 29 resident bytes: 9 for ``VIEW``, 11 for ``WINDOW``, and 9 for ``PMAP``.
-In the drawing code, 403 bytes for ``VIEW``, 204 for ``WINDOW``, 74 for the
+In the drawing code, 375 bytes for ``VIEW``, 204 for ``WINDOW``, 74 for the
 corner reader they share, and 82 for ``PMAP``. ``VIEW``'s border is drawn by
 ``LINE``'s box code. ``WINDOW`` and ``PMAP`` also use 105 bytes of
 floating-point code that ``LINE``, ``CIRCLE``, and ``DRAW`` share.
@@ -1604,9 +1600,9 @@ variable is the name of a numeric variable. When you use the second syntax,
 ``=variable;``, the semicolon must be used. A semicolon after a constant ends
 it, and is skipped.
 
-A constant is digits, after any + or - signs. It is a 16-bit whole number:
-past 65535 it wraps round, and 32768 to 65535 are the same as -32768 to -1,
-so ``R65535`` moves one pixel left. variable may be an array element, with
+A constant is digits, after any + or - signs, up to 65535. It is a 16-bit
+whole number: 32768 to 65535 are the same as -32768 to -1, so ``R65535``
+moves one pixel left. variable may be an array element, with
 subscripts that are numbers or variable names. Its value is rounded the way
 the dialect rounds a whole number: down in dialect 4, and to the nearest in
 dialect 5. A sign may come before the ``=``, as in ``U-=N;``.
@@ -1615,6 +1611,7 @@ These give an error. The commands before the error in the string are carried
 out:
 
 - ``DRAW`` with no graphics mode on: ``Illegal function call``.
+- A constant past 65535: ``Illegal function call``.
 - A number for string expression: ``Type mismatch``.
 - A letter that is not a command, or a comma between commands, as in
   ``"R2,R1"``: ``Illegal function call``.
@@ -1675,8 +1672,8 @@ Built this way:
 - Not handled: ``=`` or ``X`` with an array that was never dimensioned, in a
   nearly full memory, could move the string being drawn.
 
-Cost: 9 resident bytes. 1,135 bytes in the drawing code in dialect 5, 1,076 in dialect 4: 674
-for the commands, 292 for the string reader, and 169 (dialect 4: 110) for ``X`` and
+Cost: 9 resident bytes. 1,086 bytes in the drawing code in dialect 5, 1,027 in dialect 4: 656
+for the commands, 263 for the string reader, and 167 (dialect 4: 108) for ``X`` and
 ``=``.
 
 GET and PUT
@@ -1844,7 +1841,7 @@ Built this way:
 - ``PUT`` with a comma at the end is a Syntax error. GW-BASIC puts nothing.
 - A width in bits that isn't a whole number of pixels puts whole pixels only.
 
-Cost: 17 resident bytes, and 711, 730, and 745 bytes in the drawing code at 1,
+Cost: 17 resident bytes, and 701, 720, and 735 bytes in the drawing code at 1,
 2, and 4 bits a pixel.
 
 Keys
@@ -2129,7 +2126,7 @@ Built this way:
   starts the count again.
 - ``ON VSYNC`` with no number is every frame.
 
-Cost: 143 resident bytes.
+Cost: 138 resident bytes.
 
 The Interrupt
 =============
@@ -2180,7 +2177,7 @@ Built this way:
 - The interrupt keeps A, X, Y, and portal 1's address and step on the stack,
   at most 9 bytes below the stack pointer.
 
-Cost: 248 resident bytes: 61 for the interrupt and Ctrl-C, 49 for portal 1,
+Cost: 254 resident bytes: 67 for the interrupt and Ctrl-C, 49 for portal 1,
 and 138 for the event table's first three events. With the sound code read,
 the interrupt takes about 210 cycles a frame while nothing plays, 2,200 to
 3,300 while music plays, about 15,000 in a frame where nine notes start with
@@ -2225,17 +2222,16 @@ with the standard instruments and settings again. ``CHAIN`` keeps the sound
 as it is, the music, the instruments, and the settings, as it keeps a
 graphics mode's code. Reading
 them makes the first of these statements wait a moment, so a program that
-needs its first sound at once can run ``INSTRUMENT`` early. When there aren't
-enough frames for the sound code, the statement gives ``Out of memory``.
+needs its first sound at once can run ``INSTRUMENT`` early.
 
 Ctrl-C stops the music and the effects, as ``PLAY 0`` and ``SFX 0`` do, both
 while a program runs and at the prompt, so music left playing can always be
 stopped. ``END``, ``STOP``, and an error leave them playing, as in GW-BASIC.
 
-Cost: 267 resident bytes, one frame in each dialect. While sound is in use,
+Cost: 257 resident bytes, one frame in each dialect. While sound is in use,
 the sound code takes 22 frames in each dialect, and XRAM holds the
-instruments twice (the standard set and the working set) and the queues,
-8,770 bytes in all.
+instruments twice (the standard set and the working set), the queues, and
+``PLAY``'s settings kept for Ctrl-C, 8,849 bytes in all.
 
 .. note::
 
@@ -2568,7 +2564,7 @@ or ``OP2`` picks the operator that the settings after it change; ``FB`` and
      - 1 holds the sustain level until the note ends.
    * - ``TL``
      - 0 to 63
-     - The operator's level. 0 is the loudest.
+     - The operator's level, in steps of 0.75 dB. 0 is the loudest.
    * - ``ML``
      - 0 to 15
      - The frequency multiple of the operator: 0 is ×½, 1 to 10 are ×1 to
