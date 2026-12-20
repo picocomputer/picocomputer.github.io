@@ -1552,6 +1552,7 @@ dialect 4 version uses ``CHR$(113)`` for a lowercase q.
 Keys pressed while the program is busy are kept in order, and each ``INKEY$``
 gives the next one. To wait for a key, as in "Press any key", loop until
 ``INKEY$`` gives one: ``100 IF INKEY$="" THEN 100``.
+``KEYBOARD``, on the :doc:`basic-g` page, tells which keys are held down.
 
 The arrow keys and the other special keys send an escape sequence, a string
 that starts with ``CHR$(27)``, the Escape character. ``INKEY$`` gives the
@@ -2563,7 +2564,10 @@ PEEK, POKE, and DEF SEG
    * - ``DEF SEG=0``
      - Makes them use the 64 KB of the 6502 instead.
 
-An address is 0 to 65535. This keeps ten squares in XRAM and reads them back:
+An address is 0 to 65535. A program can use XRAM from 0 to &H95FF, which is
+also where a graphics mode keeps its picture. ``SCREEN`` with a mode clears
+all of it, as :doc:`basic-g` shows. XRAM from &H9600 up is reserved for
+BASIC. This keeps ten squares in XRAM and reads them back:
 
 .. code-block:: text
 
@@ -2679,7 +2683,7 @@ What to Change
      - ``PRINT CHR$(7);``
    * - ``SOUND``, ``PLAY``, ``PSET``, ``LINE``, ``CIRCLE``, ``DRAW``,
        ``SCREEN``
-     - There are no sound or drawing statements yet.
+     - See Porting Graphics and Porting Music on the :doc:`basic-g` page.
    * - ``SYSTEM``, ``BYE``, ``WIDTH``, ``KEY OFF``
      - Leave them out.
    * - ``USR``, ``CALL``, ``SYS``, ``VARPTR``, ``INP``, ``OUT``
