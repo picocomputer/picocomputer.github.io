@@ -157,11 +157,12 @@ Everything under `Sound`_ and `Direct Input`_ works on the text screen too.
 Colors
 ------
 
-A pixel holds a color number: 0 and 1 in a mode with 2 colors, 0 to 3 with 4
-colors, or 0 to 15 with 16 colors. ``COLOR`` and the drawing statements take a
-color number, and the palette sets the color that each color number shows.
-Change that color with ``PALETTE``, and everything already drawn in that color
-number changes with it.
+The palette is the list of colors that a mode can show. A pixel holds a
+palette index, the number of a color in the palette: 0 and 1 in a mode with 2
+colors, 0 to 3 with 4 colors, or 0 to 15 with 16 colors. ``COLOR`` and the
+drawing statements take a palette index, and ``PALETTE`` sets the color that a
+palette index shows. Change that color, and everything already drawn with that
+palette index changes with it.
 
 .. list-table::
    :widths: 35 65
@@ -170,24 +171,24 @@ number changes with it.
    * - Statement
      - What it does
    * - ``COLOR F,B``
-     - Draws in color number F when a drawing statement leaves out its
-       color, and makes color number B the background, which ``CLS`` and
+     - Draws in palette index F when a drawing statement leaves out its
+       color, and makes palette index B the background, which ``CLS`` and
        ``PRESET`` use.
    * - ``PALETTE N,C``
-     - Makes color number N show the color C. N is 0 to the mode's last
-       color number, and C is 0 to 65535.
+     - Makes palette index N show the color C. N is 0 to the mode's last
+       palette index, and C is 0 to 65535.
    * - ``PALETTE``
      - Puts back the colors that every mode starts with.
 
-A new mode draws in its last color number, on a background of 0. The palette
+A new mode draws in its last palette index, on a background of 0. The palette
 starts with the first colors of the text: black and white with 2 colors;
 black, red, green, and yellow with 4; and the 16 text colors with 16.
 
 F is also the text color that the :doc:`basic` page describes. An F past the
-mode's last color number draws in the last color number, while the text gets
+mode's last palette index draws in the last palette index, while the text gets
 the color as given. In a graphics mode, B doesn't change the text's
-background. ``COLOR`` alone sets the drawing color back to the last color
-number and the background to 0.
+background. ``COLOR`` alone sets the drawing color back to the last palette
+index and the background to 0.
 
 A color for ``PALETTE`` mixes red, green, and blue, each 0 to 31, like this:
 
@@ -215,13 +216,13 @@ Points
    * - Statement or function
      - What it does
    * - ``PSET (X,Y),C``
-     - Sets the pixel at X, Y to color number C. Leave out C to draw in the
+     - Sets the pixel at X, Y to palette index C. Leave out C to draw in the
        drawing color.
    * - ``PRESET (X,Y),C``
      - The same, except that leaving out C draws in the background color.
    * - ``POINT(X,Y)``
-     - Gives the color number of the pixel at X, Y, or -1 when it's outside the
-       view, which is the whole screen until `Views and Windows`_ changes
+     - Gives the palette index of the pixel at X, Y, or -1 when it's outside
+       the view, which is the whole screen until `Views and Windows`_ changes
        it.
 
 ``PSET (I,I)`` in a loop draws a line one pixel at a time:
@@ -258,7 +259,7 @@ Lines and Boxes
    * - ``LINE (0,0)-(319,239)``
      - A line from corner to corner, in the drawing color.
    * - ``LINE -(100,50),2``
-     - A line from the last point, in color number 2.
+     - A line from the last point, in palette index 2.
    * - ``LINE (10,10)-(100,60),2,B``
      - A box, with the two points at opposite corners.
    * - ``LINE (10,10)-(100,60),2,BF``
@@ -300,7 +301,8 @@ Circles and Arcs
    * - ``CIRCLE (160,120),50``
      - A circle, in the drawing color.
    * - ``CIRCLE (160,120),60,2,,,.5``
-     - An ellipse in color number 2, 60 pixels to each side and 30 up and down.
+     - An ellipse in palette index 2, 60 pixels to each side and 30 up and
+       down.
    * - ``CIRCLE (160,120),40,3,0,3.1416``
      - The top half of a circle, an arc.
    * - ``CIRCLE (160,120),40,3,-.7854,-5.4978``
@@ -329,7 +331,7 @@ until it meets a border:
 
    PAINT (X,Y),C,BORDER
 
-C is the color number to fill with, and BORDER the color number of the
+C is the palette index to fill with, and BORDER the palette index of the
 border. Left out, BORDER is C, or with a tile, below, the drawing color that
 ``COLOR`` sets. This fills a box:
 
@@ -349,9 +351,9 @@ of the string is one byte of the picture, and paints one row of the tile.
 That's 8 pixels in a mode with 2 colors, 4 with 4 colors, and 2 with 16
 colors. Each pixel takes as many bits of the byte as the mode has for a pixel,
 1, 2, or 4, starting from the top bits on the left. With 4 colors,
-``CHR$(&H1B)`` is color numbers 0, 1, 2, and 3. The string can be up to 64
+``CHR$(&H1B)`` is palette indexes 0, 1, 2, and 3. The string can be up to 64
 characters, and the rows repeat down the screen. This fills a circle with a
-checkerboard of color numbers 1 and 2:
+checkerboard of palette indexes 1 and 2:
 
 .. code-block:: text
 
@@ -360,8 +362,8 @@ checkerboard of color numbers 1 and 2:
    30 PAINT (160,120),CHR$(&H66)+CHR$(&H99),3
 
 ``PAINT`` doesn't spread past a row that already looks like a row of the
-tile. When the area is already one of the tile's rows, as a box of color
-number 1 under a tile with a row of color number 1, give that row as a fourth
+tile. When the area is already one of the tile's rows, as a box of palette
+index 1 under a tile with a row of palette index 1, give that row as a fourth
 argument, after the border, and ``PAINT`` paints over it:
 
 .. code-block:: text
@@ -430,8 +432,8 @@ it, such as -1 to 1, and fit the view.
 
 A view's corners are pixels on the screen, and must be on it. The part of a
 drawing outside the view isn't drawn, and ``POINT`` gives -1 there. This
-makes a box of 240 by 180 pixels the view, fills it with color number 1, puts
-a border round it in color number 3, and sets the view's top left pixel:
+makes a box of 240 by 180 pixels the view, fills it with palette index 1, puts
+a border round it in palette index 3, and sets the view's top left pixel:
 
 .. code-block:: text
 
@@ -496,7 +498,7 @@ That moves to 60, 125 without drawing, and draws a triangle: up and right
    * - ``N``
      - Before a move, draws and then goes back to where the pen was.
    * - ``C``\ n
-     - Draws in color number n.
+     - Draws in palette index n.
    * - ``S``\ n
      - Sets the scale, 1 to 255. The moves are n/4 times as long. It
        starts at 4, which is 1 pixel a step.
@@ -507,9 +509,8 @@ That moves to 60, 125 without drawing, and draws a triangle: up and right
      - Turns the moves that follow by n degrees, -360 to 360,
        counterclockwise.
    * - ``P``\ c,b
-     - Paints from the pen in color number c, up to a border of color
-       number b, as
-       ``PAINT`` does.
+     - Paints from the pen in palette index c, up to a border of palette
+       index b, as ``PAINT`` does.
    * - ``X``\ string\ ``;``
      - Runs the commands in a string variable, as in ``XS$;``.
 
@@ -584,8 +585,8 @@ The last word of ``PUT`` says how the image goes on the picture:
    * - ``PSET``
      - Draws the image as it is.
    * - ``PRESET``
-     - Draws the image with its colors reversed: color number C becomes
-       the last color number less C, so with 4 colors, 0 becomes 3 and 1
+     - Draws the image with its colors reversed: palette index C becomes
+       the last palette index less C, so with 4 colors, 0 becomes 3 and 1
        becomes 2.
    * - ``AND``
      - Keeps only the bits set both in the image and on the screen.
@@ -761,7 +762,8 @@ GW-BASIC programs draw the same pictures here, with a few changes:
      - Leave the aspect out. The pixels are square.
    * - ``COLOR b,p`` in ``SCREEN 1``, which picks the background and a
        set of colors
-     - Set the color numbers' colors with ``PALETTE``, as `Colors`_ shows.
+     - Set the colors of the palette indexes with ``PALETTE``, as `Colors`_
+       shows.
    * - ``PALETTE`` colors
      - Turn them into colors with the formula in `Colors`_.
    * - ``SCREEN 0``
@@ -772,7 +774,7 @@ GW-BASIC programs draw the same pictures here, with a few changes:
 A few things work differently. ``SCREEN`` with the mode already on starts the
 mode over, where GW-BASIC keeps the picture. ``CLS`` clears to the background
 color that ``COLOR`` sets, and ``CLS 1`` leaves the text. A ``COLOR`` past the
-mode's last color number draws in the last color number, where GW-BASIC gives
+mode's last palette index draws in the last palette index, where GW-BASIC gives
 ``Illegal function call``.
 
 
