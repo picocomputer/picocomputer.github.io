@@ -3,8 +3,7 @@ BASIC G
 ============================
 
 This page covers graphics, sound, and the keyboard, gamepads, and tablet. It
-works the same way in both dialects, except where it says otherwise. Graphics,
-sound, ``VSYNC``, and the event traps on this page need the VGA system.
+works the same way in both dialects, except where it says otherwise.
 
 
 Graphics
@@ -87,10 +86,12 @@ in pixels, and how many colors each pixel can be:
      - 7 rows
 
 Pages are separate pictures that a mode can hold, as `Pages and Animation`_
-shows. The text rows under the picture are for console 2, as `Text With the
-Picture`_ shows.
+shows. A picture that is shorter than the screen leaves room under it, and the
+last column gives the rows of text that fit there. `Text With the Picture`_
+shows how to put the text in them.
 
-This draws a circle in the middle of the screen, and waits for a key:
+This draws a circle in the middle of the screen, waits for a key, and goes
+back to the text screen:
 
 .. code-block:: text
 
@@ -98,11 +99,6 @@ This draws a circle in the middle of the screen, and waits for a key:
    20 CIRCLE (160,120),50
    30 IF INKEY$="" THEN 30
    40 SCREEN
-
-``SCREEN`` alone goes back to the text screen. At the ``Ok`` prompt, the
-text screen shows in place of the picture until ``CONT``, so the program
-waits for a key to keep the circle on the screen. With console 1, or console
-2 in any mode but 4 to 6, the picture stays at the prompt.
 
 The positions on the screen are x and y coordinates, counted in pixels from
 0, 0 at the top left. x goes across to the right, and y goes down. In mode
@@ -127,32 +123,42 @@ dialect 5 rounds it to the nearest whole number, as everywhere else.
      - The graphics mode, 1 to 12.
    * - console
      - Where the text goes: 0 for no text, 1 for the text over the picture,
-       and 2 for the text on the rows under the picture.
+       and 2 for the text in the rows under the picture.
    * - apage
      - The active page, the page that drawing goes on.
    * - vpage
      - The visual page, the page that shows on the screen.
 
-While a graphics mode is on, leave out any of them to keep it as it is, as in
-``SCREEN ,1``. A new mode starts with console 0, and draws on and shows page 0.
-When apage is given and vpage isn't, vpage is the same page. Console 2 needs a
-mode with rows under the picture: in modes 1, 2, 3, and 10, it gives ``Illegal
-function call``.
+Leave out a number to keep it as it is. Keep the commas before the numbers
+you give, so that BASIC can tell which is which:
 
-A new mode clears every page. It puts back the palette, ``COLOR``'s drawing and
-background colors, the whole screen as the view with no window, the last point
-(`Points`_), and ``DRAW``'s scale and angle. ``SCREEN`` with the mode that is
-already on does the same, so give only the numbers that change, as in ``SCREEN
-,,1,0``. A new mode and ``SCREEN`` alone leave the text's colors as they are.
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
 
-The graphics mode stays on when the program stops, so ``CONT`` can go on, and
-through ``CHAIN``. ``RUN``, ``NEW``, ``LOAD``, ``CLEAR`` typed at the
-prompt, and changing a line go back to the text screen, as ``SCREEN`` alone
-does.
+   * - Statement
+     - What it does
+   * - ``SCREEN 2``
+     - Turns on mode 2, with no text, drawing on page 0 and showing it.
+   * - ``SCREEN 8,2``
+     - Turns on mode 8, with 7 rows of text under the picture.
+   * - ``SCREEN 5,,1,0``
+     - Turns on mode 5, drawing on page 1 while page 0 shows.
+   * - ``SCREEN ,,0,1``
+     - Keeps the mode, and draws on page 0 while page 1 shows.
+   * - ``SCREEN ,,1``
+     - Keeps the mode, and draws on page 1 and shows it.
+   * - ``SCREEN ,1``
+     - Keeps the mode and the pages, and puts the text over the picture.
+   * - ``SCREEN``
+     - Goes back to the text screen.
 
-Everything under Graphics needs a graphics mode, and gives ``Illegal function
-call`` without one, except ``COLOR``, ``CLS``, ``VIEW PRINT``, and ``VSYNC``.
-Everything under `Sound`_ and `Direct Input`_ works on the text screen too.
+A new mode clears every page, and resets the palette, the colors that
+``COLOR`` sets, the view and the window, the last point (`Points`_), and
+``DRAW``'s scale and angle. Giving the mode that is already on starts it over
+in the same way, so to change only the console or the pages, leave the mode
+out, as in ``SCREEN ,,0,1``. Console 2 needs a mode with rows of text under
+the picture.
 
 Colors
 ------
@@ -178,7 +184,7 @@ palette index changes with it.
      - Makes palette index N show the color C. N is 0 to the mode's last
        palette index, and C is 0 to 65535.
    * - ``PALETTE``
-     - Puts back the colors that every mode starts with.
+     - Resets the palette to the colors that every mode starts with.
 
 A new mode draws in its last palette index, on a background of 0. The palette
 starts with the first colors of the text: black and white with 2 colors;
@@ -221,9 +227,8 @@ Points
    * - ``PRESET (X,Y),C``
      - The same, except that leaving out C draws in the background color.
    * - ``POINT(X,Y)``
-     - Gives the palette index of the pixel at X, Y, or -1 when it's outside
-       the view, which is the whole screen until `Views and Windows`_ changes
-       it.
+     - Gives the palette index of the pixel at X, Y, or -1 when it's off the
+       screen, or outside the view that `Views and Windows`_ sets.
 
 ``PSET (I,I)`` in a loop draws a line one pixel at a time:
 
@@ -599,10 +604,11 @@ The last word of ``PUT`` says how the image goes on the picture:
 Pages and Animation
 -------------------
 
-A mode with more than one page has room for more than one picture. The
-program draws on the active page while the visual page shows on the screen.
-To animate without flicker, draw each new picture on a page that isn't
-showing, then show it. This moves a ball across the screen:
+A mode with more than one page has room for more than one picture.
+``SCREEN ,,A,V`` keeps the mode, and sets the pages: the program draws on page
+A, the active page, while page V, the visual page, shows on the screen. To
+animate without flicker, draw each new picture on a page that isn't showing,
+then show it. This moves a ball across the screen:
 
 .. code-block:: text
 
@@ -612,10 +618,10 @@ showing, then show it. This moves a ball across the screen:
    40 CLS 1:CIRCLE (X,120),10
    50 NEXT
 
-The screen shows 60 frames a second. Line 30 swaps the pages each time round:
-it draws on page P while page 1-P shows. A new visual page shows from the
-start of the next frame, so the picture never shows half drawn, and
-``SCREEN`` waits for it.
+Line 30 swaps the pages each time round: ``SCREEN ,,P,1-P`` draws on page P
+while page 1-P shows. The screen shows 60 frames a second, and a new visual
+page shows from the start of the next frame, so ``SCREEN`` waits for that
+frame. The picture never shows half drawn.
 
 ``PCOPY 1,2`` copies page 1 over page 2. Draw a background once, and copy it
 to the page being drawn each time, instead of drawing it again.
@@ -661,17 +667,26 @@ as soon as it returns, but only once. This sets one pixel a frame:
    30 GOTO 30
    100 PSET (X,100),3:X=(X+1) MOD 320:RETURN
 
-The rules for all the event traps are under `Running a Subroutine When a
-Button Goes Down`_.
+More about event traps is under `Running a Subroutine When a Button Goes
+Down`_.
 
 Text With the Picture
 ---------------------
 
-``SCREEN``'s console number puts the text with the picture. With console 1,
-the text is over the picture. Text on a background of color 0 lets the
-picture show through, and other background colors cover it. With console 2,
-the text is on its own rows, under the picture. The text is 40 columns wide
-in a 320-wide mode, and 80 in a 640-wide mode.
+``SCREEN``'s console number says where the text goes while a graphics mode
+is on. With console 0, there is no text. With console 1, the text is over the
+picture. Text on a background of color 0 lets the picture show through, and
+other background colors cover it. With console 2, the text goes in the rows
+under the picture, in a mode that has them. This shows a 320x180 picture
+with 7 rows of text under it:
+
+.. code-block:: text
+
+   10 SCREEN 8,2
+   20 LINE (0,0)-(319,179),3,B
+   30 PRINT "This text is under the box."
+
+The text is 40 columns wide in a 320-wide mode, and 80 in a 640-wide mode.
 
 ``VIEW PRINT`` keeps the text inside some of the lines, a text window, and
 works on the text screen too. The text scrolls only inside the window, and
@@ -713,10 +728,6 @@ This keeps the text in a box at the bottom of the picture, as a message log:
 the window is an ``Illegal function call``. ``POS``, ``TAB``, and ``PRINT``'s
 commas count from the window's left column. A window must be at least 2 lines
 high and 2 columns wide. ``VIEW PRINT`` doesn't clear anything.
-
-At the prompt, the whole text area comes back when the window can't hold the
-longest line that can be typed, 254 characters, within 10 of its lines.
-``CONT`` sets the window again.
 
 The Picture in XRAM
 -------------------
@@ -876,13 +887,12 @@ Each part keeps its settings for the next ``PLAY``: the octave, length,
 volume, instrument, and ``MN``, ``ML``, or ``MS`` of the first string carry
 on in the first string of the next ``PLAY``, and so on. The tempo, and
 ``MF`` or ``MB``, carry on too. ``RUN``, ``NEW``, ``CLEAR``, ``LOAD``, and
-changing a line start them all over, and put back the standard instruments.
+changing a line start them all over, and reset the instruments.
 ``CHAIN`` keeps them, and the music goes on playing.
 
 The first ``PLAY``, ``SFX``, or ``INSTRUMENT`` after ``RUN`` takes a moment.
 To keep that delay off the first sound, put ``INSTRUMENT`` near the start of
-the program. At the start, the instruments are as ``INSTRUMENT`` puts them,
-so it changes nothing.
+the program.
 
 Instruments
 -----------
@@ -967,10 +977,9 @@ This makes instrument 80 a buzzy lead:
    INSTRUMENT 80,"OP2 AR15 DR2 SL2 RR5 TL0 ML1"
 
 A change is heard from the next note that the instrument plays. A note that's
-already sounding keeps the old sound. ``INSTRUMENT 80`` puts instrument 80
-back as it was, ``INSTRUMENT "OPL"`` puts back the settings below, and
-``INSTRUMENT`` alone puts back every instrument and drum, and the settings
-below.
+already sounding keeps the old sound. ``INSTRUMENT 80`` resets instrument
+80, ``INSTRUMENT "OPL"`` resets the settings below, and ``INSTRUMENT`` alone
+resets every instrument and drum, and the settings below.
 
 ``INSTRUMENT "OPL"`` changes the settings of the whole synthesizer:
 
@@ -1053,8 +1062,8 @@ another.
 ``INSTRUMENT`` changes a drum as it does an instrument, with ``"B"``,
 ``"S"``, ``"M"``, ``"C"``, or ``"H"`` for the drum's name. The bass drum has
 two operators, as an instrument has. The other four have one each, so they
-take no ``OP``, ``FB``, or ``ADD``. ``INSTRUMENT "B"`` alone puts the bass
-drum back as it was, and so on.
+take no ``OP``, ``FB``, or ``ADD``. ``INSTRUMENT "B"`` alone resets the
+bass drum, and so on.
 
 Changing rhythm mode while anything is playing on channels 6, 7, and 8 is an
 ``Illegal function call``. Stop the sound first with ``PLAY 0`` and ``SFX
@@ -1131,18 +1140,13 @@ This plays a phrase over and over, and queues it again a second before it ends:
    30 GOTO 30
    100 PLAY "MB T120 L8 CDEFGFED":RETURN
 
-The subroutine runs once, and not again until a ``PLAY`` queues more music. So
-it runs even for a phrase shorter than N, and it doesn't run over and over when
-the program stops queuing music. Music played with ``MF`` never runs it. After
-``PLAY 0``, ``ON PLAY`` doesn't run again until the next ``PLAY``, so stopped
-music stays stopped. ``PLAY(0)`` gives 0 for music played with ``MF``, and
-doesn't count sound effects. It counts at the tempo that is playing now, so a
-``T`` that the music hasn't reached yet isn't counted.
+The subroutine runs once, even for a phrase shorter than N, and runs again
+only after a ``PLAY`` queues more music. Music played with ``MF`` never runs
+it. ``PLAY(0)`` gives 0 for music played with ``MF``, and doesn't count sound
+effects.
 
-Ctrl-C stops the music and the sound effects, while a program runs and at
-the prompt, so music left playing can always be stopped. ``END``, ``STOP``,
-and an error leave them playing. When ``ON PLAY`` is set, ``CONT`` after a
-Ctrl-C starts the music again.
+Ctrl-C stops the music and the sound effects, at the prompt too. ``END``,
+``STOP``, and an error leave them playing.
 
 Porting Music
 -------------
@@ -1320,9 +1324,7 @@ position from that same moment. This draws while the left button is down:
 ``TABLET(-1)=N`` and ``TABLET(-2)=N`` are statements, though they look like
 functions. Pointer shape 0 hides the pointer, so that the program can draw
 its own, and 1 is the arrow. The RIA page lists the other shapes under
-:ref:`Tablet <ria-tablet>`. At the prompt, the pointer is always the arrow,
-and the mouse always selects text. ``RUN``, ``NEW``, ``CLEAR``, ``LOAD``,
-``CHAIN``, and changing a line put them back that way.
+:ref:`Tablet <ria-tablet>`.
 
 Running a Subroutine When a Button Goes Down
 --------------------------------------------
@@ -1371,8 +1373,7 @@ This prints ``KEY`` each time a key goes down, and ends at Escape:
 
 While a subroutine runs, its own trap is held, so it doesn't run inside
 itself. Another trap's subroutine can run inside it. Traps wait while an
-``ON ERROR`` handler runs, until its ``RESUME``. They never run in a line
-typed at the prompt.
+``ON ERROR`` handler runs, until its ``RESUME``.
 
 ``RUN``, ``NEW``, ``CLEAR``, ``LOAD``, ``CHAIN``, and changing a line turn
 the traps off, and forget their subroutines. All of this is true of ``ON
