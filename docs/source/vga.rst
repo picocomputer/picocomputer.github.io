@@ -2160,7 +2160,7 @@ does not have, such as a paintbrush.
        pointers.
 
 The pointer array holds :ref:`mode 5 <vga-mode-5>` custom sprites,
-``mode5_csprite_t``. The ``control`` byte of the tablet picks the
+``mode5_csprite_t``. The ``cursor`` byte of the tablet picks the
 sprite: shape 1 is the first sprite in the array, shape 2 the second,
 and so on, up to shape 255. Put in only the shapes that your program
 uses. The array has no length. A shape shows no pointer when its sprite,
@@ -2368,7 +2368,7 @@ program set these registers.
        "FLSH" before the first FLASH_PROGRAM.
    * - $1:F:08
      - POINTER_SHAPE
-     - The tablet's pointer: its shape, as ``control`` of the
+     - The tablet's pointer: its shape, as ``cursor`` of the
        :ref:`Tablet <ria-tablet>` holds it. Shape 0 hides it.
    * - $1:F:09
      - POINTER_X
