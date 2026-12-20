@@ -29,7 +29,7 @@ Your browser keeps your saved programs between visits, but remember to save
 before you close this page. ``SAVE "MYPROG"`` saves your program, ``LOAD
 "MYPROG"`` brings it back, and ``FILES`` lists what you have saved.
 
-You can |basic-download|. Unpack ``samples.sav`` as described in
+You can |basic-download|. Unpack ``basic.sav`` as described in
 :ref:`Opening a .sav <port-open-sav>`. Programs are saved as plain text, not
 tokens.
 
