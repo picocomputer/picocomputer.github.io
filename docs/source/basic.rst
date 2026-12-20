@@ -2062,6 +2062,7 @@ Doing Something Every Few Seconds
      - What it does
    * - ``ON TIMER(N) GOSUB line``
      - Sets the subroutine to run every N seconds, from .001 to 86400.
+       Line 0 takes the subroutine away.
    * - ``TIMER ON``
      - Starts the timer.
    * - ``TIMER OFF``
