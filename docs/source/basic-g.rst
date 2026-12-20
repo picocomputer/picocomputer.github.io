@@ -2641,7 +2641,8 @@ case.
    * - ``V``\ n
      - Sets the attenuation of the notes that follow, on top of the
        instrument's own level: 15 is none, and each step down is about
-       3 dB more, to 0, the most, which is silent. The default is 8.
+       3 dB more, to 0, the most, which is silent. The default is 15, full
+       volume, so the TV's or monitor's volume control sets the level.
    * - ``@V``\ n
      - Sets the attenuation finely, 0 to 127: 127 is none, and 0 is
        silent. ``V``\ n is the same as ``@V`` 8n+7. The synthesizer's own
@@ -2663,7 +2664,8 @@ drums to go with the standard instruments. ``INSTRUMENT`` changes them as it
 does the others: the
 bass drum is two operators, as an instrument is, and the other four are one
 operator each. The drum part starts with ``@BD35``, ``@SH52``, ``@MC42``,
-``V8``, and ``@A12``.
+``V15``, and ``@A15``: accented and plain drums are the same until a
+program turns the plain ones down with ``V``.
 
 The drum part's commands are different, because several drums can sound at
 once:
@@ -2797,7 +2799,7 @@ for a string of more than 32 notes, rests, and tempo changes, before
 anything sounds.
 
 Apart from ``MF`` and ``MB``, every effect starts from the defaults: octave
-4, length 4, tempo 120, volume 8, instrument 0, and ``MN``. A ``T`` in an effect doesn't change the music's
+4, length 4, tempo 120, volume 15, instrument 0, and ``MN``. A ``T`` in an effect doesn't change the music's
 tempo.
 
 **Example:**
