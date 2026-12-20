@@ -2,10 +2,10 @@
 BASIC G
 ============================
 
-BASIC's graphics, the keyboard's key map, and the VGA's frame counter are
-part of both dialects. This page lists what they do, feature by feature, and
-what each feature costs in memory. It is the staging area for these features;
-they move to the BASIC page when they are settled.
+BASIC's graphics, the keyboard, the gamepads, the tablet, and the VGA's frame
+counter are part of both dialects. This page lists what they do, feature by
+feature, and what each feature costs in memory. It is the staging area for
+these features; they move to the BASIC page when they are settled.
 
 Each graphics mode has its own drawing code, written for that one size and
 depth. The drawing code for each dialect's modes is in BASIC's ROM, as the
@@ -91,14 +91,14 @@ smallest and the largest, and `Frames`_ lists each mode's total.
    * - Shared: floating point
      - --
      - 105
-   * - `Keys`_: ``INKEY(n)``
-     - 49
+   * - `Keyboard`_: ``KEYBOARD(n)``
+     - 52
      - --
-   * - `Keys`_: ``ON KEY``, ``KEY``
-     - 118
+   * - `Gamepads`_: ``GAMEPAD(p, o)``
+     - 79
      - --
-   * - `Keys`_: the key map turned on and off
-     - 20
+   * - `Tablet`_: ``TABLET``, the cursor, and the status
+     - 301
      - --
    * - `VSYNC`_
      - 138
@@ -106,18 +106,26 @@ smallest and the largest, and `Frames`_ lists each mode's total.
    * - `The Interrupt`_ and Ctrl-C
      - 61
      - --
-   * - `The Interrupt`_: portal 1, for page flips and ``KEY``
-     - 49
+   * - `The Interrupt`_: portal 1, for page flips and the devices
+     - 54
      - --
    * - `The Interrupt`_: three events in the event table
      - 138
      - --
+   * - `The Interrupt`_: the traps of the keyboard, the gamepads, and the
+       tablet
+     - 309
+     - --
+   * - `The Interrupt`_: the devices mapped at start and unmapped at a
+       switch of dialect
+     - 27
+     - --
    * - Total
-     - 1,186
+     - 1,772
      - 7,054 to 7,174
 
-The resident bytes include 55 bytes of variables. The keywords are 105 of the
-resident bytes: 75 for the names and 30 for the vectors, which the table counts
+The resident bytes include 96 bytes of variables. The keywords are 120 of the
+resident bytes: 88 for the names and 32 for the vectors, which the table counts
 under each feature. Most drawing statements have only their keyword and 2 or 3
 resident bytes, which jump into the drawing code. The drawing code reads the
 statement's arguments and runs it.
@@ -133,20 +141,20 @@ Frames
      - Dialect 4
      - Dialect 5
    * - Resident image, bytes
-     - 33,596
-     - 34,865
+     - 34,202
+     - 35,471
    * - Frames, for a program that never draws or plays
-     - 117
-     - 112
+     - 115
+     - 110
    * - Frames, while drawing
-     - 88
-     - 83
+     - 86
+     - 81
    * - Frames, while playing sound
-     - 95
-     - 90
+     - 93
+     - 88
    * - Frames, while drawing and playing sound
-     - 66
-     - 61
+     - 64
+     - 59
 
 While drawing, the drawing code takes 29 frames, in every mode. While sound
 is in use, the sound code takes 22. The drawing code runs with
@@ -224,7 +232,7 @@ is in use, the sound code takes 22. The drawing code runs with
 
 These cuts give one frame back:
 
-- For every program: 128 resident bytes in dialect 4, 120 in dialect 5.
+- For every program: 202 resident bytes in dialect 4, 194 in dialect 5.
 - While drawing: a mode's code and variables cut to 28 frames, 7,168 bytes.
   That is 29 bytes in mode 10 up to 149 in mode 8 in dialect 4, and 91 up to 211
   in dialect 5. The 29th frame has 107 to 227 bytes unused in dialect 4, and 45 to 165 in
@@ -1844,10 +1852,10 @@ Built this way:
 Cost: 17 resident bytes, and 701, 720, and 735 bytes in the drawing code at 1,
 2, and 4 bits a pixel.
 
-Keys
-====
+Keyboard
+========
 
-**INKEY(n)**
+**KEYBOARD(n)**
 
 **Purpose:** To return whether a key is down.
 
@@ -1855,51 +1863,51 @@ Keys
 
 .. code-block:: text
 
-   INKEY(n)
+   KEYBOARD(n)
 
 **Comments:**
 
 n is the keycode of a key: its USB HID usage number, as the RIA's key map
 lists it under :ref:`Keyboard <ria-keyboard>` on the RIA page. A keycode is
-a place on the keyboard, not a letter, so ``INKEY(4)`` is the key in the A
+a place on the keyboard, not a letter, so ``KEYBOARD(4)`` is the key in the A
 position on every layout. n is 0 to 255. A fraction is rounded the way the
 dialect rounds a whole number: down in dialect 4, and to the nearest in
 dialect 5.
 
-``INKEY(n)`` returns -1 while the key is down, and 0 while it is up. Four
-numbers are not keys. ``INKEY(0)`` is -1 while no key is down, so it sees
-any key go down, even Shift, Control, or Alt. ``INKEY(1)``, ``INKEY(2)``,
-and ``INKEY(3)`` are -1 while the Num Lock, Caps Lock, and Scroll Lock
-lights are on.
+``KEYBOARD(n)`` returns -1 while the key is down, and 0 while it is up. Four
+numbers are not keys. ``KEYBOARD(0)`` is -1 while no key is down, so it sees
+any key go down, even Shift, Control, or Alt. ``KEYBOARD(1)``,
+``KEYBOARD(2)``, and ``KEYBOARD(3)`` are -1 while the Num Lock, Caps Lock,
+and Scroll Lock lights are on.
 
-``INKEY(n)`` reads the key map as it is at that moment, and never waits. It
-works with no graphics mode on, and with no VGA. ``INKEY$`` is unchanged: it
-reads the characters that keys make, from the console, where ``INKEY(n)``
-reads the keys themselves.
+``KEYBOARD(n)`` reads the key map as it is at that moment, and never waits.
+It works with no graphics mode on, and with no VGA. ``INKEY$`` reads the
+characters that keys make, from the console, where ``KEYBOARD(n)`` reads the
+keys themselves.
 
 These give an error:
 
 - n outside 0 to 255: ``Illegal function call``, or ``Overflow`` outside
   -32768 to 32767.
 - A string for n: ``Type mismatch``.
-- ``INKEY`` with no ``(n)``: ``Syntax error``.
+- ``KEYBOARD`` with no ``(n)``: ``Syntax error``.
 
 **Examples:**
 
 .. code-block:: text
 
-   10 IF INKEY(44) THEN PRINT "FIRE"
+   10 IF KEYBOARD(44) THEN PRINT "FIRE"
    20 GOTO 10
 
 Prints ``FIRE`` over and over while the space bar, keycode 44, is held down.
 
 .. code-block:: text
 
-   10 IF INKEY(0) THEN 10
+   10 IF KEYBOARD(0) THEN 10
 
 Waits until any key goes down.
 
-**ON KEY GOSUB**
+**ON KEYBOARD GOSUB**
 
 **Purpose:** To create an event trap line number for a key going down.
 
@@ -1907,22 +1915,22 @@ Waits until any key goes down.
 
 .. code-block:: text
 
-   ON KEY GOSUB line number
+   ON KEYBOARD GOSUB line number
 
 **Comments:**
 
 line number is the first line of the subroutine that runs when a key goes
-down. A line number of 0 takes the subroutine away. While ``KEY`` is on, a
-key that goes down with no subroutine is remembered, and its trap runs when
-``ON KEY`` gives a line again.
+down. A line number of 0 takes the subroutine away. While ``KEYBOARD`` is on,
+a key that goes down with no subroutine is remembered, and its trap runs when
+``ON KEYBOARD`` gives a line again.
 
-``ON KEY`` sets one trap for every key. A key that goes down traps, even
-while other keys are held. A key that comes back up does not trap, and
+``ON KEYBOARD`` sets one trap for every key. A key that goes down traps,
+even while other keys are held. A key that comes back up does not trap, and
 neither does a lock light. Keys that go down before the next statement give
-one trap. The subroutine reads ``INKEY(n)`` to see which keys are down.
+one trap. The subroutine reads ``KEYBOARD(n)`` to see which keys are down.
 
-``ON KEY`` leaves ``KEY`` on, off, or stopped as it was. Trapping starts at
-``KEY ON``, and runs as `The Interrupt`_ describes.
+``ON KEYBOARD`` leaves ``KEYBOARD`` on, off, or stopped as it was. Trapping
+starts at ``KEYBOARD ON``, and runs as `The Interrupt`_ describes.
 
 The key map is compared once a frame, in the interrupt, so with no VGA no
 key is trapped. A key that goes down while a statement runs, such as an
@@ -1931,10 +1939,9 @@ key is trapped. A key that goes down while a statement runs, such as an
 These give an error, and nothing is changed:
 
 - A line that isn't in the program: ``Undefined line number``.
-- ``ON KEY(n)``, as GW-BASIC writes it, and ``ON KEY GOTO``: ``Syntax
-  error``.
+- ``ON KEYBOARD(n)`` and ``ON KEYBOARD GOTO``: ``Syntax error``.
 
-**KEY ON, KEY OFF, and KEY STOP**
+**KEYBOARD ON, KEYBOARD OFF, and KEYBOARD STOP**
 
 **Purpose:** To start, end, and hold the trapping of keys.
 
@@ -1942,40 +1949,41 @@ These give an error, and nothing is changed:
 
 .. code-block:: text
 
-   KEY ON
-   KEY OFF
-   KEY STOP
+   KEYBOARD ON
+   KEYBOARD OFF
+   KEYBOARD STOP
 
 **Comments:**
 
-``KEY ON`` is required to start trapping. While ``KEY`` is on, a key that
-goes down is remembered, and when ``ON KEY`` has given a line, BASIC
-performs a GOSUB to it before the next statement. A key that is already
-down when ``KEY ON`` starts trapping is not trapped.
+``KEYBOARD ON`` is required to start trapping. While ``KEYBOARD`` is on, a
+key that goes down is remembered, and when ``ON KEYBOARD`` has given a line,
+BASIC performs a GOSUB to it before the next statement. A key that is
+already down when ``KEYBOARD ON`` starts trapping is not trapped.
 
-When ``KEY OFF`` is executed, no trapping occurs and no keys are remembered.
+When ``KEYBOARD OFF`` is executed, no trapping occurs and no keys are
+remembered. While ``KEYBOARD`` is off, the interrupt doesn't read the key
+map.
 
-When ``KEY STOP`` is executed, no trapping occurs, but a key that goes down
-is remembered, so the trap runs as soon as ``KEY ON`` is executed.
+When ``KEYBOARD STOP`` is executed, no trapping occurs, but a key that goes
+down is remembered, so the trap runs as soon as ``KEYBOARD ON`` is executed.
 
-``KEY ON``, ``KEY OFF``, and ``KEY STOP`` work with no graphics mode on.
-``RUN``, ``NEW``, ``CLEAR``, ``LOAD``, ``CHAIN``, and a change to the
-program's lines turn ``KEY`` off and take its subroutine away.
+``KEYBOARD ON``, ``KEYBOARD OFF``, and ``KEYBOARD STOP`` work with no
+graphics mode on. ``RUN``, ``NEW``, ``CLEAR``, ``LOAD``, ``CHAIN``, and a
+change to the program's lines turn ``KEYBOARD`` off and take its subroutine
+away.
 
 These give a ``Syntax error``:
 
-- ``KEY`` alone, and ``KEY`` with anything but ``ON``, ``OFF``, or ``STOP``,
-  such as GW-BASIC's ``KEY 1`` and ``KEY LIST``.
-- ``KEY(n) ON``, as GW-BASIC writes it.
-- Anything after ``ON``, ``OFF``, or ``STOP``, as in ``KEY ON 1``.
+- ``KEYBOARD`` with anything but ``ON``, ``OFF``, or ``STOP`` after it.
+- Anything after ``ON``, ``OFF``, or ``STOP``, as in ``KEYBOARD ON 1``.
 
 **Examples:**
 
 .. code-block:: text
 
-   10 ON KEY GOSUB 100:KEY ON
+   10 ON KEYBOARD GOSUB 100:KEYBOARD ON
    20 GOTO 20
-   100 IF INKEY(41) THEN END
+   100 IF KEYBOARD(41) THEN END
    110 PRINT "KEY":RETURN
 
 Prints ``KEY`` each time a key goes down, and ends when the key is Escape,
@@ -1983,22 +1991,294 @@ keycode 41.
 
 .. code-block:: text
 
-   200 KEY STOP:GOSUB 1000:KEY ON
+   200 KEYBOARD STOP:GOSUB 1000:KEYBOARD ON
 
 Holds the trap while the subroutine at line 1000 runs. A key that goes down
-meanwhile traps at ``KEY ON``.
+meanwhile traps at ``KEYBOARD ON``.
 
-Built this way:
+Cost: 52 resident bytes for ``KEYBOARD(n)``. The traps of the keyboard, the
+gamepads, and the tablet share their code, which `The Interrupt`_ counts.
 
-- The compare runs in the interrupt, about 700 cycles a frame while ``KEY`` is
-  on, rather than between statements.
-- ``KEY ON`` after ``KEY OFF`` does not trap a key already held.
-- ``ON KEY(n)`` is a Syntax error, so a GW-BASIC program shows where it needs
-  porting.
+Gamepads
+========
 
-Cost: 187 resident bytes: 49 for ``INKEY(n)``, 118 for ``ON KEY`` and ``KEY``,
-and 20 to turn the key map on and off. The interrupt's 49 bytes for portal 1
-serve ``KEY`` and ``SCREEN``'s page changes.
+**GAMEPAD(p, o)**
+
+**Purpose:** To return a byte of a gamepad's state.
+
+**Syntax:**
+
+.. code-block:: text
+
+   GAMEPAD(p, o)
+
+**Comments:**
+
+p is the player, 1 to 4. o is the offset of a byte in that player's record,
+0 to 9, as the table under :ref:`Gamepads <ria-gamepads>` on the RIA page
+lists it: the d-pad, the sticks' direction bits, the two button bytes, the
+two analog sticks, and the two analog triggers. Fractions are rounded the way
+the dialect rounds a whole number.
+
+Offsets 4 to 7, the analog sticks, return -128 to 127. The rest return 0 to
+255. Test a bit with ``AND``: ``GAMEPAD(1,2) AND 1`` is the A button of the
+first gamepad. ``GAMEPAD(p,0) AND 128`` is not 0 while gamepad p is
+connected.
+
+``GAMEPAD(p, o)`` reads the gamepad as it is at that moment, and never
+waits.
+
+These give an error:
+
+- p outside 1 to 4, or o outside 0 to 9: ``Illegal function call``.
+- A string: ``Type mismatch``.
+- ``GAMEPAD`` with no ``(p, o)``, or with one number: ``Syntax error``.
+
+**Example:**
+
+.. code-block:: text
+
+   10 X=GAMEPAD(1,4)
+   20 IF GAMEPAD(1,0) AND 4 THEN X=-128
+   30 IF GAMEPAD(1,0) AND 8 THEN X=127
+   40 PRINT X:GOTO 10
+
+Prints the first gamepad's left stick from -128 at the left to 127 at the
+right, with the d-pad's left and right taking over while they are held.
+
+**ON GAMEPAD GOSUB**
+
+**Purpose:** To create an event trap line number for a gamepad button going
+down.
+
+**Syntax:**
+
+.. code-block:: text
+
+   ON GAMEPAD GOSUB line number
+
+**Comments:**
+
+``ON GAMEPAD`` sets one trap for all four gamepads. A button or a direction
+of the d-pad that goes down on any of them traps, even while others are
+held. The buttons of the triggers, L2 and R2, trap too. The sticks never
+trap, and neither does a button that comes back up. Buttons that go down
+before the next statement give one trap. The subroutine reads
+``GAMEPAD(p, o)`` to see which are down.
+
+A line number of 0 takes the subroutine away. ``ON GAMEPAD`` leaves
+``GAMEPAD`` on, off, or stopped as it was. Trapping starts at ``GAMEPAD
+ON``, and runs as `The Interrupt`_ describes. The gamepads are compared once
+a frame, in the interrupt, so with no VGA no button is trapped.
+
+These give an error, and nothing is changed:
+
+- A line that isn't in the program: ``Undefined line number``.
+- ``ON GAMEPAD(n)`` and ``ON GAMEPAD GOTO``: ``Syntax error``.
+
+**GAMEPAD ON, GAMEPAD OFF, and GAMEPAD STOP**
+
+**Purpose:** To start, end, and hold the trapping of gamepad buttons.
+
+**Syntax:**
+
+.. code-block:: text
+
+   GAMEPAD ON
+   GAMEPAD OFF
+   GAMEPAD STOP
+
+**Comments:**
+
+These work as ``KEYBOARD ON``, ``KEYBOARD OFF``, and ``KEYBOARD STOP`` do,
+for the buttons of the gamepads. A button that is already down when ``GAMEPAD
+ON`` starts trapping is not trapped. While ``GAMEPAD`` is off, the interrupt
+doesn't read the gamepads. ``RUN``, ``NEW``, ``CLEAR``, ``LOAD``,
+``CHAIN``, and a change to the program's lines turn ``GAMEPAD`` off and take
+its subroutine away.
+
+**Example:**
+
+.. code-block:: text
+
+   10 ON GAMEPAD GOSUB 100:GAMEPAD ON
+   20 GOTO 20
+   100 IF GAMEPAD(1,2) AND 1 THEN PRINT "JUMP"
+   110 RETURN
+
+Prints ``JUMP`` each time the first gamepad's A button goes down.
+
+Cost: 79 resident bytes for ``GAMEPAD(p, o)``.
+
+Tablet
+======
+
+**TABLET(c, o)**
+
+**Purpose:** To return where a contact of the tablet is, and its buttons.
+
+**Syntax:**
+
+.. code-block:: text
+
+   TABLET(c, 0)
+   TABLET(c, 1)
+   TABLET(c, 2)
+
+**Comments:**
+
+c is the contact, 0 to 7, as :ref:`Tablet <ria-tablet>` on the RIA page
+describes them. A mouse or a pen is contact 0, and a touchscreen uses one
+contact for each finger.
+
+``TABLET(c, 0)`` returns the contact's flags, 0 to 255: 1 for the left
+button, 2 the right, 4 the middle, 8 back, 16 forward, and 128 for hover.
+The tip of a pen and a finger on a touchscreen are the left button. Test a
+flag with ``AND``.
+
+``TABLET(c, 1)`` and ``TABLET(c, 2)`` return x and y, in pixels on the
+canvas, 0 to 4095. The RIA can write a new position while BASIC reads the
+old one, so ``TABLET(c, 0)`` reads the contact's flags and position
+together, and keeps them. ``TABLET(c, 1)`` and ``TABLET(c, 2)`` return the
+position that ``TABLET(c, 0)`` kept. Read ``TABLET(c, 0)`` first, every
+time, then x and y. Without it, x and y are whatever was kept last.
+
+These give an error:
+
+- c outside 0 to 7, or o outside 0 to 2: ``Illegal function call``.
+- A string: ``Type mismatch``.
+- ``TABLET(c)`` with c 0 to 7 and no o: ``Syntax error``.
+
+**Example:**
+
+.. code-block:: text
+
+   10 SCREEN 5
+   20 IF (TABLET(0,0) AND 1)=0 THEN 20
+   30 PSET (TABLET(0,1),TABLET(0,2)),15
+   40 GOTO 20
+
+Draws while the left button is held down.
+
+**TABLET(-1) to TABLET(-4)**
+
+**Purpose:** To return, and set, the pointer's shape, and to return the
+scroll wheel.
+
+**Syntax:**
+
+.. code-block:: text
+
+   TABLET(-1)
+   TABLET(-2)
+   TABLET(-3)
+   TABLET(-4)
+   TABLET(-1)=n
+   TABLET(-2)=n
+
+**Comments:**
+
+``TABLET(-1)`` is the cursor, the shape of the pointer: 0 hides the pointer,
+1 is the arrow, and the other values are the ``TABLET_CURSOR_`` shapes of
+:ref:`Tablet <ria-tablet>` on the RIA page. ``TABLET(-2)`` is the status. Its
+bit 0, SHARED, lets a click or a drag on the text of the VGA terminal select
+and paste text. ``TABLET(-1)=n`` and ``TABLET(-2)=n`` set them, n 0 to 255.
+``TABLET(-1)=0`` hides the pointer, so the program can draw its own.
+
+The program's cursor and status apply while a line runs, whether it is typed
+or in the program, and while ``INPUT`` reads a reply. While BASIC reads a
+line at the prompt, the pointer is the arrow and SHARED is on, so the mouse
+works for editing. ``RUN``, ``NEW``, ``CLEAR``, ``LOAD``, ``CHAIN``, and a
+change to the program's lines set the cursor back to the arrow and the status
+to SHARED.
+
+``TABLET(-3)`` returns how far the scroll wheel turned since it was last
+read, and ``TABLET(-4)`` how far the sideways scroll moved, each -128 to 127.
+Reading one starts its count again from 0. ``RUN``, ``CLEAR``, and the others
+above start both counts from 0. Between two reads, the wheel can turn at most
+127 steps either way. More than that wraps around.
+
+These give an error:
+
+- A number in the parentheses outside -4 to 7: ``Illegal function call``,
+  or ``Overflow`` outside -32768 to 32767.
+- A second number after -1 to -4: ``Syntax error``.
+- ``TABLET(-3)=n``, ``TABLET(-4)=n``, and ``TABLET(c)=n`` with c 0 to 7:
+  ``Illegal function call``.
+- n outside 0 to 255 in ``TABLET(-1)=n`` and ``TABLET(-2)=n``: ``Illegal
+  function call``.
+
+**Example:**
+
+.. code-block:: text
+
+   10 TABLET(-1)=0
+   20 Y=Y+TABLET(-3):PRINT Y:GOTO 20
+
+Hides the pointer, and counts the scroll wheel up and down.
+
+**ON TABLET GOSUB**
+
+**Purpose:** To create an event trap line number for a tablet button going
+down, or the scroll wheel moving.
+
+**Syntax:**
+
+.. code-block:: text
+
+   ON TABLET GOSUB line number
+
+**Comments:**
+
+``ON TABLET`` sets one trap for the whole tablet. A button that goes down on
+any contact traps, and so does a finger that touches a touchscreen. The
+scroll wheel and the sideways scroll trap when they move. Moving the
+pointer never traps, and neither does hover or a button that comes back up.
+The subroutine reads ``TABLET`` to see what happened.
+
+A line number of 0 takes the subroutine away. ``ON TABLET`` leaves
+``TABLET`` on, off, or stopped as it was. Trapping starts at ``TABLET ON``,
+and runs as `The Interrupt`_ describes. The tablet is compared once a frame,
+in the interrupt, so with no VGA nothing is trapped.
+
+These give an error, and nothing is changed:
+
+- A line that isn't in the program: ``Undefined line number``.
+- ``ON TABLET(n)`` and ``ON TABLET GOTO``: ``Syntax error``.
+
+**TABLET ON, TABLET OFF, and TABLET STOP**
+
+**Purpose:** To start, end, and hold the trapping of the tablet.
+
+**Syntax:**
+
+.. code-block:: text
+
+   TABLET ON
+   TABLET OFF
+   TABLET STOP
+
+**Comments:**
+
+These work as ``KEYBOARD ON``, ``KEYBOARD OFF``, and ``KEYBOARD STOP`` do,
+for the tablet. A button that is already down when ``TABLET ON`` starts
+trapping is not trapped. While ``TABLET`` is off, the interrupt doesn't read
+the tablet. ``RUN``, ``NEW``, ``CLEAR``, ``LOAD``, ``CHAIN``, and a change
+to the program's lines turn ``TABLET`` off and take its subroutine away.
+
+**Example:**
+
+.. code-block:: text
+
+   10 ON TABLET GOSUB 100:TABLET ON
+   20 GOTO 20
+   100 IF TABLET(0,0) AND 1 THEN PRINT TABLET(0,1);TABLET(0,2)
+   110 RETURN
+
+Prints where the left button goes down.
+
+Cost: 301 resident bytes for ``TABLET(c, o)``, ``TABLET(n)``, and the
+cursor and status.
 
 VSYNC
 =====
@@ -2132,19 +2412,25 @@ The Interrupt
 =============
 
 BASIC turns on the RIA's interrupt for each frame of the VGA, and for Ctrl-C,
-and sets the 6502's IRQ vector. The interrupt counts the
-frames for ``ON VSYNC``, writes a new shown page for ``SCREEN`` between
-frames, and compares the key map for ``ON KEY``. It takes about 100 cycles a
-frame with neither ``KEY`` on nor a page to show, and about 700 with ``KEY``
-on. A frame is about 133,000 cycles at 8 MHz, and about 1,666 at the slowest
-clock, 100 kHz. Reading the RIA's interrupt register clears Ctrl-C too, so
-the interrupt keeps it for BASIC's Ctrl-C check. Before a switch of dialect,
-the interrupt and the key map are turned off, and the new dialect turns them
-on again. The interrupt puts portal 1 back as it found it, so a program's own
-use of portal 1 is safe.
+and sets the 6502's IRQ vector. The interrupt counts the frames for ``ON
+VSYNC``, writes a new shown page for ``SCREEN`` between frames, and compares
+the keyboard, the gamepads, and the tablet for their traps. It reads a device
+only while its trap is on or stopped. With no device on and no page to show,
+it takes about 100 cycles a frame. ``KEYBOARD`` on adds about 700,
+``GAMEPAD`` about 550, and ``TABLET`` about 300. A frame is about 133,000
+cycles at 8 MHz, and about 1,666 at the slowest clock, 100 kHz. Reading the
+RIA's interrupt register clears Ctrl-C too, so the interrupt keeps it for
+BASIC's Ctrl-C check.
 
-The event table holds ``TIMER``, ``VSYNC``, ``KEY``, and ``PLAY``, which share the code
-that runs and returns from their subroutines. Their traps work this way:
+BASIC maps the keyboard, the gamepads, and the tablet into XRAM when it
+starts, and they stay there. Before a switch of dialect, the interrupt and
+the devices are turned off, and the new dialect turns them on again. The
+interrupt puts portal 1 back as it found it, so a program's own use of portal
+1 is safe.
+
+The event table holds ``TIMER``, ``VSYNC``, ``KEYBOARD``, ``GAMEPAD``,
+``TABLET``, and ``PLAY``, which share the code that runs and returns from
+their subroutines. Their traps work this way:
 
 - When an event is on and has a line, BASIC checks before every statement
   whether the event has happened. If it has, BASIC performs a GOSUB to the
@@ -2157,28 +2443,31 @@ that runs and returns from their subroutines. Their traps work this way:
   STOP``, lasts only until its ``RETURN``. ``RETURN`` with a line number does
   the same.
 - A trap of one event may run inside the subroutine of another. When more
-  than one event is due before a statement, BASIC makes ``KEY``'s GOSUB
-  first, then ``VSYNC``'s, then ``TIMER``'s, then ``PLAY``'s, each before the
-  first statement of the subroutine before it. So ``PLAY``'s subroutine runs
-  first, to keep the music going, and returns into ``TIMER``'s, which returns
-  into ``VSYNC``'s, which returns into ``KEY``'s.
+  than one event is due before a statement, BASIC makes ``TABLET``'s GOSUB
+  first, then ``GAMEPAD``'s, ``KEYBOARD``'s, ``VSYNC``'s, ``TIMER``'s, and
+  ``PLAY``'s, each before the first statement of the subroutine before it.
+  So ``PLAY``'s subroutine runs first, to keep the music going, and returns
+  into ``TIMER``'s, which returns into ``VSYNC``'s, and so on up to
+  ``TABLET``'s.
 - While an ``ON ERROR`` handler runs, traps wait until its ``RESUME``.
 - Trapping never takes place in a line typed at the prompt, and an event that
   happens then is forgotten, except ``PLAY``'s, which waits for its
   ``GOSUB`` to run. A program stopped by the ``STOP`` statement
   keeps its traps, and they run again after ``CONT``.
 
-``RENUM`` leaves the ``GOSUB 0`` of ``ON VSYNC``, ``ON KEY``, and ``ON PLAY`` alone, as it
-does ``ON TIMER``'s.
+``RENUM`` leaves the ``GOSUB 0`` of ``ON VSYNC``, ``ON KEYBOARD``, ``ON
+GAMEPAD``, ``ON TABLET``, and ``ON PLAY`` alone, as it does ``ON TIMER``'s.
 
 Built this way:
 
 - Ctrl-C is an interrupt too, so it is seen at once, even with no VGA.
 - The interrupt keeps A, X, Y, and portal 1's address and step on the stack,
-  at most 9 bytes below the stack pointer.
+  at most 12 bytes below the stack pointer.
 
-Cost: 254 resident bytes: 67 for the interrupt and Ctrl-C, 49 for portal 1,
-and 138 for the event table's first three events. With the sound code read,
+Cost: 589 resident bytes: 61 for the interrupt and Ctrl-C, 54 for portal 1,
+138 for the event table's first three events, 309 for the traps of the
+keyboard, the gamepads, and the tablet, and 27 to map the devices. With the
+sound code read,
 the interrupt takes about 210 cycles a frame while nothing plays, 2,200 to
 3,300 while music plays, about 15,000 in a frame where nine notes start with
 new instruments, and about 21,800 at the worst measured. So at the slowest
@@ -2687,7 +2976,7 @@ once and the program's music starts again. If it
 comes due while the program is stopped, it runs after ``CONT``.
 
 ``PLAY ON``, ``PLAY OFF``, and ``PLAY STOP`` start, end, and hold the trap,
-as ``KEY`` and ``VSYNC`` do, and the trap works as described under `The
+as ``KEYBOARD`` and ``VSYNC`` do, and the trap works as described under `The
 Interrupt`_. ``PLAY OFF`` doesn't forget a trap that is waiting to run, so
 ``PLAY ON`` runs it at once when the music left is already under n. ``RUN``, ``NEW``, ``CLEAR``, ``LOAD``, ``CHAIN``, and a change to
 the program's lines turn ``PLAY`` off and take its subroutine away.
