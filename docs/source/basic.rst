@@ -1410,6 +1410,10 @@ green, yellow, blue, magenta, cyan, and white, and 8 to 15 are the bright
 ones. GW-BASIC numbers its colors differently, so a ported program may need
 its colors changed. The cursor shapes are 0 the normal cursor, 1 and 2 a
 block, 3 and 4 an underline, and 5 and 6 a bar, blinking or steady.
+At the ``Ok`` prompt the cursor always shows, in the normal shape, so you
+can edit. A line you type, and ``CONT``, get back the cursor the program
+set with ``LOCATE``. ``RUN``, ``NEW``, ``CLEAR``, and ``LOAD`` go back to
+the normal cursor.
 
 Escape Sequences
 ----------------
