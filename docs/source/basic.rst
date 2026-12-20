@@ -22,12 +22,16 @@ Click the screen, type in a program, and try it out:
 from anywhere on the web, too. Ctrl-Shift-V pastes, and Ctrl-Shift-C copies
 what you select with the mouse.
 
+To run the original IBM PC BASIC samples and the Breakoff game, type
+``RUN "ROM:SAMPLES.BAS"``.
+
 Your browser keeps your saved programs between visits, but remember to save
 before you close this page. ``SAVE "MYPROG"`` saves your program, ``LOAD
 "MYPROG"`` brings it back, and ``FILES`` lists what you have saved.
 
-You can |basic-download|. Unpack ``basic.sav`` as described in :ref:`Opening a
-.sav <port-open-sav>`. Programs are saved as plain text, not tokens.
+You can |basic-download|. Unpack ``samples.sav`` as described in
+:ref:`Opening a .sav <port-open-sav>`. Programs are saved as plain text, not
+tokens.
 
 This manual is organized by what you want to do. The `Index of Keywords`_ at
 the end lists every statement and function by name.
