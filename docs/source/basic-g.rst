@@ -2,18 +2,34 @@
 BASIC G
 ============================
 
-This page covers graphics, sound, and the keyboard, gamepads, and tablet. It
-works the same way in both dialects, except where it says otherwise.
+This page shows you how to draw pictures, play music and sound effects, and
+read the keyboard, gamepads, and tablet from your program. It all works the
+same in both dialects, except where it says otherwise.
 
 
 Graphics
 ========
 
+A graphics mode turns the screen into a picture made of pixels, the small
+dots that your program colors in. ``PSET`` colors one pixel, ``LINE`` and
+``CIRCLE`` draw shapes, and ``PAINT`` fills them in.
+
 Graphics Modes
 --------------
 
-``SCREEN`` turns on a graphics mode. The mode sets the size of the picture,
-in pixels, and how many colors each pixel can be:
+``SCREEN`` turns on a graphics mode, and ``SCREEN`` alone goes back to the
+text screen. This draws a circle in the middle of the screen, waits for a
+key, and goes back to the text screen:
+
+.. code-block:: text
+
+   10 SCREEN 2
+   20 CIRCLE (160,120),50
+   30 IF INKEY$="" THEN 30
+   40 SCREEN
+
+The mode sets the size of the picture, in pixels, and how many colors it can
+show:
 
 .. list-table::
    :widths: 10 20 15 15 40
@@ -85,27 +101,11 @@ in pixels, and how many colors each pixel can be:
      - 1
      - 7 rows
 
-Pages are separate pictures that a mode can hold, as `Pages and Animation`_
-shows. A picture that is shorter than the screen leaves room under it, and the
-last column gives the rows of text that fit there. `Text With the Picture`_
-shows how to put the text in them.
-
-This draws a circle in the middle of the screen, waits for a key, and goes
-back to the text screen:
-
-.. code-block:: text
-
-   10 SCREEN 2
-   20 CIRCLE (160,120),50
-   30 IF INKEY$="" THEN 30
-   40 SCREEN
-
-The positions on the screen are x and y coordinates, counted in pixels from
-0, 0 at the top left. x goes across to the right, and y goes down. In mode
-2, the bottom right corner is 319, 239. A coordinate can be off the screen,
-from -32768 to 32767, and the part of a drawing that's off the screen isn't
-drawn. Where a coordinate has a fraction, dialect 4 rounds it down and
-dialect 5 rounds it to the nearest whole number, as everywhere else.
+A page is a whole picture, and a mode with more than one page can hold more
+than one picture at a time. `Pages and Animation`_ shows what they're for.
+When the picture is shorter than the screen, a few rows of text fit under it,
+and the last column says how many. `Text With the Picture`_ shows how to put
+your text there.
 
 ``SCREEN`` takes four numbers:
 
@@ -122,15 +122,15 @@ dialect 5 rounds it to the nearest whole number, as everywhere else.
    * - mode
      - The graphics mode, 1 to 12.
    * - console
-     - Where the text goes: 0 for no text, 1 for the text over the picture,
-       and 2 for the text in the rows under the picture.
+     - Where the text goes: 0 for no text, 1 over the picture, or 2 in the
+       rows under it.
    * - apage
-     - The active page, the page that drawing goes on.
+     - The active page, the one your drawing goes on.
    * - vpage
-     - The visual page, the page that shows on the screen.
+     - The visual page, the one on the screen.
 
-Leave out a number to keep it as it is. Keep the commas before the numbers
-you give, so that BASIC can tell which is which:
+Leave out a number to keep it as it is, but keep the commas before the
+numbers you give, so that BASIC can tell which is which:
 
 .. list-table::
    :widths: 30 70
@@ -153,22 +153,62 @@ you give, so that BASIC can tell which is which:
    * - ``SCREEN``
      - Goes back to the text screen.
 
-A new mode clears every page, and resets the palette, the colors that
-``COLOR`` sets, the view and the window, the last point (`Points`_), and
-``DRAW``'s scale and angle. Giving the mode that is already on starts it over
-in the same way, so to change only the console or the pages, leave the mode
-out, as in ``SCREEN ,,0,1``. Console 2 needs a mode with rows of text under
-the picture.
+``SCREEN`` with a mode always starts fresh: it clears every page and starts
+every graphics setting over, even when that mode is already on. To change only
+the console or the pages, leave the mode out, as in ``SCREEN ,,0,1``. Console
+2 needs a mode with rows of text under the picture.
+
+Coordinates
+-----------
+
+A place on the screen is given by two coordinates, x and y, counted in pixels
+from 0, 0 at the top left corner. x goes across to the right, and y goes
+down. In mode 2, the bottom right corner is 319, 239. This sets the pixel in
+each corner:
+
+.. code-block:: text
+
+   10 SCREEN 2
+   20 PSET (0,0):PSET (319,0)
+   30 PSET (0,239):PSET (319,239)
+
+A coordinate can be off the screen, from -32768 to 32767. The part of a
+drawing that's off the screen isn't drawn, so a circle can hang over the
+edge. Where a coordinate has a fraction, dialect 4 rounds it down, and
+dialect 5 rounds it to the nearest whole number.
+
+Each drawing statement remembers where it drew last: the end of a line, or
+the center of a circle. This is the last point. ``STEP`` before a pair of
+coordinates counts them from the last point, instead of from the top left
+corner, so ``PSET STEP (2,0)`` sets the pixel 2 to the right of the last
+one. A new mode puts the last point in the middle of the screen, and
+``POINT``, under `Points`_, tells you where it is.
 
 Colors
 ------
 
 The palette is the list of colors that a mode can show. A pixel holds a
 palette index, the number of a color in the palette: 0 and 1 in a mode with 2
-colors, 0 to 3 with 4 colors, or 0 to 15 with 16 colors. ``COLOR`` and the
-drawing statements take a palette index, and ``PALETTE`` sets the color that a
-palette index shows. Change that color, and everything already drawn with that
-palette index changes with it.
+colors, 0 to 3 with 4 colors, or 0 to 15 with 16 colors. So the highest
+palette index is 1, 3, or 15. ``COLOR`` and the drawing statements take a
+palette index, and ``PALETTE`` sets the color that a palette index shows.
+Change that color, and everything already drawn with that palette index
+changes with it.
+
+A color for ``PALETTE`` mixes red, green, and blue, each 0 to 31, like this:
+
+.. code-block:: text
+
+   color = red + 32 + 64*green + 2048*blue
+
+Always add the 32. It makes the color solid. Without it, the color is
+see-through. :doc:`vga` explains the colors in full under Colors and
+Palettes.
+
+.. code-block:: text
+
+   COLOR drawing,background
+   PALETTE index,color
 
 .. list-table::
    :widths: 35 65
@@ -176,61 +216,79 @@ palette index changes with it.
 
    * - Statement
      - What it does
-   * - ``COLOR F,B``
-     - Draws in palette index F when a drawing statement leaves out its
-       color, and makes palette index B the background, which ``CLS`` and
-       ``PRESET`` use.
-   * - ``PALETTE N,C``
-     - Makes palette index N show the color C. N is 0 to the mode's last
-       palette index, and C is 0 to 65535.
+   * - ``COLOR 2``
+     - Draws in palette index 2 when a drawing statement leaves out its
+       color.
+   * - ``COLOR ,1``
+     - Makes palette index 1 the background, which ``CLS`` clears to and
+       ``PRESET`` draws in.
+   * - ``COLOR``
+     - Puts the colors back as they start: drawing in the highest palette
+       index, on a background of 0.
+   * - ``PALETTE 0,32+2048*31``
+     - Makes palette index 0 show bright blue.
    * - ``PALETTE``
      - Resets the palette to the colors that every mode starts with.
 
-A new mode draws in its last palette index, on a background of 0. The palette
-starts with the first colors of the text: black and white with 2 colors;
-black, red, green, and yellow with 4; and the 16 text colors with 16.
+A new mode draws in the highest palette index, on a background of 0. Its
+palette starts with the first colors of the text: black and white with 2
+colors; black, red, green, and yellow with 4; and the 16 text colors with 16.
+``PALETTE``'s index must be a palette index of the mode.
 
-F is also the text color that the :doc:`basic` page describes. An F past the
-mode's last palette index draws in the last palette index, while the text gets
-the color as given. In a graphics mode, B doesn't change the text's
-background. ``COLOR`` alone sets the drawing color back to the last palette
-index and the background to 0.
-
-A color for ``PALETTE`` mixes red, green, and blue, each 0 to 31, like this:
-
-.. code-block:: text
-
-   C = R + 32 + 64*G + 2048*B
-
-Always add the 32. This makes the background blue:
+This draws a disc once, and then makes it flash red and blue by changing the
+color of palette index 1:
 
 .. code-block:: text
 
    10 SCREEN 2
-   20 PALETTE 0,32+2048*31
+   20 CIRCLE (160,120),50,1:PAINT (160,120),1
+   30 PALETTE 1,32+31:GOSUB 100
+   40 PALETTE 1,32+2048*31:GOSUB 100
+   50 GOTO 30
+   100 T#=TIMER(.001):WHILE TIMER(.001)-T#<300:WEND:RETURN
 
-The colors are the VGA system's, which :doc:`vga` covers under Colors and
-Palettes.
+``COLOR`` sets the color of your text too, as the :doc:`basic` page shows. A
+drawing color past the highest palette index draws in the highest one, but
+the text still gets the color you gave. In a 4-color mode, ``COLOR 12``
+draws in palette index 3, and prints text in color 12. In a graphics mode,
+``COLOR``'s background doesn't change the background of the text.
 
 Points
 ------
 
+``PSET`` colors one pixel, ``PRESET`` erases one, and ``POINT`` tells you
+the color of a pixel, or where the last point is:
+
+.. code-block:: text
+
+   PSET (x,y),color
+   PRESET (x,y),color
+   POINT(x,y)
+   POINT(n)
+
 .. list-table::
-   :widths: 35 65
+   :widths: 30 70
    :header-rows: 1
 
    * - Statement or function
      - What it does
-   * - ``PSET (X,Y),C``
-     - Sets the pixel at X, Y to palette index C. Leave out C to draw in the
-       drawing color.
-   * - ``PRESET (X,Y),C``
-     - The same, except that leaving out C draws in the background color.
-   * - ``POINT(X,Y)``
-     - Gives the palette index of the pixel at X, Y, or -1 when it's off the
-       screen, or outside the view that `Views and Windows`_ sets.
+   * - ``PSET (10,20)``
+     - Sets the pixel at 10, 20 to the drawing color.
+   * - ``PSET (10,20),1``
+     - Sets it to palette index 1.
+   * - ``PRESET (10,20)``
+     - Sets it to the background color, which erases it.
+   * - ``POINT(10,20)``
+     - Gives the palette index of the pixel at 10, 20, or -1 when it's off
+       the screen, or outside the view that `Views and Windows`_ sets.
+   * - ``POINT(0)``, ``POINT(1)``
+     - Give the last point's x and y, in pixels.
+   * - ``POINT(2)``, ``POINT(3)``
+     - Give the last point's x and y in the window's coordinates, which
+       `Views and Windows`_ explains.
 
-``PSET (I,I)`` in a loop draws a line one pixel at a time:
+``PSET`` in a loop draws a line one pixel at a time, and ``PRESET`` rubs it
+out again, from the far end back:
 
 .. code-block:: text
 
@@ -238,28 +296,20 @@ Points
    20 FOR I=0 TO 100:PSET (I,I):NEXT
    30 FOR I=100 TO 0 STEP -1:PRESET (I,I):NEXT
 
-Line 30 erases it, from the far end back.
-
-Every drawing statement remembers where it drew last: the end of a line, or
-the center of a circle. This is the last point, and a new mode puts it in the
-middle of the screen. ``STEP`` makes a point count from the last point, so
-``PSET STEP (2,0)`` sets the pixel 2 to the right of the last one.
-``POINT(0)`` and ``POINT(1)`` give the last point's x and y.
-
 Lines and Boxes
 ---------------
 
-``LINE`` draws a line from one point to another:
+``LINE`` draws a line from one point to another, or a box:
 
 .. code-block:: text
 
-   LINE (X1,Y1)-(X2,Y2),C,B,S
+   LINE (x1,y1)-(x2,y2),color,B,style
 
 .. list-table::
    :widths: 35 65
    :header-rows: 1
 
-   * - Form
+   * - Statement
      - What it draws
    * - ``LINE (0,0)-(319,239)``
      - A line from corner to corner, in the drawing color.
@@ -269,12 +319,13 @@ Lines and Boxes
      - A box, with the two points at opposite corners.
    * - ``LINE (10,10)-(100,60),2,BF``
      - A filled box.
+   * - ``LINE (0,0)-(99,99),,B``
+     - A box in the drawing color. Leave out the color, but keep its comma.
    * - ``LINE (0,200)-(319,200),3,,&HF0F0``
      - A dashed line: 4 pixels drawn and 4 left out, over and over.
 
-To give ``B``, ``BF``, or the style without the color, keep the color's
-comma, as in ``LINE (0,0)-(99,99),,B``. The last point is X2, Y2. ``STEP``
-before X2, Y2 counts from X1, Y1. This draws a staircase:
+After ``LINE``, the last point is x2, y2. ``STEP`` before the second point
+counts it from the first. This draws a staircase:
 
 .. code-block:: text
 
@@ -284,9 +335,11 @@ before X2, Y2 counts from X1, Y1. This draws a staircase:
    40 LINE -STEP (0,-30):LINE -STEP (40,0)
    50 NEXT
 
-The style, S, is a 16-bit number. Each pixel of the line takes the next bit,
-from the top bit down and then round again: a 1 bit draws the pixel, and a 0
-bit leaves the pixel as it was. ``BF`` ignores the style.
+The style is a pattern of 16 pixels, given as a 16-bit number, which is
+easiest to write in hexadecimal. Reading from the top bit down, each 1 draws
+a pixel and each 0 skips one, and the pattern repeats all along the line.
+``&HF0F0`` is 4 pixels drawn and 4 skipped, and ``&HAAAA`` is a dotted line.
+``BF`` ignores the style.
 
 Circles and Arcs
 ----------------
@@ -295,13 +348,13 @@ Circles and Arcs
 
 .. code-block:: text
 
-   CIRCLE (X,Y),R,C,START,END,ASPECT
+   CIRCLE (x,y),radius,color,start,end,aspect
 
 .. list-table::
    :widths: 35 65
    :header-rows: 1
 
-   * - Form
+   * - Statement
      - What it draws
    * - ``CIRCLE (160,120),50``
      - A circle, in the drawing color.
@@ -309,36 +362,46 @@ Circles and Arcs
      - An ellipse in palette index 2, 60 pixels to each side and 30 up and
        down.
    * - ``CIRCLE (160,120),40,3,0,3.1416``
-     - The top half of a circle, an arc.
+     - The top half of a circle, an arc from 0 to 180 degrees.
    * - ``CIRCLE (160,120),40,3,-.7854,-5.4978``
-     - A circle with a slice cut out on the right, like a pie chart.
+     - A circle with a slice cut out on the right, like a pie chart: the
+       arc goes from 45 to 315 degrees, with a line to the center at each
+       end.
 
-The aspect is the height of the ellipse over its width. It starts at 1,
-which draws a round circle, since the pixels are square. With an aspect
-over 1, the radius is the height instead of the width.
+The aspect is the height of the ellipse over its width. Leave it out, and
+it's 1, a round circle, since the pixels are square. With an aspect over 1,
+the radius is the height instead of the width. This draws 10 ellipses inside
+one another, from wide and flat to tall and thin:
 
-START and END are angles in radians, from -2π to 2π. An angle of 0 points
-right, and the angles go round counterclockwise, as on a graph: π/2 is
-straight up. The arc goes counterclockwise from START to END. Leave out START
-to start at 0, and END to go all the way round. A negative angle draws a
-line from that end of the arc to the center, as for a slice of pie. The
-:doc:`basic` page shows how to turn degrees into radians.
+.. code-block:: text
+
+   10 SCREEN 2
+   20 FOR I=1 TO 10
+   30 CIRCLE (160,120),100,,,,I/5
+   40 NEXT
+
+The start and end are angles in radians, from -2π to 2π. To turn degrees
+into radians, multiply them by 3.1416 and divide by 180. An angle of 0 points
+right, and the angles go round counterclockwise, as on a graph, so 90
+degrees, or 1.5708, is straight up. The arc goes counterclockwise from the
+start to the end. Leave out the start to start at 0, and the end to go all
+the way round. A negative angle draws a line from that end of the arc to the
+center, as for a slice of pie.
 
 After ``CIRCLE``, the last point is the center.
 
 Filling
 -------
 
-``PAINT`` fills an area, starting at a point inside it, and spreading out
-until it meets a border:
+``PAINT`` fills an area with color. It starts at a point inside the area and
+spreads out until it meets a border:
 
 .. code-block:: text
 
-   PAINT (X,Y),C,BORDER
+   PAINT (x,y),color,border
 
-C is the palette index to fill with, and BORDER the palette index of the
-border. Left out, BORDER is C, or with a tile, below, the drawing color that
-``COLOR`` sets. This fills a box:
+This draws a box with a border in palette index 2, and fills it with palette
+index 1:
 
 .. code-block:: text
 
@@ -346,19 +409,49 @@ border. Left out, BORDER is C, or with a tile, below, the drawing color that
    20 LINE (10,10)-(100,150),2,B
    30 PAINT (50,50),1,2
 
-The area must be closed all round, or the paint leaks out through the gap and
-fills the rest of the screen. A start on the border, or outside the view,
-paints nothing. A very complicated area can run out of memory, with ``Out of
-memory``. Ctrl-C stops ``PAINT``.
+Leave out the border, and ``PAINT`` stops at the fill color. Leave out both,
+and it fills with the drawing color. The area must be closed all round, or
+the paint leaks out through the gap and fills the rest of the screen.
+Starting on the border, or outside the view, paints nothing. A very
+complicated area can stop with ``Out of memory``. Ctrl-C stops ``PAINT``.
 
-C can also be a string, which paints a pattern, called a tile. Each character
-of the string is one byte of the picture, and paints one row of the tile.
-That's 8 pixels in a mode with 2 colors, 4 with 4 colors, and 2 with 16
-colors. Each pixel takes as many bits of the byte as the mode has for a pixel,
-1, 2, or 4, starting from the top bits on the left. With 4 colors,
-``CHR$(&H1B)`` is palette indexes 0, 1, 2, and 3. The string can be up to 64
-characters, and the rows repeat down the screen. This fills a circle with a
-checkerboard of palette indexes 1 and 2:
+Patterns
+~~~~~~~~
+
+The color can also be a string, which paints a pattern, called a tile. Each
+character of the string is a row of the tile, and the rows repeat down the
+screen. A row is one byte of the picture: 8 pixels in a mode with 2 colors,
+4 with 4 colors, or 2 with 16 colors. A tile can be up to 64 rows. With a
+tile, leave out the border, and ``PAINT`` stops at the drawing color.
+
+With 2 colors, each bit of a row is a pixel, from the top bit on the left. A 1
+bit is palette index 1, and a 0 bit is palette index 0. This fills a circle
+with a pattern of X's:
+
+.. code-block:: text
+
+   10 SCREEN 1
+   20 CIRCLE (160,120),100
+   30 T$=CHR$(&H81)+CHR$(&H42)+CHR$(&H24)+CHR$(&H18)
+   40 T$=T$+CHR$(&H18)+CHR$(&H24)+CHR$(&H42)+CHR$(&H81)
+   50 PAINT (160,120),T$,1
+
+.. code-block:: text
+
+   Row      Bits       Pixels
+   &H81     10000001   X......X
+   &H42     01000010   .X....X.
+   &H24     00100100   ..X..X..
+   &H18     00011000   ...XX...
+   &H18     00011000   ...XX...
+   &H24     00100100   ..X..X..
+   &H42     01000010   .X....X.
+   &H81     10000001   X......X
+
+With 4 colors, each pixel takes 2 bits, so ``CHR$(&H1B)``, which is 00 01 10
+11 in bits, is palette indexes 0, 1, 2, and 3. With 16 colors, each pixel
+takes 4 bits. This fills a circle with a checkerboard of palette indexes 1
+and 2:
 
 .. code-block:: text
 
@@ -366,10 +459,10 @@ checkerboard of palette indexes 1 and 2:
    20 CIRCLE (160,120),50,3
    30 PAINT (160,120),CHR$(&H66)+CHR$(&H99),3
 
-``PAINT`` doesn't spread past a row that already looks like a row of the
-tile. When the area is already one of the tile's rows, as a box of palette
-index 1 under a tile with a row of palette index 1, give that row as a fourth
-argument, after the border, and ``PAINT`` paints over it:
+If the area is already filled with the same color as one row of your tile,
+``PAINT`` stops at once and paints nothing. To paint over it, give that row
+as a fourth argument, after the border. This paints a tile with a row of
+palette index 1 over a box of palette index 1:
 
 .. code-block:: text
 
@@ -377,6 +470,123 @@ argument, after the border, and ``PAINT`` paints over it:
    20 LINE (0,0)-(100,60),1,BF
    30 LINE (0,0)-(100,60),3,B
    40 PAINT (50,31),CHR$(&H55)+CHR$(&HAA),3,CHR$(&H55)
+
+The fourth argument is a string of one character. The tile can't have more
+than two rows in a row that are the same as it.
+
+Views and Windows
+-----------------
+
+A view is a box on the screen that your drawing stays inside. A window gives
+the view coordinates of your own, so a drawing can use whatever numbers suit
+it, such as -1 to 1, and still fit the view.
+
+Views
+~~~~~
+
+.. code-block:: text
+
+   VIEW (x1,y1)-(x2,y2),fill,border
+   VIEW SCREEN (x1,y1)-(x2,y2),fill,border
+
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``VIEW (40,30)-(279,209)``
+     - Makes the box the view, and counts the coordinates from its top
+       left corner.
+   * - ``VIEW (40,30)-(279,209),1,3``
+     - The same, and fills the view with palette index 1, and draws a
+       border round it, one pixel outside, in palette index 3.
+   * - ``VIEW SCREEN (40,30)-(279,209)``
+     - Makes the box the view, and keeps counting the coordinates from the
+       top left of the screen.
+   * - ``VIEW``
+     - Makes the whole screen the view again.
+
+After ``VIEW (40,30)-(279,209)``, ``PSET (0,0)`` sets the pixel at 40, 30 on
+the screen. After ``VIEW SCREEN (40,30)-(279,209)``, ``PSET (0,0)`` is outside
+the view and isn't drawn, and ``PSET (40,30)`` sets that pixel. Either way, the
+part of a drawing outside the view isn't drawn.
+
+A view's corners are pixels on the screen, and must be on it, and not on the
+same row or column. The fill and the border are palette indexes of the mode. This
+makes a box of 240 by 180 pixels the view, fills it, puts a border round it,
+and sets the view's top left pixel:
+
+.. code-block:: text
+
+   10 SCREEN 2
+   20 VIEW (40,30)-(279,209),1,3
+   30 PSET (0,0),2
+
+Windows
+~~~~~~~
+
+.. code-block:: text
+
+   WINDOW (x1,y1)-(x2,y2)
+   WINDOW SCREEN (x1,y1)-(x2,y2)
+
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``WINDOW (-1,-1)-(1,1)``
+     - Gives the view the coordinates -1 to 1 across, and -1 to 1 up from
+       the bottom, as on a graph.
+   * - ``WINDOW SCREEN (-1,-1)-(1,1)``
+     - The same, with y going down from the top, as on the screen.
+   * - ``WINDOW``
+     - Goes back to pixels.
+
+A window can be any numbers, fractions too. This draws a sine wave across
+the screen, with y going up:
+
+.. code-block:: text
+
+   10 SCREEN 2
+   20 WINDOW (0,-1)-(6.283,1)
+   30 FOR X=0 TO 6.283 STEP .01:PSET (X,SIN(X)):NEXT
+
+Once a window is set, every coordinate you give, with or without ``STEP``,
+is in the window's numbers, and a circle's radius is in the window's x units.
+Only ``VIEW``'s corners and ``DRAW`` still use pixels.
+
+A window stays when the view changes, and fits the new view. After ``VIEW
+SCREEN``, the window covers the whole screen, and the view only keeps the
+drawing inside it. A new mode ends both the view and the window.
+
+``PMAP`` turns a coordinate of the window into pixels, or pixels into the
+window's coordinates. It's handy when you need both, such as to turn the
+tablet's position into the window's numbers:
+
+.. code-block:: text
+
+   PMAP(coordinate,n)
+
+.. list-table::
+   :widths: 20 80
+   :header-rows: 1
+
+   * - n
+     - What ``PMAP`` gives
+   * - 0
+     - The window's x, in pixels.
+   * - 1
+     - The window's y, in pixels.
+   * - 2
+     - The pixels' x, in the window's coordinates.
+   * - 3
+     - The pixels' y, in the window's coordinates.
+
+The pixels count from the view's top left corner. With the sine wave's window,
+``PMAP(3.1416,0)`` gives 160, the pixel halfway across.
 
 Clearing the Screen
 -------------------
@@ -401,72 +611,6 @@ In a graphics mode, ``CLS`` clears the picture and the text:
 The picture is cleared to the background color, on the active page. Clearing
 the picture puts the last point in the middle of the view, or after ``VIEW
 SCREEN`` in the middle of the screen.
-
-Views and Windows
------------------
-
-A view is a box on the screen that the drawing stays inside. A window gives
-the view coordinates of your own, so a drawing can use whatever numbers suit
-it, such as -1 to 1, and fit the view.
-
-.. list-table::
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Statement or function
-     - What it does
-   * - ``VIEW (X1,Y1)-(X2,Y2),F,B``
-     - Makes the box the view, and counts the coordinates from its top
-       left corner. F fills it, and B draws a border round it, one pixel
-       outside. Leave out either one.
-   * - ``VIEW SCREEN (X1,Y1)-(X2,Y2)``
-     - Makes the box the view, and keeps counting the coordinates from the
-       top left of the screen.
-   * - ``VIEW``
-     - Makes the whole screen the view again.
-   * - ``WINDOW (X1,Y1)-(X2,Y2)``
-     - Gives the view the coordinates X1 to X2 across, and Y1 to Y2 up
-       from the bottom, as on a graph.
-   * - ``WINDOW SCREEN (X1,Y1)-(X2,Y2)``
-     - The same, with Y1 to Y2 down from the top, as on the screen.
-   * - ``WINDOW``
-     - Goes back to pixels.
-   * - ``PMAP(N,F)``
-     - Turns a coordinate of the window into pixels, or pixels into the
-       window's, as below.
-
-A view's corners are pixels on the screen, and must be on it. The part of a
-drawing outside the view isn't drawn, and ``POINT`` gives -1 there. This
-makes a box of 240 by 180 pixels the view, fills it with palette index 1, puts
-a border round it in palette index 3, and sets the view's top left pixel:
-
-.. code-block:: text
-
-   10 SCREEN 2
-   20 VIEW (40,30)-(279,209),1,3
-   30 PSET (0,0),2
-
-A window can be any numbers, fractions too. This draws a sine wave across
-the screen, with y going up:
-
-.. code-block:: text
-
-   10 SCREEN 2
-   20 WINDOW (0,-1)-(6.283,1)
-   30 FOR X=0 TO 6.283 STEP .01:PSET (X,SIN(X)):NEXT
-
-With a window, every point in parentheses, and ``STEP``, uses the window's
-coordinates. A circle's radius is in the window's x units. ``VIEW``'s corners
-and ``DRAW`` stay in pixels. ``POINT(2)`` and ``POINT(3)`` give the last
-point in the window's coordinates.
-
-A window stays when the view changes, and fits the new view. A new mode ends
-both.
-
-``PMAP`` turns a coordinate one way or the other. F is 0 for the window's x
-to pixels, 1 for the window's y to pixels, 2 for pixels to the window's x,
-and 3 for pixels to the window's y. The pixels count from the view's top left
-corner.
 
 Drawing With Strings
 --------------------
@@ -494,7 +638,7 @@ That moves to 60, 125 without drawing, and draws a triangle: up and right
      - Moves diagonally: up and right, down and right, down and left, or up
        and left.
    * - ``M``\ x,y
-     - Moves to the pixel x, y on the screen.
+     - Moves to the pixel x, y on the screen, whatever the view.
    * - ``M+``\ x,y or ``M-``\ x,y
      - Moves x across and y down from where the pen is, scaled and turned
        as the moves above are.
@@ -505,8 +649,8 @@ That moves to 60, 125 without drawing, and draws a triangle: up and right
    * - ``C``\ n
      - Draws in palette index n.
    * - ``S``\ n
-     - Sets the scale, 1 to 255. The moves are n/4 times as long. It
-       starts at 4, which is 1 pixel a step.
+     - Sets the scale, 1 to 255. The moves are n/4 times as long. Before
+       any ``S``, it's 4, which is 1 pixel a step.
    * - ``A``\ n
      - Turns the moves that follow by 0, 90, 180, or 270 degrees, for n
        0 to 3.
@@ -519,25 +663,26 @@ That moves to 60, 125 without drawing, and draws a triangle: up and right
    * - ``X``\ string\ ``;``
      - Runs the commands in a string variable, as in ``XS$;``.
 
-A move with no n moves 1 step. Spaces between commands are skipped, and so is a
-``;`` after a number. A comma between commands is an ``Illegal function call``.
-Lowercase letters work too. A number can be a numeric variable, written as
-``=`` and its name and ``;``, as in ``"U=N;"``. A turn stays until another
-``A`` or ``TA``, as does the scale until another ``S``, from one ``DRAW`` to
-the next, until a new mode.
+A move with no n moves 1 step. Spaces between commands are skipped, and so
+is a ``;`` after a number. Lowercase letters work too. A comma between
+commands is an ``Illegal function call``.
 
-This draws 12 spokes out from the middle of the screen:
+To use a variable for a number, write ``=`` before its name and ``;`` after
+it: ``"U=N;"`` moves up N. This draws 12 spokes out from the middle of the
+screen:
 
 .. code-block:: text
 
    10 SCREEN 2
    20 FOR A=0 TO 330 STEP 30:DRAW "TA=A;NU40":NEXT
 
-``DRAW`` draws in the color of the last ``PSET``, ``PRESET``, ``LINE``,
-``CIRCLE``, or ``PAINT``, not in ``COLOR``'s drawing color, until a ``C``
-changes it. ``CLS`` sets it back to the drawing color. ``M``\ x,y is a pixel
-on the screen, whatever the view and the window. Where the pen stops is the
-last point.
+The turn and the scale stay set from one ``DRAW`` to the next, until you
+change them or start a new mode. Where the pen stops is the last point.
+
+``DRAW`` keeps the color of the last thing you drew, not ``COLOR``'s drawing
+color. A ``C``, or a ``P``, changes it, and so does clearing the picture with
+``CLS``. To be sure of the color, start the string with a ``C``, as in
+``"C2 U10 R10"``.
 
 Copying Images
 --------------
@@ -545,6 +690,13 @@ Copying Images
 ``GET`` copies a box of the picture into an array, and ``PUT`` draws it back,
 anywhere on the screen. This is a quick way to draw the same shape over and
 over, and to move a shape around:
+
+.. code-block:: text
+
+   GET (x1,y1)-(x2,y2),array
+   PUT (x,y),array,action
+
+This moves a circle across the screen:
 
 .. code-block:: text
 
@@ -558,9 +710,14 @@ Line 40 copies the 10 by 12 pixel box round the circle into ``A%``, and line
 50 moves the circle across the screen. Each ``PUT`` draws the circle with XOR,
 which flips the bits of the pixels under it. The second ``PUT`` at the same
 place flips them back, so the circle is gone and the picture under it is as
-it was.
+it was. To move a shape this way:
 
-The box's corners are in either order, as for ``LINE``'s box. ``PUT``'s
+1. ``PUT`` it at its place.
+2. Work out its next place.
+3. ``PUT`` it again at the old place, which rubs it out.
+4. Go back to step 1, at the next place.
+
+The box's corners can be in either order, as for ``LINE``'s box. ``PUT``'s
 point is the top left corner of the image. ``GET``'s box, and the image that
 ``PUT`` draws, must be wholly inside the view, or it's an ``Illegal function
 call``.
@@ -579,7 +736,8 @@ has 20 elements, 0 to 19. The array can be any type but a string. With an
 integer array, ``A%(0)`` is the width in bits, and ``A%(1)`` the height, as in
 GW-BASIC.
 
-The last word of ``PUT`` says how the image goes on the picture:
+The action at the end of ``PUT`` says how the image mixes with what's already
+on the screen:
 
 .. list-table::
    :widths: 20 80
@@ -590,25 +748,29 @@ The last word of ``PUT`` says how the image goes on the picture:
    * - ``PSET``
      - Draws the image as it is.
    * - ``PRESET``
-     - Draws the image with its colors reversed: palette index C becomes
-       the last palette index less C, so with 4 colors, 0 becomes 3 and 1
-       becomes 2.
+     - Draws the image in reverse colors: with 4 colors, 0 and 3 swap, and
+       so do 1 and 2.
    * - ``AND``
-     - Keeps only the bits set both in the image and on the screen.
+     - Keeps the screen's bits only where the image's bits are set.
    * - ``OR``
-     - Draws the image over the picture, keeping the bits already set.
+     - Lays the image over the picture, and keeps the bits already set.
    * - ``XOR``
      - Flips the bits on the screen where they are set in the image. This
-       is what ``PUT`` does when the action is left out.
+       is what ``PUT`` does when you leave out the action.
+
+On a plain background, one ``PUT`` with ``PSET`` is enough to move a shape:
+``GET`` the shape with a margin of background round it, as wide as the shape
+moves each time, and the margin rubs out the shape's old place as the new one
+is drawn.
 
 Pages and Animation
 -------------------
 
 A mode with more than one page has room for more than one picture.
-``SCREEN ,,A,V`` keeps the mode, and sets the pages: the program draws on page
-A, the active page, while page V, the visual page, shows on the screen. To
-animate without flicker, draw each new picture on a page that isn't showing,
-then show it. This moves a ball across the screen:
+``SCREEN ,,A,V`` keeps the mode, and sets the pages: your program draws on
+page A, the active page, while page V, the visual page, shows on the screen.
+To animate without flicker, draw each new picture on a page that isn't
+showing, then show it. This moves a ball across the screen:
 
 .. code-block:: text
 
@@ -619,12 +781,28 @@ then show it. This moves a ball across the screen:
    50 NEXT
 
 Line 30 swaps the pages each time round: ``SCREEN ,,P,1-P`` draws on page P
-while page 1-P shows. The screen shows 60 frames a second, and a new visual
-page shows from the start of the next frame, so ``SCREEN`` waits for that
-frame. The picture never shows half drawn.
+while page 1-P shows. The screen is drawn 60 times a second, and each of
+these is called a frame. A new visual page shows from the start of the next
+frame, so ``SCREEN`` waits for that frame, and the picture never shows half
+drawn.
 
-``PCOPY 1,2`` copies page 1 over page 2. Draw a background once, and copy it
-to the page being drawn each time, instead of drawing it again.
+``PCOPY`` copies one page over another:
+
+.. code-block:: text
+
+   PCOPY from,to
+
+Draw a background once on a spare page, and copy it to the page you draw on
+each time, instead of drawing it again. This moves the ball over the ground,
+which line 10 draws once on page 2:
+
+.. code-block:: text
+
+   10 SCREEN 1,,2:LINE (0,180)-(319,239),1,BF
+   20 FOR X=0 TO 319 STEP 2
+   30 P=1-P:SCREEN ,,P,1-P
+   40 PCOPY 2,P:CIRCLE (X,120),10
+   50 NEXT
 
 ``VSYNC`` gives the number of the frame the screen is on. It goes up by 1
 each frame, and after 255 comes 0. This waits for the next frame:
@@ -634,41 +812,8 @@ each frame, and after 255 comes 0. This waits for the next frame:
    10 A=VSYNC
    20 IF VSYNC=A THEN 20
 
-To run a subroutine every few frames, use ``ON VSYNC``. A statement like
-this, which runs a subroutine when something happens, is called an event
-trap:
-
-.. list-table::
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Statement
-     - What it does
-   * - ``ON VSYNC(N) GOSUB line``
-     - Sets the subroutine to run every N frames, 1 to 32767. Leave out N
-       to run it every frame. Line 0 takes the subroutine away.
-   * - ``VSYNC ON``
-     - Starts the trap.
-   * - ``VSYNC OFF``
-     - Stops the trap.
-   * - ``VSYNC STOP``
-     - Holds the trap. A frame that comes due while it's held runs
-       the subroutine once at the next ``VSYNC ON``.
-
-These work as ``ON TIMER`` does on the :doc:`basic` page, and the subroutine
-runs between statements in the same way. ``ON VSYNC`` and ``VSYNC ON`` start
-the count over. When the subroutine takes longer than N frames, it runs again
-as soon as it returns, but only once. This sets one pixel a frame:
-
-.. code-block:: text
-
-   10 SCREEN 5:X=0
-   20 ON VSYNC GOSUB 100:VSYNC ON
-   30 GOTO 30
-   100 PSET (X,100),3:X=(X+1) MOD 320:RETURN
-
-More about event traps is under `Running a Subroutine When a Button Goes
-Down`_.
+To run a subroutine every frame, or every few frames, use ``ON VSYNC``,
+under `Event Traps`_.
 
 Text With the Picture
 ---------------------
@@ -688,9 +833,9 @@ with 7 rows of text under it:
 
 The text is 40 columns wide in a 320-wide mode, and 80 in a 640-wide mode.
 
-``VIEW PRINT`` keeps the text inside some of the lines, a text window, and
-works on the text screen too. The text scrolls only inside the window, and
-the rest stays where it is:
+``VIEW PRINT`` sets a text window, the lines that ``PRINT`` writes in and
+scrolls, while the rest of the text stays put. It has nothing to do with
+``WINDOW``, and it works on the text screen too:
 
 .. list-table::
    :widths: 40 60
@@ -706,14 +851,14 @@ the rest stays where it is:
    * - ``VIEW PRINT``
      - Makes the whole text area the window again.
 
-Lines and columns count from 1 at the top left. This keeps the score on the
-top line while the lines under it scroll:
+Lines and columns count from 1 at the top left. On the text screen, this
+keeps the score on the top line while the lines under it scroll:
 
 .. code-block:: text
 
    10 CLS:LOCATE 1,1:PRINT "SCORE: 0"
-   20 VIEW PRINT 2 TO 24
-   30 PRINT "Messages scroll here, under the score."
+   20 VIEW PRINT 2 TO 30
+   30 FOR I=1 TO 50:PRINT "Message";I:NEXT
 
 This keeps the text in a box at the bottom of the picture, as a message log:
 
@@ -722,6 +867,7 @@ This keeps the text in a box at the bottom of the picture, as a message log:
    10 SCREEN 2,1
    20 LINE (7,135)-(312,200),3,B
    30 VIEW PRINT (2,18)-(39,25)
+   40 FOR I=1 TO 20:PRINT "Message";I:NEXT
 
 ``PRINT``, ``INPUT``, and ``CLS`` stay inside the window. ``LOCATE`` and
 ``CSRLIN`` count from the top left of the screen, and a ``LOCATE`` outside
@@ -732,13 +878,17 @@ high and 2 columns wide. ``VIEW PRINT`` doesn't clear anything.
 The Picture in XRAM
 -------------------
 
-The picture is in extended RAM (XRAM), which ``DEF SEG``, ``PEEK``, and
-``POKE`` reach, as the :doc:`basic` page shows under Memory. Page 0 starts at
-address 0, and each page follows the one before. The rows go from the top, and
-each pixel takes 1, 2, or 4 bits, with the leftmost pixel in the top bits of
-its byte. A row of a 320-wide mode is 40, 80, or 160 bytes, and a row of a
-640-wide mode is 80 bytes, so in mode 5, page 1 starts at 16000. This sets the
-first 4 pixels of mode 1:
+With ``PEEK`` and ``POKE`` you can read and write the picture's bytes
+directly, to save a picture in a file with ``BSAVE``, for example, or to keep
+data of your own beside it. The picture is in extended RAM (XRAM), which
+``DEF SEG`` reaches, as the :doc:`basic` page shows under Memory.
+
+Page 0 starts at address 0, and each page follows the one before. The rows go
+from the top, and each pixel takes 1, 2, or 4 bits, with the leftmost pixel
+in the top bits of its byte. A row of a 320-wide mode is 40, 80, or 160 bytes,
+and a row of a 640-wide mode is 80 bytes, so in mode 5, page 1 starts at
+16000. In mode 1, this sets the first 4 pixels of the top row to palette
+index 1, and the next 4 to palette index 0:
 
 .. code-block:: text
 
@@ -746,10 +896,10 @@ first 4 pixels of mode 1:
    20 POKE 0,&HF0
 
 A program can use XRAM from 0 to &H95FF. The picture's pages start at 0, so
-the space above the last page is free for the program's own data: in mode
-5, 32000 to &H95FF. ``SCREEN`` with a mode clears all of 0 to &H95FF, not
-only the mode's pages, so put data there after the ``SCREEN``. XRAM from
-&H9600 up is reserved for BASIC.
+the space above the last page is free for your own data: in mode 5, 32000 to
+&H95FF. ``SCREEN`` with a mode clears all of 0 to &H95FF, not only the mode's
+pages, so put your data there after the ``SCREEN``. XRAM from &H9600 up is
+reserved for BASIC.
 
 Porting Graphics
 ----------------
@@ -785,16 +935,17 @@ GW-BASIC programs draw the same pictures here, with a few changes:
 A few things work differently. ``SCREEN`` with the mode already on starts the
 mode over, where GW-BASIC keeps the picture. ``CLS`` clears to the background
 color that ``COLOR`` sets, and ``CLS 1`` leaves the text. A ``COLOR`` past the
-mode's last palette index draws in the last palette index, where GW-BASIC gives
+highest palette index draws in the highest palette index, where GW-BASIC gives
 ``Illegal function call``.
 
 
 Sound
 =====
 
-BASIC plays music and sound effects on the Yamaha OPL2, an FM synthesizer.
-It has 9 channels, numbered 0 to 8, and each plays one note at a time.
-``PLAY`` plays music, and ``SFX`` plays sound effects over it.
+BASIC plays music and sound effects on a Yamaha OPL2, the sound chip of early
+PC sound cards such as the AdLib. It has 9 channels, numbered 0 to 8, and
+each plays one note at a time. ``PLAY`` plays music, and ``SFX`` plays sound
+effects over it.
 
 Playing Music
 -------------
@@ -831,18 +982,20 @@ These are the commands of the music language:
      - What it does
    * - ``A`` to ``G``
      - Plays a note. ``#`` or ``+`` after it makes it sharp, and ``-`` flat.
+       There's no C flat, B sharp, E sharp, or F flat: write B, C, F, or E.
        A length can follow, so ``C8`` is an eighth note.
    * - ``N``\ n
      - Plays note n, 1 to 114, numbered as in MIDI: ``N60`` is middle C,
        and ``N69`` is the A of 440 Hz. ``N0`` is a rest.
    * - ``O``\ n
-     - Sets the octave, 0 to 8. It starts at 4. The highest note is the F#
-       of octave 8.
+     - Sets the octave, 0 to 8. Before any ``O``, it's 4. The highest note
+       is the F# of octave 8.
    * - ``>`` and ``<``
      - Go up or down an octave, but not above 8 or below 0.
    * - ``L``\ n
      - Sets the length of the notes that follow: ``L1`` is a whole note,
-       ``L4`` a quarter note, and ``L64`` the shortest. It starts at 4.
+       ``L4`` a quarter note, and ``L64`` the shortest. Before any ``L``,
+       it's 4.
    * - ``R``\ n or ``P``\ n
      - A rest of length n.
    * - ``.``
@@ -853,46 +1006,46 @@ These are the commands of the music language:
        played again. When the second note is different, the pitch changes
        without a new start.
    * - ``T``\ n
-     - Sets the tempo, the quarter notes in a minute, 32 to 255. It starts
-       at 120.
+     - Sets the tempo, the quarter notes in a minute, 32 to 255. Before any
+       ``T``, it's 120.
    * - ``MN``, ``ML``, ``MS``
      - Music normal, legato, or staccato: each note sounds for 7/8 of its
-       length, all of it, or 3/4 of it. It starts with ``MN``.
+       length, all of it, or 3/4 of it. Before any of these, it's ``MN``.
    * - ``MF``, ``MB``
-     - Music foreground or background, below.
+     - Music foreground or background, under `Music in the Background`_.
    * - ``@``\ n
      - Picks the instrument for this part, 0 to 127.
    * - ``V``\ n
-     - Sets the volume, 0 to 15. It starts at 15, the loudest. Each step
-       down is about 3 dB quieter, and 0 is silent.
+     - Sets the volume, 0 to 15. Before any ``V``, it's 15, the loudest.
+       Each step down is about 3 dB quieter, and 0 is silent.
    * - ``@V``\ n
      - Sets the volume in finer steps, 0 to 127. ``V``\ n is the same as
        ``@V``\ 8n+7.
    * - ``X``\ string\ ``;``
      - Plays the commands in a string variable, as with ``DRAW``.
 
-A number can be a variable, as in ``"O=N;"``, as with ``DRAW``. Spaces and
-``;`` between commands are skipped, and a comma between them is an ``Illegal
-function call``. Lowercase letters work too.
+Spaces, lowercase letters, and variables work as in ``DRAW``: ``"O=N;"`` sets
+the octave to N. A comma between commands is an ``Illegal function call``.
 
 A note can be tuned a few cents sharp or flat, for music that isn't on a
-piano's notes. After the note, its length, and any dots, write ``+`` or
+piano's notes. A cent is a hundredth of a semitone, so 50 cents is halfway to
+the next note. After the note, its length, and any dots, write ``+`` or
 ``-`` and the cents, 1 to 99: ``E4-14`` is a quarter-note E, 14 cents flat.
 ``N64-14`` is the same note.
 
 The tempo belongs to the whole of the music, so a ``T`` in one part changes
 the tempo of every part, at that place in the music.
 
-Each part keeps its settings for the next ``PLAY``: the octave, length,
-volume, instrument, and ``MN``, ``ML``, or ``MS`` of the first string carry
-on in the first string of the next ``PLAY``, and so on. The tempo, and
-``MF`` or ``MB``, carry on too. ``RUN``, ``NEW``, ``CLEAR``, ``LOAD``, and
-changing a line start them all over, and reset the instruments.
-``CHAIN`` keeps them, and the music goes on playing.
+Each part remembers its octave, length, volume, instrument, and ``MN``,
+``ML``, or ``MS``. The first string of the next ``PLAY`` picks up where the
+first string of this one left off, the second picks up the second, and so
+on. The tempo, and ``MF`` or ``MB``, carry on too. ``RUN``, ``NEW``,
+``CLEAR``, ``LOAD``, and changing a line start them all over, and reset the
+instruments. ``CHAIN`` keeps them, and the music goes on playing.
 
 The first ``PLAY``, ``SFX``, or ``INSTRUMENT`` after ``RUN`` takes a moment.
 To keep that delay off the first sound, put ``INSTRUMENT`` near the start of
-the program.
+your program.
 
 Instruments
 -----------
@@ -902,10 +1055,10 @@ piano, 40 a violin, 73 a flute, and so on. These are one less than the
 numbers in most General MIDI charts, which count from 1. ``@n`` in a string
 picks the instrument for that part.
 
-The OPL2 makes a sound from two operators, each a wave with a volume that
-changes over time. The first, the modulator, changes the sound of the
-second, the carrier, which is the one you hear. ``INSTRUMENT`` changes the
-operators of an instrument:
+The OPL2 is an FM synthesizer: it makes each sound from two waves, called
+operators. The first, the modulator, bends the second, the carrier, which is
+the one you hear. Each has a volume that changes over time. ``INSTRUMENT`` changes the operators of an
+instrument:
 
 .. code-block:: text
 
@@ -914,6 +1067,9 @@ operators of an instrument:
 That gives the piano's carrier a slower release, so its notes ring on, and
 leaves the rest of the piano as it was. The string is a list of settings to
 change. Each is a name and a number, and spaces between them are optional.
+``OP`` picks the operator that the settings after it change, so an
+operator's settings must come after an ``OP``: ``INSTRUMENT 0,"AR15"`` alone
+is an ``Illegal function call``. ``FB`` and ``ADD`` can go anywhere.
 
 .. list-table::
    :widths: 20 20 60
@@ -924,13 +1080,14 @@ change. Each is a name and a number, and spaces between them are optional.
      - What it does
    * - ``OP``
      - 1 or 2
-     - Picks the operator that the settings after it change.
+     - Picks the operator: 1 the modulator, 2 the carrier.
    * - ``FB``
      - 0 to 7
      - The modulator's feedback into itself, which makes the sound harsher.
    * - ``ADD``
      - 0 or 1
-     - 1 adds the two operators' sounds together, instead of FM.
+     - 1 adds the two operators' sounds together, instead of the first
+       bending the second.
    * - ``AR``, ``DR``, ``RR``
      - 0 to 15
      - The attack, decay, and release: how fast the volume rises at the
@@ -969,17 +1126,16 @@ change. Each is a name and a number, and spaces between them are optional.
      - 0 or 1
      - 1 adds vibrato, a wobble in the pitch.
 
-This makes instrument 80 a buzzy lead:
+This makes instrument 80 a buzzy lead, and plays a scale on it:
 
 .. code-block:: text
 
-   INSTRUMENT 80,"FB5 OP1 AR15 DR4 SL3 RR6 TL20 ML1 WF1"
-   INSTRUMENT 80,"OP2 AR15 DR2 SL2 RR5 TL0 ML1"
+   10 INSTRUMENT 80,"FB5 OP1 AR15 DR4 SL3 RR6 TL20 ML1 WF1"
+   20 INSTRUMENT 80,"OP2 AR15 DR2 SL2 RR5 TL0 ML1"
+   30 PLAY "@80 O5 L8 CDEFGAB>C"
 
 A change is heard from the next note that the instrument plays. A note that's
-already sounding keeps the old sound. ``INSTRUMENT 80`` resets instrument
-80, ``INSTRUMENT "OPL"`` resets the settings below, and ``INSTRUMENT`` alone
-resets every instrument and drum, and the settings below.
+already sounding keeps the old sound.
 
 ``INSTRUMENT "OPL"`` changes the settings of the whole synthesizer:
 
@@ -1002,15 +1158,32 @@ resets every instrument and drum, and the settings below.
      - How deep the tremolo is: 0 is about 1 dB, and 1 about 4.8 dB. It
        starts at 1.
 
+These put things back as they were:
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement
+     - What it resets
+   * - ``INSTRUMENT 80``
+     - Instrument 80.
+   * - ``INSTRUMENT "B"``
+     - The bass drum, and so on for the other drums, below.
+   * - ``INSTRUMENT "OPL"``
+     - ``RM``, ``VI``, and ``TR``.
+   * - ``INSTRUMENT``
+     - Every instrument and drum, and ``RM``, ``VI``, and ``TR``.
+
 Drums
 -----
 
 The OPL2 has five drums: a bass drum, a snare drum, a tom-tom, a cymbal, and
-a hi-hat. They play on channels 6, 7, and 8, while rhythm mode is on.
-``INSTRUMENT "OPL","RM1"`` turns it on, and ``"RM0"`` turns it off. While
-it's on, the music has the other 6 channels, 0 to 5. A drum part, in
-``PLAY`` or ``SFX``, while rhythm mode is off is an ``Illegal function
-call``.
+a hi-hat. To use them, turn on rhythm mode with ``INSTRUMENT "OPL","RM1"``.
+The drums then take channels 6, 7, and 8, and leave 0 to 5 for the music.
+``"RM0"`` turns rhythm mode off. Turn it on or off only while nothing plays on
+channels 6, 7, and 8, or it's an ``Illegal function call``: stop the sound
+first with ``PLAY 0`` and ``SFX 0``.
 
 The drums play from a drum part, a string that starts with ``@D``. It is the
 last string of a ``PLAY``, after as many as 6 other parts:
@@ -1043,10 +1216,11 @@ once. The drums written before a number sound together, for that length:
        of length n, 1 to 64. ``BH4`` sounds the bass drum and the hi-hat
        for a quarter note. A drum part ends with a number.
    * - ``V``\ n
-     - Sets the volume of the drums that aren't accented, 0 to 15. It
-       starts at 15.
+     - Sets the volume of the drums that aren't accented, 0 to 15. Before
+       any ``V``, it's 15.
    * - ``@A``\ n
-     - Sets the volume of the accented drums, 0 to 15. It starts at 15.
+     - Sets the volume of the accented drums, 0 to 15. Before any ``@A``,
+       it's 15.
    * - ``@BD``\ n
      - Tunes the bass drum to note n, numbered as for ``N``.
    * - ``@SH``\ n
@@ -1055,19 +1229,16 @@ once. The drums written before a number sound together, for that length:
      - Tunes the tom-tom and the cymbal, which share a pitch.
 
 ``T``, ``R``, ``.``, ``X``, and variables work in a drum part as in the other
-parts. The drums start tuned with ``@BD35 @SH52 @MC42``. Some drums share
-parts of the synthesizer, so a change to one drum can change the sound of
-another.
+parts. ``L``, ``O``, ``N``, and ``@``\ n don't. Since ``M`` and ``B`` are
+drums, ``MF`` and ``MB`` can't go in a drum part either: put them in another
+part of the same ``PLAY``. The drums start tuned with ``@BD35 @SH52 @MC42``.
+Some drums share parts of the synthesizer, so a change to one drum can change
+the sound of another.
 
 ``INSTRUMENT`` changes a drum as it does an instrument, with ``"B"``,
 ``"S"``, ``"M"``, ``"C"``, or ``"H"`` for the drum's name. The bass drum has
-two operators, as an instrument has. The other four have one each, so they
-take no ``OP``, ``FB``, or ``ADD``. ``INSTRUMENT "B"`` alone resets the
-bass drum, and so on.
-
-Changing rhythm mode while anything is playing on channels 6, 7, and 8 is an
-``Illegal function call``. Stop the sound first with ``PLAY 0`` and ``SFX
-0``.
+two operators, as an instrument has, and needs an ``OP`` in the same way. The
+other four have one each, so they take no ``OP``, ``FB``, or ``ADD``.
 
 Sound Effects
 -------------
@@ -1083,27 +1254,30 @@ An effect takes the highest channel that isn't playing another effect,
 counting down from channel 8, or from channel 5 while rhythm mode is on.
 When the music is using that channel, its part goes quiet while the effect
 plays, and comes back in time with the rest of the music. So put the least
-important part of the music last in its ``PLAY``. An effect can have several
+important part of your music last in its ``PLAY``. An effect can have several
 strings, which start together, to play a chord. An effect that starts with
 ``@D`` plays the drums, in place of the music's drums.
 
 Each effect starts from the standard settings: octave 4, length 4, tempo 120,
-volume 15, instrument 0, and ``MN``. Only ``MF`` and ``MB`` carry on from one
-``SFX`` to the next. A ``T`` in an effect doesn't change the music's tempo.
-A string of an effect can be up to 32 notes, rests, and ``T`` commands long.
-A longer one is an ``Illegal function call``, and nothing plays. When there
-aren't enough channels for an effect, it isn't played, or with ``MF``,
-``SFX`` waits for one.
+volume 15, instrument 0, and ``MN``. A ``T`` in an effect doesn't change the
+music's tempo. A string of an effect can be up to 32 notes, rests, and ``T``
+commands long. A longer one is an ``Illegal function call``, and nothing
+plays. When there aren't enough channels free for an effect, it isn't
+played.
+
+``SFX`` starts with ``MB``, so your program goes on while the effect plays.
+An ``MF`` in an effect makes ``SFX`` wait for the effect to end, and for a
+channel when none is free. ``MF`` and ``MB`` carry on from one ``SFX`` to the
+next.
 
 Music in the Background
 -----------------------
 
-With ``MF``, which is how ``PLAY`` starts, the program waits for the music
-to finish before it goes on. With ``MB``, the program goes on while the
-music plays, and the next ``PLAY`` follows on from where it ends. Each
-channel holds 32 notes and rests, and ``PLAY`` waits while there isn't room
-for more. ``SFX`` starts with ``MB``, so it doesn't wait. An ``MF`` in an
-effect makes ``SFX`` wait for the effect to end.
+``PLAY`` starts with ``MF``, music foreground: your program waits until the
+music ends. With ``MB``, music background, your program goes on while the
+music plays, and each ``PLAY`` lines up behind the music already waiting to
+play. Each channel holds 32 notes and rests, and ``PLAY`` waits while there
+isn't room for more.
 
 .. list-table::
    :widths: 35 65
@@ -1117,36 +1291,14 @@ effect makes ``SFX`` wait for the effect to end.
      - Stops the sound effects at once.
    * - ``PLAY(0)``
      - Gives the time the music in the background has left, in 60ths of a
-       second.
-   * - ``ON PLAY(N) GOSUB line``
-     - Runs the subroutine when the music in the background has less than
-       N 60ths of a second left, 1 to 32767. Line 0 takes the subroutine
-       away.
-   * - ``PLAY ON``
-     - Starts the trap.
-   * - ``PLAY OFF``
-     - Stops the trap.
-   * - ``PLAY STOP``
-     - Holds the trap until the next ``PLAY ON``.
+       second. It gives 0 for music played with ``MF``, and doesn't count
+       sound effects.
 
-``ON PLAY`` is an event trap, as ``ON VSYNC`` is. It keeps the music going, by
-giving the program the time to queue the next part before the music runs out.
-This plays a phrase over and over, and queues it again a second before it ends:
+To play more music before the music in the background runs out, use ``ON
+PLAY``, under `Event Traps`_.
 
-.. code-block:: text
-
-   10 ON PLAY(60) GOSUB 100:PLAY ON
-   20 GOSUB 100
-   30 GOTO 30
-   100 PLAY "MB T120 L8 CDEFGFED":RETURN
-
-The subroutine runs once, even for a phrase shorter than N, and runs again
-only after a ``PLAY`` queues more music. Music played with ``MF`` never runs
-it. ``PLAY(0)`` gives 0 for music played with ``MF``, and doesn't count sound
-effects.
-
-Ctrl-C stops the music and the sound effects, at the prompt too. ``END``,
-``STOP``, and an error leave them playing.
+Music keeps playing after ``END``, ``STOP``, or an error. Ctrl-C stops it, and
+so do ``PLAY 0`` and ``SFX 0``.
 
 Porting Music
 -------------
@@ -1166,6 +1318,8 @@ GW-BASIC's ``PLAY`` strings play here, with these changes:
        up.
    * - ``N``\ n
      - ``N``\ n+35.
+   * - ``C-``, ``B#``, ``E#``, ``F-``
+     - ``B``, ``C``, ``F``, ``E``, an octave lower or higher as needed.
    * - ``SOUND``
      - An ``SFX`` string.
 
@@ -1177,9 +1331,9 @@ An MSX drum string needs ``@D`` at its start, and rhythm mode on. MSX's
 Direct Input
 ============
 
-``INKEY$`` and ``INPUT$``, on the :doc:`basic` page, read the characters the
+``INKEY$`` and ``INPUT$``, on the :doc:`basic` page, read the characters that
 keys type. The functions here read the keyboard, the gamepads, and the
-tablet as they are at that moment, and never wait. A game can tell which
+tablet as they are at that moment, and never wait. Your game can tell which
 keys are held down, and how far a stick is pushed.
 
 Keyboard
@@ -1232,13 +1386,15 @@ Lines 50 and 60 wait for the next frame, so the line grows a pixel a frame.
 Gamepads
 --------
 
-``GAMEPAD(P,O)`` gives byte O of gamepad P, 1 to 4:
+``GAMEPAD(P,N)`` reads gamepad P, 1 to 4. N picks what to read. Several of
+them hold a bit for each button, and ``AND`` tests a bit: ``GAMEPAD(1,2) AND
+1`` is not 0 while the first gamepad's A button is down.
 
 .. list-table::
    :widths: 10 90
    :header-rows: 1
 
-   * - O
+   * - N
      - What it gives
    * - 0
      - The d-pad: 1 up, 2 down, 4 left, and 8 right. 128 while the
@@ -1258,14 +1414,12 @@ Gamepads
    * - 8, 9
      - The left and right triggers, 0 to 255.
 
-A byte of buttons has a bit for each button, which ``AND`` tests:
-``GAMEPAD(1,2) AND 1`` is not 0 while the first gamepad's A button is down.
 On a PlayStation gamepad, A is Cross, B is Circle, X is Square, and Y is
 Triangle. The RIA page has more about the buttons under :ref:`Gamepads
 <ria-gamepads>`.
 
-This prints the first gamepad's left stick, from -128 at the left to 127 at
-the right, and the d-pad works too:
+This prints how far the first gamepad's left stick is pushed, from -128 at
+the left to 127 at the right. Left or right on the d-pad gives -128 or 127:
 
 .. code-block:: text
 
@@ -1288,31 +1442,32 @@ contact, 0 to 7, and a mouse or a pen is contact 0.
    * - Function or statement
      - What it gives or does
    * - ``TABLET(C,0)``
-     - The buttons of contact C: 1 left, 2 right, 4 middle, 8 back, 16
-       forward, and 128 when a pen hovers. The tip of a pen, and a finger
-       on a touchscreen, are the left button.
+     - The buttons of contact C: 1 left, 2 right, 4 middle, 8 back, and 16
+       forward. 128 is set while a pen hovers, and always for a mouse, so
+       test the buttons with ``AND``. The tip of a pen, and a finger on a
+       touchscreen, are the left button.
    * - ``TABLET(C,1)``
      - Where contact C is across, in pixels on the screen.
    * - ``TABLET(C,2)``
      - Where contact C is down, in pixels on the screen.
+   * - ``TABLET(-1)=N``
+     - Sets the pointer's shape: 0 hides the pointer, so that your program
+       can draw its own, and 1 is the arrow. The RIA page lists the other
+       shapes under :ref:`Tablet <ria-tablet>`.
    * - ``TABLET(-1)``
-     - The pointer's shape.
+     - Gives the pointer's shape.
+   * - ``TABLET(-2)=N``
+     - 1 lets the mouse select and paste the text on the screen, and 0
+       stops it.
    * - ``TABLET(-3)``
-     - How far the scroll wheel turned since the last time, -128 to 127.
+     - How far the scroll wheel has turned since you last read
+       ``TABLET(-3)``, -128 to 127.
    * - ``TABLET(-4)``
      - The same, for scrolling sideways.
-   * - ``TABLET(-1)=N``
-     - A statement: sets the pointer's shape.
-   * - ``TABLET(-2)=N``
-     - A statement: 1 lets the mouse select and paste the text on the
-       screen, and 0 stops it.
-
-With console 0 or 1, the pixels on the screen are the picture's coordinates.
-With console 2, the picture and the text under it sit in the middle of the
-screen, so the picture starts lower down.
 
 Read ``TABLET(C,0)`` first. ``TABLET(C,1)`` and ``TABLET(C,2)`` then give the
-position from that same moment. This draws while the left button is down:
+position of that contact at that same moment. This draws while the left
+button is down:
 
 .. code-block:: text
 
@@ -1321,16 +1476,86 @@ position from that same moment. This draws while the left button is down:
    30 PSET (TABLET(0,1),TABLET(0,2)),3
    40 GOTO 20
 
-``TABLET(-1)=N`` and ``TABLET(-2)=N`` are statements, though they look like
-functions. Pointer shape 0 hides the pointer, so that the program can draw
-its own, and 1 is the arrow. The RIA page lists the other shapes under
-:ref:`Tablet <ria-tablet>`.
+With console 0 or 1, the tablet's x and y are the picture's coordinates, so
+you can give them straight to ``PSET``. With console 2, the picture is lower
+on the screen by 2 pixels in modes 7 to 9, and by 4 in mode 12, so take that
+from y. In modes 4 to 6 and 11, it isn't lower.
 
-Running a Subroutine When a Button Goes Down
---------------------------------------------
 
-An event trap, as `Pages and Animation`_ introduces with ``ON VSYNC``, can run
-a subroutine whenever a key, a gamepad button, or a tablet button goes down:
+Event Traps
+===========
+
+An event trap runs a subroutine when something happens: a new frame on the
+screen, the music running low, or a key or a button going down. Your program
+doesn't have to keep checking. ``ON TIMER``, on the :doc:`basic` page, is an
+event trap too, and they all work the same way.
+
+Each trap has the same four statements. These are the ones for ``ON
+VSYNC``:
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``ON VSYNC GOSUB 100``
+     - Sets the subroutine at line 100 to run. Line 0 takes the subroutine
+       away.
+   * - ``VSYNC ON``
+     - Starts the trap.
+   * - ``VSYNC OFF``
+     - Stops the trap.
+   * - ``VSYNC STOP``
+     - Holds the trap. If the event happens while it's held, the
+       subroutine runs once at the next ``VSYNC ON``.
+
+The subroutine runs between statements, and your program goes on where it
+was when the subroutine returns. While a subroutine runs, its own trap is
+held, so it doesn't run inside itself, but another trap's subroutine can.
+Traps wait while an ``ON ERROR`` handler runs, until its ``RESUME``.
+``RUN``, ``NEW``, ``CLEAR``, ``LOAD``, ``CHAIN``, and changing a line turn
+the traps off, and forget their subroutines.
+
+Every Few Frames
+----------------
+
+``ON VSYNC(N) GOSUB line`` runs the subroutine every N frames, 1 to 32767.
+Leave out N to run it every frame. ``ON VSYNC`` and ``VSYNC ON`` start the
+count over. If the subroutine takes longer than N frames, it runs again right
+after it returns, and missed frames aren't made up. This sets one pixel a
+frame:
+
+.. code-block:: text
+
+   10 SCREEN 5:X=0
+   20 ON VSYNC GOSUB 100:VSYNC ON
+   30 GOTO 30
+   100 PSET (X,100),3:X=(X+1) MOD 320:RETURN
+
+When the Music Runs Low
+-----------------------
+
+``ON PLAY(N) GOSUB line`` runs the subroutine when the music in the
+background has less than N 60ths of a second left, 1 to 32767. It keeps the
+music going, by giving your program the time to play the next part before the
+music runs out. ``PLAY ON``, ``PLAY OFF``, and ``PLAY STOP`` work as for the
+other traps. This plays a phrase over and over, and plays it again a second
+before it ends:
+
+.. code-block:: text
+
+   10 ON PLAY(60) GOSUB 100:PLAY ON
+   20 GOSUB 100
+   30 GOTO 30
+   100 PLAY "MB T120 L8 CDEFGFED":RETURN
+
+The subroutine runs once, even for a phrase shorter than N, and runs again
+only after a ``PLAY`` adds more music. Music played with ``MF`` never runs
+it.
+
+When a Key or Button Goes Down
+------------------------------
 
 .. list-table::
    :widths: 35 65
@@ -1346,23 +1571,15 @@ a subroutine whenever a key, a gamepad button, or a tablet button goes down:
    * - ``ON TABLET GOSUB line``
      - Sets the subroutine to run when a tablet button goes down, a finger
        touches a touchscreen, or the scroll wheel moves.
-   * - ``KEYBOARD ON``, ``GAMEPAD ON``, ``TABLET ON``
-     - Starts the trap.
-   * - ``KEYBOARD OFF``, ``GAMEPAD OFF``, ``TABLET OFF``
-     - Stops the trap.
-   * - ``KEYBOARD STOP``, ``GAMEPAD STOP``, ``TABLET STOP``
-     - Holds the trap. A button that goes down while it's held runs the
-       subroutine at the next ``ON``.
 
-These work as ``ON TIMER`` does on the :doc:`basic` page. Line 0, as in ``ON
-KEYBOARD GOSUB 0``, takes the subroutine away. The subroutine runs between
-statements, and the program goes on where it was when the subroutine
-returns. Buttons that go down before the next statement run the subroutine
-once, so the subroutine reads ``KEYBOARD``, ``GAMEPAD``, or ``TABLET`` to see
-which are down. A button coming back up never runs it, nor does a stick or
-moving the pointer, and nor does a button that is already down at ``ON``.
+``KEYBOARD ON``, ``GAMEPAD ON``, and ``TABLET ON`` start the traps, and
+``OFF`` and ``STOP`` work as for the other traps.
 
-This prints ``KEY`` each time a key goes down, and ends at Escape:
+Several buttons that go down at once run the subroutine only once, so have
+it read ``KEYBOARD``, ``GAMEPAD``, or ``TABLET`` to see which are down.
+Letting a button go, moving a stick or the pointer, and a button already held
+down at ``ON`` don't run it. This prints ``KEY`` each time a key goes down,
+and ends at Escape:
 
 .. code-block:: text
 
@@ -1370,14 +1587,6 @@ This prints ``KEY`` each time a key goes down, and ends at Escape:
    20 GOTO 20
    100 IF KEYBOARD(41) THEN END
    110 PRINT "KEY":RETURN
-
-While a subroutine runs, its own trap is held, so it doesn't run inside
-itself. Another trap's subroutine can run inside it. Traps wait while an
-``ON ERROR`` handler runs, until its ``RESUME``.
-
-``RUN``, ``NEW``, ``CLEAR``, ``LOAD``, ``CHAIN``, and changing a line turn
-the traps off, and forget their subroutines. All of this is true of ``ON
-VSYNC`` and ``ON PLAY`` too.
 
 
 Index of Keywords
@@ -1398,13 +1607,13 @@ Index of Keywords
    * - ``DRAW``
      - `Drawing With Strings`_
    * - ``GAMEPAD``
-     - `Gamepads`_, `Running a Subroutine When a Button Goes Down`_
+     - `Gamepads`_, `When a Key or Button Goes Down`_
    * - ``GET``
      - `Copying Images`_
    * - ``INSTRUMENT``
      - `Instruments`_, `Drums`_
    * - ``KEYBOARD``
-     - `Keyboard`_, `Running a Subroutine When a Button Goes Down`_
+     - `Keyboard`_, `When a Key or Button Goes Down`_
    * - ``LINE``
      - `Lines and Boxes`_
    * - ``PAINT``
@@ -1414,8 +1623,8 @@ Index of Keywords
    * - ``PCOPY``
      - `Pages and Animation`_
    * - ``PLAY``
-     - `Playing Music`_, `Music in the Background`_, `Running a Subroutine
-       When a Button Goes Down`_
+     - `Playing Music`_, `Music in the Background`_, `When the Music Runs
+       Low`_
    * - ``PMAP``
      - `Views and Windows`_
    * - ``POINT``
@@ -1431,13 +1640,12 @@ Index of Keywords
    * - ``SFX``
      - `Sound Effects`_, `Music in the Background`_
    * - ``TABLET``
-     - `Tablet`_, `Running a Subroutine When a Button Goes Down`_
+     - `Tablet`_, `When a Key or Button Goes Down`_
    * - ``VIEW``
      - `Views and Windows`_
    * - ``VIEW PRINT``
      - `Text With the Picture`_
    * - ``VSYNC``
-     - `Pages and Animation`_, `Running a Subroutine When a Button Goes
-       Down`_
+     - `Pages and Animation`_, `Every Few Frames`_
    * - ``WINDOW``
      - `Views and Windows`_
