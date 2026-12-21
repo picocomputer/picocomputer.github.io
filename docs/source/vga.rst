@@ -451,6 +451,8 @@ checks them, as :ref:`Symbols in CMake <sdk-symbols-in-cmake>` in the
 :doc:`sdk` describes.
 
 
+.. _vga-colors:
+
 Colors and Palettes
 -------------------
 

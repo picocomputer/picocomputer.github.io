@@ -12,7 +12,6 @@
    FONTS <fonts>
    PORT <port>
    BASIC <basic>
-   BASIC G <basic-g>
 
 .. toctree::
    :hidden:
