@@ -1375,8 +1375,8 @@ the strings, and no extra spaces:
 That's the form ``INPUT #`` reads back, so ``WRITE #`` is the way to save data
 in a file. `Files`_ shows how.
 
-Clearing the Screen, Colors, and the Cursor
--------------------------------------------
+Clearing the Screen, Text Colors, and the Cursor
+------------------------------------------------
 
 These handle the screen:
 
@@ -1389,9 +1389,9 @@ These handle the screen:
    * - ``CLS``
      - Clears the screen in the background color and puts the cursor at
        the top left.
-   * - ``COLOR F,B``
+   * - ``TCOLOR F,B``
      - Sets the text color to F and the background color to B, each 0 to
-       255. Leave one out to keep it, as in ``COLOR ,4``. ``COLOR`` alone
+       255. Leave one out to keep it, as in ``TCOLOR ,4``. ``TCOLOR`` alone
        goes back to the normal colors, and turns off bright text and
        underlining too.
    * - ``LOCATE R,C,V,S``
@@ -1406,14 +1406,16 @@ These handle the screen:
 
 .. code-block:: text
 
-   10 COLOR 15,4:CLS
+   10 TCOLOR 15,4:CLS
    20 LOCATE 10,30:PRINT "HELLO"
 
-The colors are the terminal's 256-color palette. 0 to 7 are black, red,
-green, yellow, blue, magenta, cyan, and white, and 8 to 15 are the bright
-ones. GW-BASIC numbers its colors differently, so a ported program may need
-its colors changed. The cursor shapes are 0 the normal cursor, 1 and 2 a
-block, 3 and 4 an underline, and 5 and 6 a bar, blinking or steady.
+The colors are the terminal's 256-color palette. 0 to 7 are black, red, green,
+yellow, blue, magenta, cyan, and white, and 8 to 15 are the bright ones.
+``TCOLOR`` is GW-BASIC's ``COLOR`` on the text screen, but GW-BASIC numbers its
+colors differently, so a ported program may need its colors changed. ``COLOR``
+is for the colors of a graphics mode, under `Colors`_. The cursor shapes are 0
+the normal cursor, 1 and 2 a block, 3 and 4 an underline, and 5 and 6 a bar,
+blinking or steady.
 
 Escape Sequences
 ----------------
@@ -2194,10 +2196,10 @@ numbers you give, so that BASIC can tell which is which:
    * - ``SCREEN``
      - Goes back to the text screen.
 
-``SCREEN`` with a mode always starts fresh: it clears every page and starts
-every graphics setting over, even when that mode is already on. To change only
-the console or the pages, leave the mode out, as in ``SCREEN ,,0,1``. Console
-2 needs a mode with rows of text under the picture.
+A new mode clears every page and starts every graphics setting over. Giving
+the mode that is already on changes only the console and the pages you give,
+just as leaving the mode out does. Console 2 needs a mode with rows of text
+under the picture.
 
 Coordinates
 -----------
@@ -2274,7 +2276,9 @@ Palettes <vga-colors>`.
 A new mode draws in the highest palette index, on a background of 0. Its
 palette starts with the first colors of the text: black and white with 2
 colors; black, red, green, and yellow with 4; and the 16 text colors with 16.
-``PALETTE``'s index must be a palette index of the mode.
+``COLOR`` and ``PALETTE`` take only the palette indexes of the mode, and
+work only in a graphics mode. A drawing statement's color past the highest
+palette index draws in the highest one, as in GW-BASIC.
 
 This draws a disc once, and then makes it flash red and blue by changing the
 color of palette index 1:
@@ -2288,12 +2292,9 @@ color of palette index 1:
    50 GOTO 30
    100 T#=TIMER(.001):WHILE TIMER(.001)-T#<300:WEND:RETURN
 
-``COLOR`` sets the color of your text too, as `Clearing the Screen, Colors,
-and the Cursor`_ shows. A
-drawing color past the highest palette index draws in the highest one, but
-the text still gets the color you gave. In a 4-color mode, ``COLOR 12``
-draws in palette index 3, and prints text in color 12. In a graphics mode,
-``COLOR``'s background doesn't change the background of the text.
+``COLOR`` doesn't change the color of your text. ``TCOLOR`` does, as
+`Clearing the Screen, Text Colors, and the Cursor`_ shows, so a program can
+draw in palette index 3 and print in yellow: ``COLOR 3:TCOLOR 11``.
 
 Points
 ------
@@ -2555,9 +2556,9 @@ the view and isn't drawn, and ``PSET (40,30)`` sets that pixel. Either way, the
 part of a drawing outside the view isn't drawn.
 
 A view's corners are pixels on the screen, and must be on it, and not on the
-same row or column. The fill and the border are palette indexes of the mode. This
-makes a box of 240 by 180 pixels the view, fills it, puts a border round it,
-and sets the view's top left pixel:
+same row or column. The fill and the border are palette indexes of the mode.
+This makes a box of 240 by 180 pixels the view, fills it, puts a border round
+it, and sets the view's top left pixel:
 
 .. code-block:: text
 
@@ -2860,12 +2861,12 @@ under `Every Few Frames`_.
 Text With the Picture
 ---------------------
 
-``SCREEN``'s console number says where the text goes while a graphics mode
-is on. With console 0, there is no text. With console 1, the text is over the
+``SCREEN``'s console number says where the text goes while a graphics mode is
+on. With console 0, there is no text. With console 1, the text is over the
 picture. Text on a background of color 0 lets the picture show through, and
-other background colors cover it. With console 2, the text goes in the rows
-under the picture, in a mode that has them. This shows a 320x180 picture
-with 7 rows of text under it:
+other background colors, which ``TCOLOR`` sets, cover it. With console 2, the
+text goes in the rows under the picture, in a mode that has them. This shows a
+320x180 picture with 7 rows of text under it:
 
 .. code-block:: text
 
@@ -3062,8 +3063,8 @@ picks the instrument for that part.
 
 The OPL2 is an FM synthesizer: it makes each sound from two waves, called
 operators. The first, the modulator, bends the second, the carrier, which is
-the one you hear. Each has a volume that changes over time. ``INSTRUMENT`` changes the operators of an
-instrument:
+the one you hear. Each has a volume that changes over time. ``INSTRUMENT``
+changes the operators of an instrument:
 
 .. code-block:: text
 
@@ -3310,8 +3311,8 @@ so do ``PLAY 0`` and ``SFX 0``.
 Direct Input
 ============
 
-``INKEY$`` and ``INPUT$``, under `Reading Keys in a Game`_, read the
-characters that keys type. The functions here read the keyboard, the gamepads, and the
+``INKEY$`` and ``INPUT$``, under `Reading Keys in a Game`_, read the characters
+that keys type. The functions here read the keyboard, the gamepads, and the
 tablet as they are at that moment, and never wait. Your game can tell which
 keys are held down, and how far a stick is pushed.
 
@@ -4116,11 +4117,11 @@ Porting Programs
 ================
 
 Programs written for a particular home computer are often full of ``POKE``
-statements and machine code for its hardware, and they can be hard to port. Others, such as
-the ones in David Ahl's books and Creative Computing, use no particular
-hardware, and they often run here with no changes at all. Most are somewhere
-in between. `What to Change`_ lists the common things that many BASICs had,
-each in its own way. Anything beyond that is yours to work out.
+statements and machine code for its hardware, and they can be hard to port.
+Others, such as the ones in David Ahl's books and Creative Computing, use no
+particular hardware, and they often run here with no changes at all. Most are
+somewhere in between. `What to Change`_ lists the common things that many
+BASICs had, each in its own way. Anything beyond that is yours to work out.
 
 Picking the Dialect
 -------------------
@@ -4157,7 +4158,7 @@ What to Change
    * - ``INVERSE``, ``FLASH``
      - An escape sequence, as `Escape Sequences`_ shows.
    * - ``NORMAL``
-     - ``COLOR``
+     - ``TCOLOR``
    * - ``GET A$`` that waits for a key (Apple)
      - ``A$=INPUT$(1)``
    * - ``GET A$`` that doesn't wait (Commodore)
@@ -4219,14 +4220,15 @@ GW-BASIC programs draw the same pictures here, with a few changes:
      - Turn them into colors with the formula in `Colors`_.
    * - ``SCREEN 0``
      - ``SCREEN``.
+   * - ``COLOR`` on the text screen, for the text's colors
+     - ``TCOLOR``, as `Clearing the Screen, Text Colors, and the Cursor`_
+       shows.
    * - ``DRAW "X"+VARPTR$(A$)``
      - ``DRAW "XA$;"``.
 
-A few things work differently. ``SCREEN`` with the mode already on starts the
-mode over, where GW-BASIC keeps the picture. ``CLS`` clears to the background
-color that ``COLOR`` sets, and ``CLS 1`` leaves the text. A ``COLOR`` past the
-highest palette index draws in the highest palette index, where GW-BASIC gives
-``Illegal function call``.
+A few things work differently. ``COLOR`` sets only the drawing colors, and
+``TCOLOR`` the text's. ``CLS`` clears to the background color that ``COLOR``
+sets, and ``CLS 1`` leaves the text.
 
 Porting Music
 -------------
@@ -4525,9 +4527,9 @@ Index of Keywords
    * - ``CLOSE``
      - `Saving Scores and Other Data`_
    * - ``CLS``
-     - `Clearing the Screen, Colors, and the Cursor`_, `Clearing the Screen`_
+     - `Clearing the Screen, Text Colors, and the Cursor`_, `Clearing the Screen`_
    * - ``COLOR``
-     - `Clearing the Screen, Colors, and the Cursor`_, `Colors`_
+     - `Colors`_
    * - ``COMMON``
      - `Programs That Run Programs`_
    * - ``CONT``
@@ -4537,7 +4539,7 @@ Index of Keywords
    * - ``CSNG``
      - `Converting Between Types`_
    * - ``CSRLIN``
-     - `Clearing the Screen, Colors, and the Cursor`_
+     - `Clearing the Screen, Text Colors, and the Cursor`_
    * - ``CVD``
      - `Numbers in Records`_
    * - ``CVI``
@@ -4645,7 +4647,7 @@ Index of Keywords
    * - ``LOC``
      - `Saving Scores and Other Data`_, `Records and Fields`_
    * - ``LOCATE``
-     - `Clearing the Screen, Colors, and the Cursor`_
+     - `Clearing the Screen, Text Colors, and the Cursor`_
    * - ``LOF``
      - `Saving Scores and Other Data`_, `Records and Fields`_
    * - ``LOG``
@@ -4707,7 +4709,7 @@ Index of Keywords
    * - ``POKE``
      - `PEEK, POKE, and DEF SEG`_
    * - ``POS``
-     - `Printing in Columns`_, `Clearing the Screen, Colors, and the Cursor`_
+     - `Printing in Columns`_, `Clearing the Screen, Text Colors, and the Cursor`_
    * - ``PRESET``
      - `Points`_
    * - ``PRINT``
@@ -4776,6 +4778,8 @@ Index of Keywords
      - `Tablet`_, `When a Key or Button Goes Down`_
    * - ``TAN``
      - `Math Functions`_
+   * - ``TCOLOR``
+     - `Clearing the Screen, Text Colors, and the Cursor`_
    * - ``THEN``
      - `IF, THEN, and ELSE`_
    * - ``TIME$``
