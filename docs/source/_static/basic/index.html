@@ -1,0 +1,30 @@
+<!doctype html>
+<!--
+  Copyright (c) 2026 Rumbledethumps
+  SPDX-License-Identifier: BSD-3-Clause OR Unlicense
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BASIC</title>
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; background: #000; }
+  #basic { height: 100%; }
+</style>
+</head>
+<body>
+<div id="basic"></div>
+<script src="../emu/rp6502.js" onerror="document.body.textContent = 'Could not load rp6502.js'"></script>
+<script>
+  // basic.rst calls player.downloadSave()
+  var player = rp6502('basic', 'basic.rp6502', {
+    title:   'BASIC',
+    db:      'basic',
+    args:    ['-d5'],
+    overlay: false,
+    border:  '5px',
+  });
+</script>
+</body>
+</html>

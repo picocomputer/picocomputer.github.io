@@ -62,8 +62,10 @@ Application Programming Interface
 
 Most calls behave as their POSIX equivalents do. The calls for files and
 directories follow FAT, the standard filesystem of USB drives and memory
-cards, so ``f_stat()`` replaces ``stat()`` and returns the attributes and
-dates of FAT.
+cards, so ``f_stat()`` and ``f_readdir()`` return the attributes and
+dates of FAT. The C libraries build the POSIX ``stat()`` and
+``readdir()`` functions on these calls, and ``statvfs()`` on
+``f_getfree()``.
 
 Each section below has one or more C declarations, a description, and a
 list of fields. Most declarations are both a C function and the ABI form
@@ -269,6 +271,16 @@ ARGV
    .. code-block:: c
 
       void *__argv_mem(size_t size) { return malloc(size); }
+
+   A program written for another system has no ``__argv_mem()``. It can
+   opt in from ``CMakeLists.txt`` instead, with no change to its source:
+
+   .. code-block:: cmake
+
+      rp6502_argv_malloc(hello)
+
+   Either way, the memory for the arguments is the program's choice. A
+   program that does neither gets no arguments and loses no memory.
 
    The C runtime calls ``__argv_mem()`` with the size of the argv data.
    ``__argv_mem()`` returns storage of that size, in static memory or from
@@ -1097,12 +1109,18 @@ RLN_POKE
 
 .. c:function:: int ria_rln_poke (const char* poke)
 
-   ``ria_rln_poke()`` sends a string to the :ref:`line editor
-   <term-nonblocking-read-line>` as typed input, in overwrite mode. While
-   the line editor is not reading a line, the call does nothing.
+   ``ria_rln_poke()`` types a string into the :ref:`line editor
+   <term-nonblocking-read-line>`, as if the user typed it, in overwrite
+   mode. When the line editor is not reading a line, the poke starts one,
+   as the first ``read()`` of ``CON:`` does, and the string goes in before
+   anything that the user typed ahead. It fails with EBUSY while a line
+   that has ended waits for the program to read it, and after the input
+   of the console has ended.
 
-   A control byte, 0x00 to 0x1F, ends the input and discards the rest of
-   the string. An empty string sends 0x00. ESC (``\33``) is the
+   A control byte, 0x00 to 0x1F, ends the line and discards the rest of
+   the string. So a poke that starts with a control byte while no line is
+   being read starts a line and ends it at once, before the user types
+   anything. An empty string sends 0x00. ESC (``\33``) is the
    exception: it starts an escape sequence, which must end within the same
    string. A poke never lands in the middle of a key that the user is
    typing. When ``RIA_ATTR_RLN_LENGTH`` is 2 or more, the line editor
@@ -1116,7 +1134,7 @@ RLN_POKE
       most 512.
    :returns: 0. -1 on error.
    :a regs: return
-   :errno: EINVAL
+   :errno: EBUSY, EINVAL
 
 
 Time
@@ -1626,10 +1644,10 @@ Each RIA attribute has a value from 0 to 0x7FFFFFFF.
        serial terminal, or to 0 to use the height of the VGA terminal again.
    * - | 0x0C
        | ``RIA_ATTR_RLN_SUPPRESS_NL``
-     - Set it to 1 for a program that draws a form. Enter then keeps the
-       cursor on the row of the field, so a field on the last row does not
-       scroll the terminal. The line that the program reads still ends with
-       ``\n``.
+     - Set it to 1 for a program that draws a form. Whatever ends the line,
+       such as the user pressing Enter, then leaves the cursor on the row of
+       the field, so a field on the last row does not scroll the terminal.
+       The line that the program reads still ends with ``\n``.
    * - | 0x0D
        | ``RIA_ATTR_TERM_QUIET``
      - Set it to 1 to turn off the replies of the VGA terminal to

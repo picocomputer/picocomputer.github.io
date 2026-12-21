@@ -1443,9 +1443,9 @@ same way as the counters of the `Mouse`_. Reading them once a frame is
 enough for normal use.
 
 A pointer shows wherever the first contact hovers, on top of the canvas,
-in the shape that ``control`` holds. Mapping the tablet sets ``control`` to
+in the shape that ``cursor`` holds. Mapping the tablet sets ``cursor`` to
 ``TABLET_CURSOR_ARROW``. Write another ``TABLET_CURSOR_`` value to
-``control`` to change the shape, or ``TABLET_CURSOR_OFF`` to hide the
+``cursor`` to change the shape, or ``TABLET_CURSOR_OFF`` to hide the
 pointer and draw your own. To give the pointer shapes of your own, see
 :ref:`Mode 6: Pointer <vga-mode-6>`. A touchscreen has no pointer.
 
@@ -1493,7 +1493,7 @@ VGA terminal still selects and pastes text. To turn that off, clear
 
       typedef struct
       {
-          uint8_t control;
+          uint8_t cursor;
           uint8_t status;
           uint8_t wheel;
           uint8_t pan;
@@ -1502,7 +1502,7 @@ VGA terminal still selects and pastes text. To turn that off, clear
 
       typedef struct
       {
-          uint8_t control;
+          uint8_t cursor;
           uint8_t status;
           uint8_t wheel;
           uint8_t pan;
@@ -1542,7 +1542,7 @@ VGA terminal still selects and pastes text. To turn that off, clear
       .endmacro
 
       .struct tablet_pointer_t
-          control .byte
+          cursor  .byte
           status  .byte
           wheel   .byte
           pan     .byte
@@ -1555,7 +1555,7 @@ VGA terminal still selects and pastes text. To turn that off, clear
       .endstruct
 
       .struct tablet_t
-          control .byte
+          cursor  .byte
           status  .byte
           wheel   .byte
           pan     .byte
@@ -1601,7 +1601,7 @@ VGA terminal still selects and pastes text. To turn that off, clear
           xreg $0, $0, $03, \addr
       .endm
 
-      TABLET_CONTROL = 0
+      TABLET_CURSOR  = 0
       TABLET_STATUS  = 1
       TABLET_WHEEL   = 2
       TABLET_PAN     = 3

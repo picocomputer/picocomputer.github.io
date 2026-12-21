@@ -9,16 +9,10 @@ person. Write each passage the way you would explain it to that person.
 **Most important rule:** Write for a person - a person learning about the
 machine or referencing the manual.
 
-**Answer the reader's questions, in order.** A section answers three
-questions for the person who arrives at it, in this order:
-
-1. What is this?
-2. Why would I want it?
-3. How do I use it?
-
-The first sentence answers the first question for a person who has never
-heard of the thing. Start from what the reader is trying to do, not from
-how the system works.
+**Use the real term.** Readers are amateurs who are eager to learn. Call
+a thing by its name, such as stack, seed, parameter, or escape sequence,
+and say what it is where it first appears. Talking around the word
+treats the reader as if they can't learn it.
 
 **Leave out what is not a thing.** Do not name a problem, a limit, or a
 technique that the reader does not have to deal with. Naming it tells the
@@ -47,14 +41,18 @@ section, every time, before you report it:
 3. Test every sentence. Does the reader need it? Is it true in the
    source? Is it how a person would say it? Fix or cut each one that
    fails.
-4. Check that the section opens with what the thing is, why the reader
-   would want it, and how to use it.
-5. When the owner corrects one thing, work out the rule behind it. Find
+4. When the owner corrects one thing, work out the rule behind it. Find
    every other place in the section that breaks the same rule, and fix
    those too before you reply.
-6. Report with a link to the lines and one line of text.
+5. Report with a link to the lines and one line of text.
 
 ## Rules
+
+**Plain speech.** Write it the way a person says it. Do not count what does
+not need counting: "The download is `basic.sav`", not "The download is one
+file, `basic.sav`". Do not write "each" or "every one of" where a plain plural
+does the job: "Programs are saved as plain text", not "Each program is plain
+text".
 
 **Serial comma.** Put a comma before the "and" or "or" that ends a list
 of three or more items.
