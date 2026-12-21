@@ -2167,7 +2167,10 @@ The default foreground and background colors are separate from the 256-color
 palette. They start as the white of palette entry 7 and the black of entry 0.
 SGR 39 and 49 select them, and OSC 10 and 11 change them. Palette entry 0 and
 the default background start transparent, so a plane behind the terminal shows
-through. A color that OSC 4 or OSC 11 sets is opaque.
+through. An OSC can make any palette entry or default color transparent or
+opaque; see `OSC Sequences`_. A 24-bit color from SGR 38, 48, or 58 is
+always opaque. For a transparent color of your own, set a palette entry with
+OSC 4 and select it with ``38;5;n`` or ``48;5;n``.
 
 A change to a palette entry or to a default color also changes the text
 already on the screen that was written in it, and an underline in that
@@ -2292,16 +2295,28 @@ ST (``ESC \``). It holds a command number and items, separated by
 
 A color is an X11 color spec: ``#rgb``, ``#rrggbb``, ``#rrrgggbbb``,
 ``#rrrrggggbbbb``, or ``rgb:r/g/b`` with 1 to 4 hex digits per channel.
+A color can also be ``rgba:r/g/b/a``, as in rxvt-unicode, which adds an
+alpha channel with 1 to 4 hex digits of its own.
 
+The terminal keeps 16-bit color: 5 bits for each of red, green and blue,
+and 1 bit of alpha. It drops the low 3 bits of each 8-bit channel it is
+given. A color with an alpha above half, such as ``80`` to ``ff`` in 2
+digits, is opaque. A lower alpha makes the color transparent, so a plane
+behind the terminal shows through it. A color with no alpha is opaque.
+For example, ``OSC 11 ; rgba:00/00/00/00 ST`` makes the default
+background transparent. A transparent color keeps its red, green and
+blue. They show when the terminal is the fill layer of plane 0, which
+ignores transparency.
 
 A ``?`` in place of a color asks what the color is. The reply is the
 OSC that sets that one color, with the color as ``rgb:rrrr/gggg/bbbb``,
 ended the way the question was ended, with BEL or ST. So
 ``OSC 10 ; ? ; ? ST`` replies ``OSC 10 ; rgb:... ST`` and
-``OSC 11 ; rgb:... ST``. The terminal keeps 16-bit color, 5 bits for
-each of red, green and blue, so it drops the low 3 bits of each 8-bit
-channel it is given, and the reply gives back the 5 bits it kept. One OSC
-can ask for up to 6 colors.
+``OSC 11 ; rgb:... ST``. The reply gives back the 5 bits the terminal kept
+of each channel. As in xterm, it has no alpha, so a program that sends
+the reply back to restore a color makes it opaque. The resets in the table
+below restore the colors as they started, transparent ones included. One
+OSC can ask for up to 6 colors.
 
 .. list-table::
    :widths: 33 67
@@ -2320,7 +2335,8 @@ can ask for up to 6 colors.
    * - OSC 10 ; color ST
      - Set the default foreground color. As in xterm, a second and a
        third item set the default background color and the cursor
-       color.
+       color. A cursor color that is the default foreground, as it
+       starts, changes with it, alpha included.
    * - OSC 11 ; color ST
      - Set the default background color. A second item sets the cursor
        color.
