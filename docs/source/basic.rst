@@ -4229,8 +4229,8 @@ GW-BASIC programs draw the same pictures here, with a few changes:
 A few things work differently. ``COLOR`` sets only the drawing colors, and
 ``TCOLOR`` the text's. A color past the highest palette index is an ``Illegal
 function call``, where GW-BASIC draws in the highest one, so a program whose
-colors need changing for its new mode tells you where. ``CLS`` clears to the background color that ``COLOR``
-sets, and ``CLS 1`` leaves the text.
+colors need changing for its new mode tells you where. ``CLS`` clears to the
+background color that ``COLOR`` sets, and ``CLS 1`` leaves the text.
 
 Porting Music
 -------------
