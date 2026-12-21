@@ -2276,9 +2276,9 @@ Palettes <vga-colors>`.
 A new mode draws in the highest palette index, on a background of 0. Its
 palette starts with the first colors of the text: black and white with 2
 colors; black, red, green, and yellow with 4; and the 16 text colors with 16.
-``COLOR`` and ``PALETTE`` take only the palette indexes of the mode, and
-work only in a graphics mode. A drawing statement's color past the highest
-palette index draws in the highest one, as in GW-BASIC.
+Every color you give, in ``COLOR``, ``PALETTE``, and the drawing statements,
+must be a palette index of the mode: a higher one is an ``Illegal function
+call``. ``COLOR`` and ``PALETTE`` work only in a graphics mode.
 
 This draws a disc once, and then makes it flash red and blue by changing the
 color of palette index 1:
@@ -4227,7 +4227,9 @@ GW-BASIC programs draw the same pictures here, with a few changes:
      - ``DRAW "XA$;"``.
 
 A few things work differently. ``COLOR`` sets only the drawing colors, and
-``TCOLOR`` the text's. ``CLS`` clears to the background color that ``COLOR``
+``TCOLOR`` the text's. A color past the highest palette index is an ``Illegal
+function call``, where GW-BASIC draws in the highest one, so a program whose
+colors need changing for its new mode tells you where. ``CLS`` clears to the background color that ``COLOR``
 sets, and ``CLS 1`` leaves the text.
 
 Porting Music
