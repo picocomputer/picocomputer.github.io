@@ -176,12 +176,17 @@ Writing a Program
 =================
 
 A program is made of numbered lines. Type a line with a number in front, and it
-goes into your program. Type it without a number, and BASIC does it right away:
+goes into your program. Type it without a number, and BASIC does it right away.
+This is called direct mode:
 
 .. code-block:: text
 
    PRINT 2+2
     4
+
+What you enter in direct mode is kept in the command history. Press Up to bring
+it back, change it if you like, and press Enter to run it again. Numbered lines
+aren't kept there. `Changing a Line`_ shows how to bring those back.
 
 Entering and Running
 --------------------
@@ -255,8 +260,9 @@ Ctrl-C stops a running program, and BASIC tells you where it was:
 
    Break in 20
 
-The variables still have their values. ``PRINT`` a few to see what your program
-was up to, and then type ``CONT`` to go on from where it stopped.
+The variables still have their values. ``PRINT`` a few in direct mode to see
+what your program was up to, and then type ``CONT`` to go on from where it
+stopped.
 
 ``STOP`` in a program stops it just like Ctrl-C does.
 ``END`` ends the program and closes its files.
@@ -2066,15 +2072,20 @@ Graphics Modes
 --------------
 
 ``SCREEN`` turns on a graphics mode, and ``SCREEN`` alone goes back to the
-text screen. This draws a circle in the middle of the screen, waits for a
-key, and goes back to the text screen:
+text screen. This draws a circle in the middle of the screen:
 
 .. code-block:: text
 
    10 SCREEN 2
    20 CIRCLE (160,120),50
-   30 IF INKEY$="" THEN 30
-   40 SCREEN
+
+The picture stays when your program stops, and ``Ok`` shows over it. You can
+keep drawing in direct mode, or change your program and ``RUN`` it again. What
+the program printed shows too, even when its mode has no text.
+
+``RUN`` keeps the picture, so start your program with ``CLS`` if you want a
+clean one. ``NEW`` and ``LOAD`` go back to the text screen. If you ever can't
+read what's on the screen, type ``SCREEN``.
 
 The mode sets the size of the picture, in pixels, and how many colors it can
 show:
@@ -2187,7 +2198,8 @@ numbers you give, so that BASIC can tell which is which:
    * - Statement
      - What it does
    * - ``SCREEN 2``
-     - Turns on mode 2, with no text, drawing on page 0 and showing it.
+     - Turns on mode 2, with no text while your program runs, drawing on
+       page 0 and showing it.
    * - ``SCREEN 8,2``
      - Turns on mode 8, with 7 rows of text under the picture.
    * - ``SCREEN 5,,1,0``
@@ -2198,13 +2210,13 @@ numbers you give, so that BASIC can tell which is which:
      - Keeps the mode, and draws on page 1 and shows it.
    * - ``SCREEN ,1``
      - Keeps the mode and the pages, and puts the text over the picture.
-   * - ``SCREEN``
+   * - ``SCREEN 0`` or ``SCREEN``
      - Goes back to the text screen, cleared, in its normal colors.
 
 A new mode clears the text and every page, and starts the colors and the other
-graphics settings over. Giving the mode that is already on changes only the
-console and the pages you give, just as leaving the mode out does. Console 2
-needs a mode with rows of text under the picture.
+graphics settings over. Giving the mode that is already on keeps the picture,
+and puts the palette back as it starts. Leaving the mode out keeps the palette
+too. Console 2 needs a mode with rows of text under the picture.
 
 Coordinates
 -----------
@@ -2874,9 +2886,10 @@ Text With the Picture
 ---------------------
 
 ``SCREEN``'s console number says where the text goes while a graphics mode is
-on. With console 0, there is no text. With console 1, the text is over the
-picture. With console 2, the text goes in the rows under the picture, in a
-mode that has them. This shows a 320x180 picture with 7 rows of text under it:
+on. With console 0, there is no text while your program runs. With console 1,
+the text is over the picture. With console 2, the text goes in the rows under
+the picture, in a mode that has them. This shows a 320x180 picture with 7 rows
+of text under it:
 
 .. code-block:: text
 
@@ -2884,7 +2897,8 @@ mode that has them. This shows a 320x180 picture with 7 rows of text under it:
    20 LINE (0,0)-(319,179),3,B
    30 PRINT "This text is under the box."
 
-The text is 40 columns wide in a 320-wide mode, and 80 in a 640-wide mode.
+Text over the picture is 40 columns wide in a 320-wide mode, and 80 in a
+640-wide mode. Text under the picture is always 80 columns wide.
 
 Text over the picture has the background color of ``COLOR`` behind its
 letters. Palette index 0 starts see-through, so the picture shows there.
@@ -3478,9 +3492,9 @@ button is down:
    40 GOTO 20
 
 With console 0 or 1, the tablet's x and y are the picture's coordinates, so
-you can give them straight to ``PSET``. With console 2, the picture is lower
-on the screen by 2 pixels in modes 7 to 9, and by 4 in mode 12, so take that
-from y. In modes 4 to 6 and 11, it isn't lower.
+you can give them straight to ``PSET``. With console 2, the screen is 640x480
+pixels. In modes 7 to 9 and 12, the picture starts 4 pixels down, so take 4
+from y. Then, in modes 4 to 9, halve both x and y.
 
 
 Event Traps
@@ -3656,7 +3670,7 @@ program with ``RESUME``. It can check ``ERR`` to see which error it was.
    * - ``ERR``
      - The number of the error. `Error Messages`_ lists them.
    * - ``ERL``
-     - The line the error was in, or 65535 for a line typed at the prompt.
+     - The line the error was in, or 65535 in direct mode.
    * - ``ERROR N``
      - Makes error N happen. Without a handler, it stops the program.
 
@@ -4239,8 +4253,6 @@ GW-BASIC programs draw the same pictures here, with a few changes:
        shows.
    * - ``PALETTE`` colors
      - Make the colors with ``FNRGB``, from `Colors`_.
-   * - ``SCREEN 0``
-     - ``SCREEN``.
    * - ``COLOR f,b`` in ``SCREEN 7``, where b changes what color 0 looks
        like
      - ``COLOR f:PALETTE 0,FNRGB(r,g,b)``. ``FNRGB`` is in `Colors`_.
@@ -4402,7 +4414,7 @@ prints the message in capitals, between ``?`` and ``ERROR``, as in
      - A division by 0.
    * - 12
      - ``Illegal direct``
-     - A statement typed at the prompt that works only in a program, such as
+     - A statement in direct mode that works only in a program, such as
        ``DEF FN``.
    * - 13
      - ``Type mismatch``
