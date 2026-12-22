@@ -1417,12 +1417,7 @@ yellow, blue, magenta, cyan, and white, and 8 to 15 are the bright ones.
 GW-BASIC numbers its colors differently, so a ported program may need its
 colors changed. A color above 255 is an ``Illegal function call``.
 
-The C in ``PALETTE`` is a mix of red, green, and blue, with the formula under
-`Colors`_. This turns the blue background dark green:
-
-.. code-block:: text
-
-   30 PALETTE 4,32+64*12
+`Colors`_ shows how to make a color for ``PALETTE``.
 
 The cursor shapes are 0 the normal cursor, 1 and 2 a block, 3 and 4 an
 underline, and 5 and 6 a bar, blinking or steady.
@@ -2248,15 +2243,17 @@ palette index, and ``PALETTE`` sets the color that a palette index shows.
 Change that color, and everything already drawn or printed with that palette
 index changes with it.
 
-A color for ``PALETTE`` mixes red, green, and blue, each 0 to 31, like this:
+A color for ``PALETTE`` mixes red, green, and blue, each 0 to 31. Put this
+function in your program to make one:
 
 .. code-block:: text
 
-   color = red + 32 + 64*green + 2048*blue
+   10 DEF FNRGB(R,G,B)=32+R+64*G+2048*B
 
-The 32 makes the color solid. Without it, the color is see-through in text, and
-shows the picture behind it. The VGA page explains the colors in full under
-:ref:`Colors and Palettes <vga-colors>`.
+``FNRGB(31,0,0)`` is bright red, and ``FNRGB(31,31,31)`` is white. The 32 makes
+the color solid. Take it away, as in ``FNRGB(31,0,0)-32``, and the color is
+see-through in text, and shows the picture behind it. The VGA page explains the
+colors in full under :ref:`Colors and Palettes <vga-colors>`.
 
 ``COLOR`` sets the color that you draw and print in, and the background:
 
@@ -2279,7 +2276,7 @@ shows the picture behind it. The VGA page explains the colors in full under
        text.
    * - ``COLOR``
      - Draws and prints in the highest palette index, on a background of 0.
-   * - ``PALETTE 0,32+2048*31``
+   * - ``PALETTE 0,FNRGB(0,0,31)``
      - Makes palette index 0 show bright blue.
    * - ``PALETTE``
      - Resets the palette to the colors that every mode starts with.
@@ -2298,11 +2295,12 @@ color of palette index 1:
 
 .. code-block:: text
 
-   10 SCREEN 2
-   20 CIRCLE (160,120),50,1:PAINT (160,120),1
-   30 PALETTE 1,32+31:GOSUB 100
-   40 PALETTE 1,32+2048*31:GOSUB 100
-   50 GOTO 30
+   10 DEF FNRGB(R,G,B)=32+R+64*G+2048*B
+   20 SCREEN 2
+   30 CIRCLE (160,120),50,1:PAINT (160,120),1
+   40 PALETTE 1,FNRGB(31,0,0):GOSUB 100
+   50 PALETTE 1,FNRGB(0,0,31):GOSUB 100
+   60 GOTO 40
    100 T#=TIMER(.001):WHILE TIMER(.001)-T#<300:WEND:RETURN
 
 In a loop that draws in many colors, give the color in the drawing statement,
@@ -2890,28 +2888,10 @@ The text is 40 columns wide in a 320-wide mode, and 80 in a 640-wide mode.
 
 Text over the picture has the background color of ``COLOR`` behind its
 letters. Palette index 0 starts see-through, so the picture shows there.
-``PALETTE 0,32`` makes it solid black instead.
+``PALETTE 0,FNRGB(0,0,0)`` makes it solid black instead.
 
 The letters can be see-through too, and show the picture through a solid
-background. This draws stripes behind a title, and moves their colors along so
-that the letters shimmer like gold. Press a key to stop it:
-
-.. code-block:: text
-
-   10 SCREEN 3,1:COLOR 0,1:PALETTE 1,32+2048*8:CLS
-   20 C=2:FOR X=96 TO 222:LINE (X,112)-(X-7,119),C:C=C+1:IF C>9 THEN C=2
-   30 NEXT
-   40 LOCATE 15,12,0:PRINT "  TREASURE CAVE  ";
-   50 FOR I=0 TO 7:G=3+7*ABS(((I+P) AND 7)-4)
-   60 PALETTE 2+I,32+31+64*G:NEXT:P=(P+1) AND 7
-   70 A=VSYNC
-   80 IF VSYNC=A THEN 80
-   90 IF INKEY$="" THEN 50
-   100 SCREEN:LOCATE ,,1
-
-Line 10 makes the letters palette index 0, which is see-through, and the
-background palette index 1, a solid dark blue. The stripes are palette
-indexes 2 to 9, and line 60 changes their colors.
+background.
 
 ``VIEW PRINT`` sets a text window, the lines that ``PRINT`` writes in and
 scrolls, while the rest of the text stays put. It has nothing to do with
@@ -4258,12 +4238,12 @@ GW-BASIC programs draw the same pictures here, with a few changes:
      - Set the colors of the palette indexes with ``PALETTE``, as `Colors`_
        shows.
    * - ``PALETTE`` colors
-     - Turn them into colors with the formula in `Colors`_.
+     - Make the colors with ``FNRGB``, from `Colors`_.
    * - ``SCREEN 0``
      - ``SCREEN``.
    * - ``COLOR f,b`` in ``SCREEN 7``, where b changes what color 0 looks
        like
-     - ``COLOR f:PALETTE 0,c``, with c from the formula in `Colors`_.
+     - ``COLOR f:PALETTE 0,FNRGB(r,g,b)``. ``FNRGB`` is in `Colors`_.
    * - ``COLOR f,b`` on the text screen
      - The same, with the colors numbered as `Clearing the Screen, Text
        Colors, and the Cursor`_ shows.
