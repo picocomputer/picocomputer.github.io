@@ -115,10 +115,17 @@ host's filesystem are mapped to the ``errno`` values of the program's C
 library, cc65 or llvm-mos, so the program's error handling needs no
 change. ``--phi2 0`` removes the speed limit.
 
+``--frames`` sets a time limit, so a program that locks up or waits for
+input that never comes cannot hang a test. If the program is still running
+after that many frames, the emulator stops it, prints an error on
+``stderr``, and exits with code 124. There are 60 frames in a second of
+the machine's time.
+
 .. code-block:: text
 
   rp6502-emu --headless --phi2 0 tool.rp6502 < input.txt > output.txt
   rp6502-emu --headless adventure.rp6502
+  rp6502-emu --headless --frames 500 test.rp6502 < input.txt
   rp6502-emu --stdin game.rp6502           # a window, and the terminal too
 
 With a window, ``stdout`` and ``stderr`` go to the host's streams and
@@ -165,7 +172,9 @@ work.
        on stdout, and exit.
    * - ``--frames``
      - number
-     - Frames to run before the screenshot or the CRC. Default 120.
+     - Frames to run before the screenshot or the CRC. Default 120. With
+       ``--headless``, the most frames to run, with no limit by default. See
+       `In a Toolchain`_.
    * - ``--scale``
      - number
      - Window scale, fractional allowed. Default 1.5.
@@ -217,6 +226,10 @@ work.
      - number
      - OEM code page. 437, 720, 737, 771, 775, 850, 852, 855, 857,
        860-866, or 869. Default 437.
+   * - ``--seed``
+     - number
+     - The seed of the random numbers that the program draws, 0 to
+       4294967295. By default, the seed is new on every run.
    * - ``--memseed``
      - number
      - The seed of the random fill of RAM and XRAM, 0 to 4294967295.
@@ -498,8 +511,9 @@ UTF-8, so ``"caf\xC3\xA9"`` is ``"café"``.
        4294967295. The program gets the new stream at its next draw, and a
        program can draw in its first frame. To give a program the stream from
        its start, set the seed before the first command that runs frames: on
-       the first line, or just before or after ``load``. ``state load``
-       replaces the stream.
+       the first line, or just before or after ``load``. ``--seed`` on the
+       command line does the same without a line in the script.
+       ``state load`` replaces the stream.
    * - ``sys run|stop|break``
      - Start the machine, stop it, or interrupt it the way a break from
        a terminal would. ``sys stop`` and ``sys break`` close the
@@ -546,7 +560,8 @@ so check for a field before you read it.
        but not after ``sys stop`` or ``sys break``.
    * - ``SEED``
      - The seed of the random numbers that the program draws, from the
-       last ``seed``, or the seed that the emulator chose at startup.
+       last ``seed``, from ``--seed``, or the seed that the emulator chose
+       at startup.
    * - ``MEMSEED``, ``MEMFILL``
      - ``MEMSEED`` is the seed of the random fill of RAM and XRAM.
        ``MEMFILL`` is the byte of ``--memfill``, and appears in place of
@@ -558,23 +573,25 @@ so check for a field before you read it.
 
 When a check fails, the emulator prints two lines on stderr: the script, the
 line, and the reason, then the fields of ``status``. To repeat the failed run,
-put ``seed <n>`` with the ``SEED`` value first in a script that sets no seed.
-Then run the script with ``--memseed`` and the ``MEMSEED`` value, or with
-``--memfill`` and the ``MEMFILL`` value. A script that runs frames before its
-first ``seed`` cannot repeat the draws before that seed. Then the emulator
-prints to stdout what the program printed after the last match, in UTF-8, and
-exits 1. Once that output reaches 64 KB, the emulator keeps only the newest
-part, so it can start partway through a line. The program's stderr goes to
-stderr as the program writes it, all through the run.
+run the script again with ``--memseed`` and the ``MEMSEED`` value, or with
+``--memfill`` and the ``MEMFILL`` value. If the script sets no seed, add
+``--seed`` and the ``SEED`` value. If it runs frames before its first
+``seed``, give it a ``--seed`` from the start, because ``SEED`` shows only the
+last one. After those two lines, the emulator prints to stdout what the
+program printed after the last match, in UTF-8, and exits 1. Once that output
+reaches 64 KB, the emulator keeps only the newest part, so it can start partway
+through a line. The program's stderr goes to stderr as the program writes it,
+all through the run.
 
 A program must treat RAM and XRAM as uninitialized, because they hold unknown
 values until the program writes them. To help find a program that reads memory
 before writing it, the emulator fills RAM and XRAM from a new random seed on
 every run, so a program that gets lucky with an uninitialized value on one run
 is not lucky on the next. For a test, ``--memseed`` repeats the fill, and
-``--memfill`` fills memory with a known byte, such as ``--memfill 00``. No seed
-controls the clock, the files on ``SAVE:``, or a program that seeds its own
-random numbers.
+``--memfill`` fills memory with a known byte, such as ``--memfill 00``.
+``--seed`` repeats the random numbers that the program draws. No seed controls
+the clock, the files on ``SAVE:``, or a program that seeds its own random
+numbers.
 
 
 Key Names
