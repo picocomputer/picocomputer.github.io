@@ -1445,17 +1445,20 @@ IRQ
 .. c:function:: lib unsigned char ria_irq_read (void)
                 lib void ria_irq_write (unsigned char mask)
 
-   The RIA can interrupt the 6502 on two events:
+   The RIA can interrupt the 6502 on three events:
 
-   - Bit 7, VSYNC, at each increment of the `VSYNC`_ register.
-   - Bit 6, SIGINT, when a terminal of the :ref:`console manifold
-     <term-console-manifold>` sends Ctrl-C.
+   - ``RIA_IRQ_VSYNC``, bit 7, at each increment of the `VSYNC`_ register.
+   - ``RIA_IRQ_SIGINT``, bit 6, when a terminal of the :ref:`console
+     manifold <term-console-manifold>` sends Ctrl-C.
+   - ``RIA_IRQ_OP``, bit 5, when an API call finishes. EXIT and
+     DROP_XSTACK do not count. Turn this interrupt on before you begin
+     making calls.
 
    ``ria_irq_write()`` enables the interrupt of each event whose bit is 1
    in ``mask``, and disables the others. For example,
-   ``ria_irq_write(0x80)`` enables VSYNC only. The first interrupt comes
-   from an event after the write. A ROM starts with both interrupts
-   disabled.
+   ``ria_irq_write(RIA_IRQ_VSYNC)`` enables VSYNC only. The first
+   interrupt comes from an event after the write. A ROM starts with all
+   interrupts disabled.
 
    An interrupt handler calls ``ria_irq_read()`` to learn which events
    happened. ``ria_irq_read()`` returns a 1 in the bit of each event that
