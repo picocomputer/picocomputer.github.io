@@ -6,7 +6,7 @@ BASIC
 
    <div class="showcase">
      <iframe id="basic-player" src="_static/basic/index.html"
-             title="Picocomputer 6502 BASIC"
+             title="Picocomputer BASIC"
              allow="fullscreen"
              allowfullscreen></iframe>
    </div>
