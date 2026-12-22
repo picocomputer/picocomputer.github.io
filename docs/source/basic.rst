@@ -1395,8 +1395,8 @@ These handle the screen:
        goes back to the normal colors, and turns off bright text and
        underlining too.
    * - ``PALETTE N,C``
-     - Makes color N, 0 to 255, show the color C, on the text already on the
-       screen too. ``PALETTE`` alone puts all 256 back to normal.
+     - Changes color N, 0 to 255, to the color C. ``PALETTE`` alone puts
+       all of them back to normal.
    * - ``LOCATE R,C,V,S``
      - Moves the cursor to row R, column C, counting from 1. V is 1 to
        show the cursor and 0 to hide it. S is its shape, 0 to 6. Leave out
@@ -1417,10 +1417,8 @@ yellow, blue, magenta, cyan, and white, and 8 to 15 are the bright ones.
 GW-BASIC numbers its colors differently, so a ported program may need its
 colors changed. A color above 255 is an ``Illegal function call``.
 
-The C in ``PALETTE`` is a mix of red, green, and blue. `Colors`_ has the
-formula, and shows what ``COLOR`` and ``PALETTE`` do in a graphics mode. This
-makes color 4 dark green instead of blue, so the background of ``HELLO``
-changes:
+The C in ``PALETTE`` is a mix of red, green, and blue, with the formula under
+`Colors`_. This turns the blue background dark green:
 
 .. code-block:: text
 
@@ -2206,12 +2204,12 @@ numbers you give, so that BASIC can tell which is which:
    * - ``SCREEN ,1``
      - Keeps the mode and the pages, and puts the text over the picture.
    * - ``SCREEN``
-     - Goes back to the text screen.
+     - Goes back to the text screen, cleared, in its normal colors.
 
-A new mode clears every page and starts every graphics setting over. Giving
-the mode that is already on changes only the console and the pages you give,
-just as leaving the mode out does. Console 2 needs a mode with rows of text
-under the picture.
+A new mode clears the text and every page, and starts the colors and the other
+graphics settings over. Giving the mode that is already on changes only the
+console and the pages you give, just as leaving the mode out does. Console 2
+needs a mode with rows of text under the picture.
 
 Coordinates
 -----------
@@ -2256,15 +2254,11 @@ A color for ``PALETTE`` mixes red, green, and blue, each 0 to 31, like this:
 
    color = red + 32 + 64*green + 2048*blue
 
-The 32 makes the color solid. Without it, the color is see-through: where text
-over a picture has that color, in its letters or behind them, the picture
-shows. In the picture itself, and on the text screen, the color looks the same
-with or without the 32. The VGA page explains the colors in full under
+The 32 makes the color solid. Without it, the color is see-through in text, and
+shows the picture behind it. The VGA page explains the colors in full under
 :ref:`Colors and Palettes <vga-colors>`.
 
-``COLOR`` sets the colors for drawing and for text together. The foreground is
-the color of the letters and the drawing color, the one that drawing
-statements use when you leave out their color:
+``COLOR`` sets the color that you draw and print in, and the background:
 
 .. code-block:: text
 
@@ -2278,11 +2272,11 @@ statements use when you leave out their color:
    * - Statement
      - What it does
    * - ``COLOR 2``
-     - Prints in palette index 2, and draws in it when a drawing statement
-       leaves out its color.
+     - Prints in palette index 2, and draws in it when you leave out the
+       color of a drawing statement.
    * - ``COLOR ,1``
-     - Makes palette index 1 the background, which ``CLS`` clears to,
-       ``PRESET`` draws in, and text has behind its letters.
+     - Makes palette index 1 the background, for ``CLS``, ``PRESET``, and
+       text.
    * - ``COLOR``
      - Draws and prints in the highest palette index, on a background of 0.
    * - ``PALETTE 0,32+2048*31``
@@ -2290,12 +2284,14 @@ statements use when you leave out their color:
    * - ``PALETTE``
      - Resets the palette to the colors that every mode starts with.
 
-A new mode draws in the highest palette index, on a background of 0. Its
-palette starts with the first colors of the text: black and white with 2
+A new mode draws and prints in the highest palette index, on a background of 0.
+The palette starts with the first colors of the text: black and white with 2
 colors; black, red, green, and yellow with 4; and the 16 text colors with 16.
-Palette index 0 starts see-through, and the others start solid. Every color
-you give, in ``COLOR``, ``PALETTE``, and the drawing statements, must be a
-palette index of the mode: a higher one is an ``Illegal function call``.
+Palette index 0 starts see-through, and the others start solid.
+
+Every color you give, in ``COLOR``, ``PALETTE``, and the drawing statements,
+must be a palette index of the mode: a higher one is an ``Illegal function
+call``.
 
 This draws a disc once, and then makes it flash red and blue by changing the
 color of palette index 1:
@@ -2309,23 +2305,8 @@ color of palette index 1:
    50 GOTO 30
    100 T#=TIMER(.001):WHILE TIMER(.001)-T#<300:WEND:RETURN
 
-``PALETTE`` changes the picture at once, and the text a moment later. When a
-program changes a color many times quickly, the text may skip some of the
-changes, but it always ends on the last one.
-
-``SCREEN`` doesn't change the colors of the text. What you print keeps the
-colors it had until ``COLOR`` gives it new ones. In a new graphics mode, the
-first ``COLOR``, ``PALETTE``, or ``CLS`` also gives it the mode's background.
-
-The text's palette stays too, until the first ``COLOR`` or ``PALETTE`` after
-you go to a graphics mode, change modes, or go back to the text screen. That
-puts it back to normal, and in a graphics mode the mode's own palette follows.
-To finish with a graphics mode and have a normal text screen, use
-``SCREEN:COLOR:CLS``.
-
-To draw in many colors, give the color in the drawing statement, as in
-``PSET (X,Y),C``. That's faster than a ``COLOR`` each time round a loop,
-because ``COLOR`` changes the text's color too.
+In a loop that draws in many colors, give the color in the drawing statement,
+as in ``PSET (X,Y),C``. It's faster than a ``COLOR`` each time.
 
 Points
 ------
@@ -2682,14 +2663,11 @@ In a graphics mode, ``CLS`` clears the picture and the text:
    * - ``CLS 2``
      - Only the text.
 
-The picture and the text are both cleared to the background color. With no view
-or text window set, ``CLS`` clears the whole screen to it, whether the text is
-over the picture or under it. Text over the picture is cleared so that the
-picture shows through, but what you print next has the background color behind
-its letters.
-
-The picture is cleared on the active page. Clearing it puts the last point in
-the middle of the view, or after ``VIEW SCREEN`` in the middle of the screen.
+The picture is cleared to the background color, on the active page. Text over
+the picture is erased, so that the picture shows, and text under the picture is
+cleared to the background color too. Clearing the picture puts the last point
+in the middle of the view, or after ``VIEW SCREEN`` in the middle of the
+screen.
 
 Drawing With Strings
 --------------------
@@ -2910,16 +2888,13 @@ mode that has them. This shows a 320x180 picture with 7 rows of text under it:
 
 The text is 40 columns wide in a 320-wide mode, and 80 in a 640-wide mode.
 
-Text over the picture covers it with the background color that ``COLOR`` sets,
-unless that color is see-through, as palette index 0 is when a mode starts. To
-make palette index 0 cover the picture too, make it solid, as in
-``PALETTE 0,32``, which is solid black. Under the picture, there is nothing
-behind the text, so a see-through color is black there.
+Text over the picture has the background color of ``COLOR`` behind its
+letters. Palette index 0 starts see-through, so the picture shows there.
+``PALETTE 0,32`` makes it solid black instead.
 
-The letters can be see-through instead, on a solid background. Then the
-picture shows only inside the letters. This draws slanted stripes behind a
-title, and moves their colors along so that the letters shimmer like gold,
-until you press a key:
+The letters can be see-through too, and show the picture through a solid
+background. This draws stripes behind a title, and moves their colors along so
+that the letters shimmer like gold. Press a key to stop it:
 
 .. code-block:: text
 
@@ -2932,11 +2907,11 @@ until you press a key:
    70 A=VSYNC
    80 IF VSYNC=A THEN 80
    90 IF INKEY$="" THEN 50
-   100 SCREEN:COLOR:CLS:LOCATE ,,1
+   100 SCREEN:LOCATE ,,1
 
-Line 10 prints in palette index 0, which is see-through, on palette index 1,
-which is solid dark blue. The stripes use palette indexes 2 to 9, and lines 50
-and 60 give them shades from red to yellow, one step further along each time.
+Line 10 makes the letters palette index 0, which is see-through, and the
+background palette index 1, a solid dark blue. The stripes are palette
+indexes 2 to 9, and line 60 changes their colors.
 
 ``VIEW PRINT`` sets a text window, the lines that ``PRINT`` writes in and
 scrolls, while the rest of the text stays put. It has nothing to do with
@@ -2974,9 +2949,8 @@ This keeps the text in a box at the bottom of the picture, as a message log:
    30 VIEW PRINT (2,18)-(39,25)
    40 FOR I=1 TO 20:PRINT "Message";I:NEXT
 
-Text that scrolls over a picture brings its background color with it. Unless
-that color is see-through, the new lines cover the picture from side to side.
-A text window keeps the scrolling, and the background color, inside it.
+Text that scrolls fills its new lines with the background color. If that color
+is solid, it covers the picture, but only inside the window.
 
 ``PRINT``, ``INPUT``, and ``CLS`` stay inside the window. ``LOCATE`` and
 ``CSRLIN`` count from the top left of the screen, and a ``LOCATE`` outside
@@ -4270,11 +4244,12 @@ GW-BASIC programs draw the same pictures here, with a few changes:
    * - In the listing
      - Write here
    * - ``SCREEN 1``, 320x200 with 4 colors
-     - ``SCREEN 5``, or ``SCREEN 2`` for 320x240.
+     - ``SCREEN 5,1``, or ``SCREEN 2,1`` for 320x240. The 1 shows the
+       program's text over the picture.
    * - ``SCREEN 7``, 320x200 with 16 colors
-     - ``SCREEN 6``.
+     - ``SCREEN 6,1``.
    * - ``SCREEN 2``, 640x200 with 2 colors
-     - ``SCREEN 11``, which is 640x400, then ``WINDOW SCREEN
+     - ``SCREEN 11,1``, which is 640x400, then ``WINDOW SCREEN
        (0,0)-(639,199)`` to keep the program's coordinates.
    * - ``CIRCLE`` with an aspect of 5/6, for round circles
      - Leave the aspect out. The pixels are square.
@@ -4297,12 +4272,13 @@ GW-BASIC programs draw the same pictures here, with a few changes:
    * - ``DRAW "X"+VARPTR$(A$)``
      - ``DRAW "XA$;"``.
 
-A few things work differently. In GW-BASIC's graphics modes, the background of
-text is always color 0. Here, it's the background color that ``COLOR`` sets,
-and ``CLS`` clears to that color too. ``CLS 1`` leaves the text. A color past
-the highest palette index is an ``Illegal function call``, where GW-BASIC draws
-in the highest one, so a program whose colors need changing for its new mode
-tells you where.
+A few things work differently. Text is over the picture, not part of it, so
+drawing doesn't erase text, and ``GET``, ``POINT``, and ``PAINT`` don't see it.
+In GW-BASIC's graphics modes, text is always on a background of color 0, and
+here ``COLOR`` sets it. ``CLS`` clears to the background color that ``COLOR``
+sets, and ``CLS 1`` leaves the text. A color past the highest palette index is
+an ``Illegal function call``, where GW-BASIC draws in the highest one, so a
+program whose colors need changing for its new mode tells you where.
 
 Porting Music
 -------------
