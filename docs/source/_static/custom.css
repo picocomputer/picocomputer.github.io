@@ -217,3 +217,9 @@ body[data-theme="dark"] .font-glyph {
 .font-uni {
     color: var(--color-foreground-muted);
 }
+
+/* Links within a page: custom.js scrolls, quickly. The browser's smooth
+   scrolling is slow on a long page. */
+html {
+    scroll-behavior: auto;
+}

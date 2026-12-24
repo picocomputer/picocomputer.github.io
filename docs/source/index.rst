@@ -4,6 +4,7 @@
    :hidden:
    :caption: Manual
 
+   BASIC <basic>
    SDK <sdk>
    API <api>
    RIA <ria>
@@ -11,7 +12,6 @@
    TERM <term>
    FONTS <fonts>
    PORT <port>
-   BASIC <basic>
 
 .. toctree::
    :hidden:
