@@ -1565,216 +1565,6 @@ When N is 0, or more than the lines in the list, BASIC goes on with the next
 statement.
 
 
-Event Traps
-===========
-
-An event trap runs a subroutine when something happens: a few seconds going
-by, a new frame on the screen, the music running low, or a key or a button
-going down. Your program doesn't have to keep checking.
-
-Each trap has the same four statements. These are the ones for ``ON TIMER``:
-
-.. list-table::
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Statement
-     - What it does
-   * - ``ON TIMER(1) GOSUB 100``
-     - Sets the subroutine at line 100 to run every second. Line 0 takes
-       the subroutine away.
-   * - ``TIMER ON``
-     - Starts the trap.
-   * - ``TIMER OFF``
-     - Stops the trap.
-   * - ``TIMER STOP``
-     - Holds the trap. If the event happens while it's held, the
-       subroutine runs once at the next ``TIMER ON``.
-
-The subroutine runs between statements, and your program goes on where it
-was when the subroutine returns. While a subroutine runs, its own trap is
-held, so it doesn't run inside itself, but another trap's subroutine can.
-Traps wait while an ``ON ERROR`` handler runs, until its ``RESUME``.
-``RUN``, ``NEW``, ``CLEAR``, ``LOAD``, ``CHAIN``, and changing a line turn
-the traps off, and forget their subroutines.
-
-Keep a subroutine shorter than the time between its events. One that takes
-longer runs again as soon as it returns, and the rest of the program hardly
-gets a turn.
-
-Every Few Seconds
------------------
-
-``ON TIMER(N) GOSUB line`` runs the subroutine every N seconds, from .001 to
-86400. ``ON TIMER`` and ``TIMER ON`` start the wait over, so set the timer up
-once, before a loop.
-
-This counts down from 10, one number a second, while a clock ticks in the
-corner of the screen. The subroutine puts the cursor back where it found it,
-so the next number goes after the last one. ``POS(0)`` counts from 0 in
-dialect 4, so the dialect 4 version adds 1 for ``LOCATE``:
-
-.. tab:: Dialect 5
-
-   .. code-block:: text
-
-      10 CLS:ON TIMER(1) GOSUB 100:TIMER ON
-      20 FOR I=10 TO 1 STEP -1:PRINT I;
-      30 T#=TIMER(.001):WHILE TIMER(.001)-T#<1000:WEND
-      40 NEXT I:PRINT "Liftoff!":END
-      100 R=CSRLIN:C=POS(0)
-      110 LOCATE 1,72:PRINT TIME$;:LOCATE R,C:RETURN
-
-.. tab:: Dialect 4
-
-   .. code-block:: text
-
-      10 CLS:ON TIMER(1) GOSUB 100:TIMER ON
-      20 FOR I=10 TO 1 STEP -1:PRINT I;
-      30 T#=TIMER(.001):WHILE TIMER(.001)-T#<1000:WEND
-      40 NEXT I:PRINT "LIFTOFF!":END
-      100 R=CSRLIN:C=POS(0)+1
-      110 LOCATE 1,72:PRINT TIME$;:LOCATE R,C:RETURN
-
-Every Few Frames
-----------------
-
-``ON VSYNC(N) GOSUB line`` runs the subroutine every N frames, 1 to 32767.
-Leave out N to run it every frame. ``VSYNC ON``, ``VSYNC OFF``, and ``VSYNC
-STOP`` work as for the other traps. ``ON VSYNC`` and ``VSYNC ON`` start the
-count over. If the subroutine takes longer than N frames, it runs again right
-after it returns, and missed frames aren't made up. This sets one pixel a
-frame:
-
-.. code-block:: text
-
-   10 SCREEN 5:X=0
-   20 ON VSYNC GOSUB 100:VSYNC ON
-   30 GOTO 30
-   100 PSET (X,100),3:X=(X+1) MOD 320:RETURN
-
-When the Music Runs Low
------------------------
-
-``ON PLAY(N) GOSUB line`` runs the subroutine when the music in the
-background has less than N 60ths of a second left, 1 to 32767. It keeps the
-music going, by giving your program the time to play the next part before the
-music runs out. ``PLAY ON``, ``PLAY OFF``, and ``PLAY STOP`` work as for the
-other traps. This plays a phrase over and over, and plays it again a second
-before it ends:
-
-.. code-block:: text
-
-   10 ON PLAY(60) GOSUB 100:PLAY ON
-   20 GOSUB 100
-   30 GOTO 30
-   100 PLAY "MB T120 L8 CDEFGFED":RETURN
-
-The subroutine runs once, even for a phrase shorter than N, and runs again
-only after a ``PLAY`` adds more music. Music played with ``MF`` never runs
-it.
-
-When a Key or Button Goes Down
-------------------------------
-
-.. list-table::
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Statement
-     - What it does
-   * - ``ON KEYBOARD GOSUB line``
-     - Sets the subroutine to run when a key goes down.
-   * - ``ON GAMEPAD GOSUB line``
-     - Sets the subroutine to run when a button or the d-pad goes down on
-       any gamepad, the buttons of the triggers too.
-   * - ``ON TABLET GOSUB line``
-     - Sets the subroutine to run when a tablet button goes down, a finger
-       touches a touchscreen, or the scroll wheel moves.
-
-``KEYBOARD ON``, ``GAMEPAD ON``, and ``TABLET ON`` start the traps, and
-``OFF`` and ``STOP`` work as for the other traps.
-
-Several buttons that go down at once run the subroutine only once, so have
-it read ``KEYBOARD``, ``GAMEPAD``, or ``TABLET`` to see which are down.
-Letting a button go, moving a stick or the pointer, and a button already held
-down at ``ON`` don't run it. This prints ``KEY`` each time a key goes down,
-and ends at Escape:
-
-.. code-block:: text
-
-   10 ON KEYBOARD GOSUB 100:KEYBOARD ON
-   20 GOTO 20
-   100 IF KEYBOARD(41) THEN END
-   110 PRINT "KEY":RETURN
-
-
-Handling Errors
-===============
-
-An error usually stops the program. ``ON ERROR GOTO`` sends the program to an
-error handler instead. The handler deals with the error and goes back to the
-program with ``RESUME``. It can check ``ERR`` to see which error it was.
-
-.. list-table::
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Statement or function
-     - What it does
-   * - ``ON ERROR GOTO line``
-     - Sends the program to the handler at the line when an error happens.
-   * - ``ON ERROR GOTO 0``
-     - Turns the handler off. In the handler, it stops the program with the
-       error's message.
-   * - ``RESUME``
-     - Runs the statement with the error again.
-   * - ``RESUME 0``
-     - The same as ``RESUME``.
-   * - ``RESUME NEXT``
-     - Goes on with the statement after the error.
-   * - ``RESUME line``
-     - Goes on at the line.
-   * - ``ERR``
-     - The number of the error. `Error Messages`_ lists them.
-   * - ``ERL``
-     - The line the error was in, or 65535 in direct mode.
-   * - ``ERROR N``
-     - Makes error N happen. Without a handler, it stops the program.
-
-This program divides two numbers. When the second one is 0, the handler says
-so and asks again, instead of the program stopping:
-
-.. code-block:: text
-
-   10 ON ERROR GOTO 100
-   20 INPUT "Two numbers";A,B
-   30 C=A/B:PRINT A;"divided by";B;"is";C
-   40 GOTO 20
-   100 IF ERR=11 THEN PRINT "Can't divide by zero":RESUME 20
-   110 ON ERROR GOTO 0
-   RUN
-   Two numbers? 10,4
-    10 divided by 4 is 2.5
-   Two numbers? 5,0
-   Can't divide by zero
-   Two numbers?
-
-Error 11 is ``Division by zero``. The handler checks ``ERR`` for it, and
-``RESUME 20`` goes back for new numbers. Any other error gets to line 110,
-which stops the program with that error's message. Line 30 works out the
-answer before it prints, so nothing is printed when the division fails. A
-handler ends with ``RESUME``, ``ON ERROR GOTO 0``, or ``END``.
-
-An error inside the handler stops the program. Ctrl-C is not an error, so it
-stops the program too. A reply to ``INPUT`` that doesn't fit is not an error
-either: BASIC asks again, as `Asking the User`_ shows.
-
-A division by zero, or an overflow of a single or a double, goes to the
-handler when there is one. Without one, dialect 4 stops the program, and
-dialect 5 prints the message and goes on.
-
-
 Printing
 ========
 
@@ -3725,6 +3515,216 @@ straight to ``PSET``. When the text is below the picture, they count the
 640x480 pixels of the whole screen. To get the picture's coordinates then,
 take 4 from y in modes 7 to 9 and 12, where the picture starts 4 pixels down,
 and halve both x and y in modes 4 to 9.
+
+
+Event Traps
+===========
+
+An event trap runs a subroutine when something happens: a few seconds going
+by, a new frame on the screen, the music running low, or a key or a button
+going down. Your program doesn't have to keep checking.
+
+Each trap has the same four statements. These are the ones for ``ON TIMER``:
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``ON TIMER(1) GOSUB 100``
+     - Sets the subroutine at line 100 to run every second. Line 0 takes
+       the subroutine away.
+   * - ``TIMER ON``
+     - Starts the trap.
+   * - ``TIMER OFF``
+     - Stops the trap.
+   * - ``TIMER STOP``
+     - Holds the trap. If the event happens while it's held, the
+       subroutine runs once at the next ``TIMER ON``.
+
+The subroutine runs between statements, and your program goes on where it
+was when the subroutine returns. While a subroutine runs, its own trap is
+held, so it doesn't run inside itself, but another trap's subroutine can.
+Traps wait while an ``ON ERROR`` handler runs, until its ``RESUME``.
+``RUN``, ``NEW``, ``CLEAR``, ``LOAD``, ``CHAIN``, and changing a line turn
+the traps off, and forget their subroutines.
+
+Keep a subroutine shorter than the time between its events. One that takes
+longer runs again as soon as it returns, and the rest of the program hardly
+gets a turn.
+
+Every Few Seconds
+-----------------
+
+``ON TIMER(N) GOSUB line`` runs the subroutine every N seconds, from .001 to
+86400. ``ON TIMER`` and ``TIMER ON`` start the wait over, so set the timer up
+once, before a loop.
+
+This counts down from 10, one number a second, while a clock ticks in the
+corner of the screen. The subroutine puts the cursor back where it found it,
+so the next number goes after the last one. ``POS(0)`` counts from 0 in
+dialect 4, so the dialect 4 version adds 1 for ``LOCATE``:
+
+.. tab:: Dialect 5
+
+   .. code-block:: text
+
+      10 CLS:ON TIMER(1) GOSUB 100:TIMER ON
+      20 FOR I=10 TO 1 STEP -1:PRINT I;
+      30 T#=TIMER(.001):WHILE TIMER(.001)-T#<1000:WEND
+      40 NEXT I:PRINT "Liftoff!":END
+      100 R=CSRLIN:C=POS(0)
+      110 LOCATE 1,72:PRINT TIME$;:LOCATE R,C:RETURN
+
+.. tab:: Dialect 4
+
+   .. code-block:: text
+
+      10 CLS:ON TIMER(1) GOSUB 100:TIMER ON
+      20 FOR I=10 TO 1 STEP -1:PRINT I;
+      30 T#=TIMER(.001):WHILE TIMER(.001)-T#<1000:WEND
+      40 NEXT I:PRINT "LIFTOFF!":END
+      100 R=CSRLIN:C=POS(0)+1
+      110 LOCATE 1,72:PRINT TIME$;:LOCATE R,C:RETURN
+
+Every Few Frames
+----------------
+
+``ON VSYNC(N) GOSUB line`` runs the subroutine every N frames, 1 to 32767.
+Leave out N to run it every frame. ``VSYNC ON``, ``VSYNC OFF``, and ``VSYNC
+STOP`` work as for the other traps. ``ON VSYNC`` and ``VSYNC ON`` start the
+count over. If the subroutine takes longer than N frames, it runs again right
+after it returns, and missed frames aren't made up. This sets one pixel a
+frame:
+
+.. code-block:: text
+
+   10 SCREEN 5:X=0
+   20 ON VSYNC GOSUB 100:VSYNC ON
+   30 GOTO 30
+   100 PSET (X,100),3:X=(X+1) MOD 320:RETURN
+
+When the Music Runs Low
+-----------------------
+
+``ON PLAY(N) GOSUB line`` runs the subroutine when the music in the
+background has less than N 60ths of a second left, 1 to 32767. It keeps the
+music going, by giving your program the time to play the next part before the
+music runs out. ``PLAY ON``, ``PLAY OFF``, and ``PLAY STOP`` work as for the
+other traps. This plays a phrase over and over, and plays it again a second
+before it ends:
+
+.. code-block:: text
+
+   10 ON PLAY(60) GOSUB 100:PLAY ON
+   20 GOSUB 100
+   30 GOTO 30
+   100 PLAY "MB T120 L8 CDEFGFED":RETURN
+
+The subroutine runs once, even for a phrase shorter than N, and runs again
+only after a ``PLAY`` adds more music. Music played with ``MF`` never runs
+it.
+
+When a Key or Button Goes Down
+------------------------------
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``ON KEYBOARD GOSUB line``
+     - Sets the subroutine to run when a key goes down.
+   * - ``ON GAMEPAD GOSUB line``
+     - Sets the subroutine to run when a button or the d-pad goes down on
+       any gamepad, the buttons of the triggers too.
+   * - ``ON TABLET GOSUB line``
+     - Sets the subroutine to run when a tablet button goes down, a finger
+       touches a touchscreen, or the scroll wheel moves.
+
+``KEYBOARD ON``, ``GAMEPAD ON``, and ``TABLET ON`` start the traps, and
+``OFF`` and ``STOP`` work as for the other traps.
+
+Several buttons that go down at once run the subroutine only once, so have
+it read ``KEYBOARD``, ``GAMEPAD``, or ``TABLET`` to see which are down.
+Letting a button go, moving a stick or the pointer, and a button already held
+down at ``ON`` don't run it. This prints ``KEY`` each time a key goes down,
+and ends at Escape:
+
+.. code-block:: text
+
+   10 ON KEYBOARD GOSUB 100:KEYBOARD ON
+   20 GOTO 20
+   100 IF KEYBOARD(41) THEN END
+   110 PRINT "KEY":RETURN
+
+
+Handling Errors
+===============
+
+An error usually stops the program. ``ON ERROR GOTO`` sends the program to an
+error handler instead. The handler deals with the error and goes back to the
+program with ``RESUME``. It can check ``ERR`` to see which error it was.
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement or function
+     - What it does
+   * - ``ON ERROR GOTO line``
+     - Sends the program to the handler at the line when an error happens.
+   * - ``ON ERROR GOTO 0``
+     - Turns the handler off. In the handler, it stops the program with the
+       error's message.
+   * - ``RESUME``
+     - Runs the statement with the error again.
+   * - ``RESUME 0``
+     - The same as ``RESUME``.
+   * - ``RESUME NEXT``
+     - Goes on with the statement after the error.
+   * - ``RESUME line``
+     - Goes on at the line.
+   * - ``ERR``
+     - The number of the error. `Error Messages`_ lists them.
+   * - ``ERL``
+     - The line the error was in, or 65535 in direct mode.
+   * - ``ERROR N``
+     - Makes error N happen. Without a handler, it stops the program.
+
+This program divides two numbers. When the second one is 0, the handler says
+so and asks again, instead of the program stopping:
+
+.. code-block:: text
+
+   10 ON ERROR GOTO 100
+   20 INPUT "Two numbers";A,B
+   30 C=A/B:PRINT A;"divided by";B;"is";C
+   40 GOTO 20
+   100 IF ERR=11 THEN PRINT "Can't divide by zero":RESUME 20
+   110 ON ERROR GOTO 0
+   RUN
+   Two numbers? 10,4
+    10 divided by 4 is 2.5
+   Two numbers? 5,0
+   Can't divide by zero
+   Two numbers?
+
+Error 11 is ``Division by zero``. The handler checks ``ERR`` for it, and
+``RESUME 20`` goes back for new numbers. Any other error gets to line 110,
+which stops the program with that error's message. Line 30 works out the
+answer before it prints, so nothing is printed when the division fails. A
+handler ends with ``RESUME``, ``ON ERROR GOTO 0``, or ``END``.
+
+An error inside the handler stops the program. Ctrl-C is not an error, so it
+stops the program too. A reply to ``INPUT`` that doesn't fit is not an error
+either: BASIC asks again, as `Asking the User`_ shows.
+
+A division by zero, or an overflow of a single or a double, goes to the
+handler when there is one. Without one, dialect 4 stops the program, and
+dialect 5 prints the message and goes on.
 
 
 Files
