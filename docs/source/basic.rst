@@ -1130,6 +1130,651 @@ These can surprise you:
      - ``AND`` is first, so it's ``1 OR 0``
 
 
+Math Functions
+==============
+
+.. list-table::
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``ABS(X)``
+     - X without its sign. ``ABS(-3.5)`` is 3.5.
+   * - ``SGN(X)``
+     - -1 when X is negative, 0 when it's 0, and 1 when it's positive.
+   * - ``INT(X)``
+     - The whole number at or below X. ``INT(-2.7)`` is -3.
+   * - ``FIX(X)``
+     - X with its fraction dropped. ``FIX(-2.7)`` is -2.
+   * - ``SQR(X)``
+     - The square root.
+   * - ``SIN(X)``, ``COS(X)``, ``TAN(X)``
+     - The sine, cosine, and tangent of an angle in radians.
+   * - ``ATN(X)``
+     - The angle, in radians, whose tangent is X.
+   * - ``LOG(X)``
+     - The natural logarithm.
+   * - ``EXP(X)``
+     - e to the power X.
+
+Give a function a double, and it gives back a double: ``SQR(2#)`` is
+1.414213562373095.
+
+There is no ``PI``, but ``ATN(1)*4`` is pi, and ``ATN(1#)*4`` is pi as a
+double. To use degrees, multiply them by pi/180:
+
+.. code-block:: text
+
+   PI=ATN(1)*4:PRINT PI;SIN(30*PI/180)
+    3.141593  .5
+
+For a logarithm in another base, divide by the logarithm of the base:
+``LOG(1000)/LOG(10)`` is 3. For other roots, use a power: ``27^(1/3)`` is 3.
+For the cube root of a number that might be negative, use
+``SGN(X)*ABS(X)^(1/3)``.
+
+Random Numbers
+--------------
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Function or statement
+     - What it does
+   * - ``RND(1)``
+     - Gives the next random number, from 0 up to, but not including, 1.
+   * - ``RND``
+     - The same as ``RND(1)``.
+   * - ``RND(0)``
+     - Gives the last number again.
+   * - ``RND(-N)``
+     - Sets the seed from N, and then gives a number.
+   * - ``RANDOMIZE N``
+     - Sets the seed to N.
+   * - ``RANDOMIZE``
+     - Asks the user for the seed.
+   * - ``RANDOMIZE TIMER``
+     - Sets the seed from the clock.
+
+To roll a die, multiply and take the whole part: ``INT(RND(1)*6)+1`` is 1 to
+6.
+
+.. code-block:: text
+
+   10 RANDOMIZE 1984
+   20 FOR I=1 TO 10
+   30   PRINT INT(RND(1)*6)+1;
+   40 NEXT I
+   RUN
+    2  2  5  1  6  3  1  5  6  4
+
+When BASIC starts, it gets a random seed from the host, so a program that
+just wants some randomness for a game never needs to set a seed.
+
+The same seed gives the same numbers every time, which is handy for testing a
+game, and is why you'll see the same rolls as above.
+
+Your Own Functions
+------------------
+
+``DEF FN`` makes a function out of a formula. The name starts with ``FN``, and
+the parameters in parentheses stand for the values the function is given:
+
+.. code-block:: text
+
+   10 DEF FNC(F)=(F-32)*5/9
+   20 DEF FNR(X,P)=INT(X*10^P+.5)/10^P
+   30 FOR F=32 TO 212 STEP 60
+   40   PRINT F;FNR(FNC(F),1)
+   50 NEXT F
+   RUN
+    32  0
+    92  33.3
+    152  66.7
+    212  100
+
+``FNC`` turns Fahrenheit into Celsius, and ``FNR`` rounds X to P places. A
+function can have any number of parameters, or none, as in ``DEF
+FND=INT(RND(1)*6)+1``. A function whose name ends in ``$`` gives a string.
+
+The parameters belong to the function. Line 30's ``F`` is not changed by
+``FNC``, even though they have the same name. Other variables in the
+formula are used as they are when the function runs.
+
+The ``DEF FN`` line has to run before the function is used. In dialect 4, as
+for variables, only the first two letters after ``FN`` count, so ``FNABC`` and
+``FNABD`` are the same function.
+
+
+String Functions
+================
+
+A string can be up to 254 characters long. ``+`` joins strings:
+``"Hi"+" "+"there"`` is ``"Hi there"``. These functions take strings apart:
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``LEN(A$)``
+     - The number of characters.
+   * - ``LEFT$(A$,N)``
+     - The first N characters.
+   * - ``RIGHT$(A$,N)``
+     - The last N characters.
+   * - ``MID$(A$,S,N)``
+     - N characters, starting at character S.
+   * - ``MID$(A$,S)``
+     - The characters from character S to the end.
+   * - ``INSTR(A$,B$)``
+     - Where ``B$`` first appears in ``A$``, or 0 if it doesn't.
+   * - ``INSTR(S,A$,B$)``
+     - The same, starting at character S.
+
+.. code-block:: text
+
+   10 A$="Picocomputer"
+   20 PRINT LEN(A$);LEFT$(A$,4);" ";RIGHT$(A$,8);" ";MID$(A$,5,3)
+   30 PRINT INSTR(A$,"com");INSTR(A$,"xyz")
+   RUN
+    12 Pico computer com
+    5  0
+
+On the left of an ``=``, ``MID$`` puts characters into a string instead of
+taking them out: ``A$="Hello":MID$(A$,1)="J"`` makes ``A$`` into
+``"Jello"``. It replaces only characters that are already there and never
+makes the string longer. To place text in columns, start with spaces:
+``L$=SPACE$(20):MID$(L$,1)=N$:MID$(L$,15)=S$``.
+
+These functions make strings out of characters and their codes:
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``ASC(A$)``
+     - The code of the first character. ``ASC("A")`` is 65.
+   * - ``CHR$(N)``
+     - The character with code N. ``CHR$(97)`` is ``"a"``.
+   * - ``SPACE$(N)``
+     - N spaces.
+   * - ``STRING$(N,A$)``
+     - N copies of the first character of ``A$``.
+   * - ``STRING$(N,C)``
+     - N copies of the character with code C.
+
+In dialect 4, a letter you type becomes a capital, so use ``CHR$`` for a
+lowercase letter: ``CHR$(97)`` for a.
+
+These functions turn numbers into strings and back:
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``STR$(X)``
+     - The number as ``PRINT`` shows it, with a space in front if it isn't
+       negative. ``STR$(5)`` is ``" 5"``.
+   * - ``VAL(A$)``
+     - The number at the start of the string, or 0. ``VAL("12 APPLES")`` is
+       12.
+   * - ``HEX$(X)``
+     - The number in hexadecimal. ``HEX$(255)`` is ``"FF"``.
+   * - ``OCT$(X)``
+     - The number in octal. ``OCT$(8)`` is ``"10"``.
+
+
+Dates, Times, and Timers
+========================
+
+Date and Time
+-------------
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``DATE$``
+     - The date, as ``"12-25-2026"``.
+   * - ``TIME$``
+     - The time on a 24-hour clock, as ``"14:30:05"``.
+
+Timing a Program
+----------------
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``TIMER``
+     - The seconds since midnight, a whole number.
+   * - ``TIMER(.001)``
+     - The milliseconds since the program was started with ``RUN``.
+   * - ``TIMER(.01)``
+     - The hundredths of a second since ``RUN``.
+   * - ``TIMER(.1)``
+     - The tenths of a second since ``RUN``.
+   * - ``TIMER(1)``
+     - The seconds since ``RUN``.
+
+The counts since ``RUN`` are 31 bits, more than the 25 bits of a single, so
+keep them in a double variable, such as ``T#``. After 2^31-1, which is about
+24.9 days of milliseconds, they start again at 0.
+
+This times a loop:
+
+.. code-block:: text
+
+   10 FOR I=1 TO 20000:NEXT I
+   20 PRINT "The loop took";TIMER(.001);"milliseconds"
+
+
+Decisions, Loops, and Subroutines
+=================================
+
+IF, THEN, and ELSE
+------------------
+
+``IF`` tests something, and ``THEN`` says what to do when it's true. After
+``THEN`` comes a line number to go to, or statements to run:
+
+.. code-block:: text
+
+   10 N=7
+   20 INPUT "Guess";G
+   30 IF G<N THEN PRINT "Too low":GOTO 20
+   40 IF G>N THEN PRINT "Too high":GOTO 20
+   50 PRINT "Right!"
+   RUN
+   Guess? 3
+   Too low
+   Guess? 9
+   Too high
+   Guess? 7
+   Right!
+
+When the test is false, BASIC skips the rest of the line, every statement
+after the ``THEN``, and goes on with the next line.
+
+``ELSE`` says what to do when the test is false. Everything after ``ELSE``, to
+the end of the line, belongs to it:
+
+.. code-block:: text
+
+   30 IF G=N THEN PRINT "Right!" ELSE PRINT "Wrong":GOTO 20
+
+In an ``IF`` inside another ``IF``, an ``ELSE`` goes with the nearest ``THEN``
+that doesn't have one yet.
+
+GOTO
+----
+
+``GOTO 100`` goes on at line 100. To pick a line with a variable, use `ON GOTO
+and ON GOSUB`_.
+
+FOR and NEXT
+------------
+
+``FOR`` and ``NEXT`` run the lines between them once for each value of a
+variable. ``STEP`` sets how much the variable changes each time, and a
+negative ``STEP`` counts down. The name after ``NEXT`` can be left off, and
+``NEXT J,I`` ends two loops at once.
+
+.. code-block:: text
+
+   10 FOR ROW=1 TO 4
+   20   FOR STAR=1 TO ROW
+   30     PRINT "*";
+   40   NEXT STAR
+   50   PRINT
+   60 NEXT ROW
+   70 FOR N=10 TO 0 STEP -2:PRINT N;:NEXT N
+   RUN
+   *
+   **
+   ***
+   ****
+    10  8  6  4  2  0
+
+After the loop, the variable is one ``STEP`` past the last value it ran with.
+To leave a loop early, ``GOTO`` a line past its ``NEXT``. To leave an inner
+loop and go on with the outer one, ``GOTO`` the outer ``NEXT``.
+
+An integer loop variable, as in ``FOR I%=1 TO 100``, runs more than twice as
+fast. A double can't be a loop variable: ``FOR X#=1 TO 3`` is a ``Type
+mismatch``.
+
+An old delay loop, such as ``FOR I=1 TO 1000:NEXT``, is over much sooner here
+than on the computers of the time. Use ``TIMER`` for a delay, as `Timing a
+Program`_ shows.
+
+In dialect 4, ``FOR`` puts the loop on a stack, and any ``NEXT`` with the
+loop's name takes it from there, wherever that ``NEXT`` is. The end is tested
+at the ``NEXT``, so a loop always runs at least once.
+
+In dialect 5, ``FOR`` and ``NEXT`` pair up like ``WHILE`` and ``WEND``: the
+``FOR`` finds its ``NEXT`` below it, and only that ``NEXT`` runs the loop. A
+loop whose start is already past its end, such as ``FOR I=5 TO 1``, goes
+straight past its ``NEXT`` without running.
+
+So to skip the rest of the loop for one value, dialect 5 goes to the
+``NEXT``, and dialect 4 can also use a second ``NEXT``. Both of these print 1,
+2, 4, and 5:
+
+.. tab:: Dialect 5
+
+   .. code-block:: text
+
+      10 FOR I=1 TO 5
+      20   IF I=3 THEN 40
+      30   PRINT I;
+      40 NEXT I
+
+.. tab:: Dialect 4
+
+   .. code-block:: text
+
+      10 FOR I=1 TO 5
+      20   IF I=3 THEN NEXT I
+      30   PRINT I;
+      40 NEXT I
+
+WHILE and WEND
+--------------
+
+``WHILE`` runs the lines up to ``WEND`` for as long as its test is true. It
+tests first, so when the test starts out false, the lines don't run at all:
+
+.. code-block:: text
+
+   10 N=1
+   20 WHILE N<100
+   30   PRINT N;
+   40   N=N*2
+   50 WEND
+   RUN
+    1  2  4  8  16  32  64
+
+GOSUB and RETURN
+----------------
+
+``GOSUB`` runs a subroutine: it goes to a line, and the ``RETURN`` at the end
+of the subroutine comes back to the statement after the ``GOSUB``:
+
+.. code-block:: text
+
+   10 FOR I=1 TO 3
+   20   GOSUB 100
+   30 NEXT I
+   40 END
+   100 PRINT "Line";I
+   110 RETURN
+   RUN
+   Line 1
+   Line 2
+   Line 3
+
+The subroutine uses the same variables as the rest of the program. A loop in a
+subroutine needs its own variable, or it ends the loop that called it.
+
+``RETURN 200`` comes back to line 200 instead. A subroutine can call another,
+or itself, about 25 deep, and fewer when loops are open too. Leaving a
+subroutine with ``GOTO`` instead of ``RETURN`` uses up one of those each time,
+and ends in ``Out of memory``.
+
+ON GOTO and ON GOSUB
+--------------------
+
+``ON N GOTO`` goes to the first line in the list when N is 1, the second when
+it's 2, and so on. ``ON N GOSUB`` does the same with subroutines, which makes
+a menu:
+
+.. code-block:: text
+
+   10 PRINT "1 Hello  2 Count  3 Quit"
+   20 INPUT "Choice";C
+   30 ON C GOSUB 100,200,300
+   40 GOTO 10
+   100 PRINT "Hello there":RETURN
+   200 FOR I=1 TO 3:PRINT I;:NEXT I:PRINT:RETURN
+   300 PRINT "Goodbye":END
+   RUN
+   1 Hello  2 Count  3 Quit
+   Choice? 1
+   Hello there
+   1 Hello  2 Count  3 Quit
+   Choice? 2
+    1  2  3
+   1 Hello  2 Count  3 Quit
+   Choice? 3
+   Goodbye
+
+When N is 0, or more than the lines in the list, BASIC goes on with the next
+statement.
+
+
+Event Traps
+===========
+
+An event trap runs a subroutine when something happens: a few seconds going
+by, a new frame on the screen, the music running low, or a key or a button
+going down. Your program doesn't have to keep checking.
+
+Each trap has the same four statements. These are the ones for ``ON TIMER``:
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``ON TIMER(1) GOSUB 100``
+     - Sets the subroutine at line 100 to run every second. Line 0 takes
+       the subroutine away.
+   * - ``TIMER ON``
+     - Starts the trap.
+   * - ``TIMER OFF``
+     - Stops the trap.
+   * - ``TIMER STOP``
+     - Holds the trap. If the event happens while it's held, the
+       subroutine runs once at the next ``TIMER ON``.
+
+The subroutine runs between statements, and your program goes on where it
+was when the subroutine returns. While a subroutine runs, its own trap is
+held, so it doesn't run inside itself, but another trap's subroutine can.
+Traps wait while an ``ON ERROR`` handler runs, until its ``RESUME``.
+``RUN``, ``NEW``, ``CLEAR``, ``LOAD``, ``CHAIN``, and changing a line turn
+the traps off, and forget their subroutines.
+
+Keep a subroutine shorter than the time between its events. One that takes
+longer runs again as soon as it returns, and the rest of the program hardly
+gets a turn.
+
+Every Few Seconds
+-----------------
+
+``ON TIMER(N) GOSUB line`` runs the subroutine every N seconds, from .001 to
+86400. ``ON TIMER`` and ``TIMER ON`` start the wait over, so set the timer up
+once, before a loop.
+
+This counts down from 10, one number a second, while a clock ticks in the
+corner of the screen. The subroutine puts the cursor back where it found it,
+so the next number goes after the last one. ``POS(0)`` counts from 0 in
+dialect 4, so the dialect 4 version adds 1 for ``LOCATE``:
+
+.. tab:: Dialect 5
+
+   .. code-block:: text
+
+      10 CLS:ON TIMER(1) GOSUB 100:TIMER ON
+      20 FOR I=10 TO 1 STEP -1:PRINT I;
+      30 T#=TIMER(.001):WHILE TIMER(.001)-T#<1000:WEND
+      40 NEXT I:PRINT "Liftoff!":END
+      100 R=CSRLIN:C=POS(0)
+      110 LOCATE 1,72:PRINT TIME$;:LOCATE R,C:RETURN
+
+.. tab:: Dialect 4
+
+   .. code-block:: text
+
+      10 CLS:ON TIMER(1) GOSUB 100:TIMER ON
+      20 FOR I=10 TO 1 STEP -1:PRINT I;
+      30 T#=TIMER(.001):WHILE TIMER(.001)-T#<1000:WEND
+      40 NEXT I:PRINT "LIFTOFF!":END
+      100 R=CSRLIN:C=POS(0)+1
+      110 LOCATE 1,72:PRINT TIME$;:LOCATE R,C:RETURN
+
+Every Few Frames
+----------------
+
+``ON VSYNC(N) GOSUB line`` runs the subroutine every N frames, 1 to 32767.
+Leave out N to run it every frame. ``VSYNC ON``, ``VSYNC OFF``, and ``VSYNC
+STOP`` work as for the other traps. ``ON VSYNC`` and ``VSYNC ON`` start the
+count over. If the subroutine takes longer than N frames, it runs again right
+after it returns, and missed frames aren't made up. This sets one pixel a
+frame:
+
+.. code-block:: text
+
+   10 SCREEN 5:X=0
+   20 ON VSYNC GOSUB 100:VSYNC ON
+   30 GOTO 30
+   100 PSET (X,100),3:X=(X+1) MOD 320:RETURN
+
+When the Music Runs Low
+-----------------------
+
+``ON PLAY(N) GOSUB line`` runs the subroutine when the music in the
+background has less than N 60ths of a second left, 1 to 32767. It keeps the
+music going, by giving your program the time to play the next part before the
+music runs out. ``PLAY ON``, ``PLAY OFF``, and ``PLAY STOP`` work as for the
+other traps. This plays a phrase over and over, and plays it again a second
+before it ends:
+
+.. code-block:: text
+
+   10 ON PLAY(60) GOSUB 100:PLAY ON
+   20 GOSUB 100
+   30 GOTO 30
+   100 PLAY "MB T120 L8 CDEFGFED":RETURN
+
+The subroutine runs once, even for a phrase shorter than N, and runs again
+only after a ``PLAY`` adds more music. Music played with ``MF`` never runs
+it.
+
+When a Key or Button Goes Down
+------------------------------
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``ON KEYBOARD GOSUB line``
+     - Sets the subroutine to run when a key goes down.
+   * - ``ON GAMEPAD GOSUB line``
+     - Sets the subroutine to run when a button or the d-pad goes down on
+       any gamepad, the buttons of the triggers too.
+   * - ``ON TABLET GOSUB line``
+     - Sets the subroutine to run when a tablet button goes down, a finger
+       touches a touchscreen, or the scroll wheel moves.
+
+``KEYBOARD ON``, ``GAMEPAD ON``, and ``TABLET ON`` start the traps, and
+``OFF`` and ``STOP`` work as for the other traps.
+
+Several buttons that go down at once run the subroutine only once, so have
+it read ``KEYBOARD``, ``GAMEPAD``, or ``TABLET`` to see which are down.
+Letting a button go, moving a stick or the pointer, and a button already held
+down at ``ON`` don't run it. This prints ``KEY`` each time a key goes down,
+and ends at Escape:
+
+.. code-block:: text
+
+   10 ON KEYBOARD GOSUB 100:KEYBOARD ON
+   20 GOTO 20
+   100 IF KEYBOARD(41) THEN END
+   110 PRINT "KEY":RETURN
+
+
+Handling Errors
+===============
+
+An error usually stops the program. ``ON ERROR GOTO`` sends the program to an
+error handler instead. The handler deals with the error and goes back to the
+program with ``RESUME``. It can check ``ERR`` to see which error it was.
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement or function
+     - What it does
+   * - ``ON ERROR GOTO line``
+     - Sends the program to the handler at the line when an error happens.
+   * - ``ON ERROR GOTO 0``
+     - Turns the handler off. In the handler, it stops the program with the
+       error's message.
+   * - ``RESUME``
+     - Runs the statement with the error again.
+   * - ``RESUME 0``
+     - The same as ``RESUME``.
+   * - ``RESUME NEXT``
+     - Goes on with the statement after the error.
+   * - ``RESUME line``
+     - Goes on at the line.
+   * - ``ERR``
+     - The number of the error. `Error Messages`_ lists them.
+   * - ``ERL``
+     - The line the error was in, or 65535 in direct mode.
+   * - ``ERROR N``
+     - Makes error N happen. Without a handler, it stops the program.
+
+This program divides two numbers. When the second one is 0, the handler says
+so and asks again, instead of the program stopping:
+
+.. code-block:: text
+
+   10 ON ERROR GOTO 100
+   20 INPUT "Two numbers";A,B
+   30 C=A/B:PRINT A;"divided by";B;"is";C
+   40 GOTO 20
+   100 IF ERR=11 THEN PRINT "Can't divide by zero":RESUME 20
+   110 ON ERROR GOTO 0
+   RUN
+   Two numbers? 10,4
+    10 divided by 4 is 2.5
+   Two numbers? 5,0
+   Can't divide by zero
+   Two numbers?
+
+Error 11 is ``Division by zero``. The handler checks ``ERR`` for it, and
+``RESUME 20`` goes back for new numbers. Any other error gets to line 110,
+which stops the program with that error's message. Line 30 works out the
+answer before it prints, so nothing is printed when the division fails. A
+handler ends with ``RESUME``, ``ON ERROR GOTO 0``, or ``END``.
+
+An error inside the handler stops the program. Ctrl-C is not an error, so it
+stops the program too. A reply to ``INPUT`` that doesn't fit is not an error
+either: BASIC asks again, as `Asking the User`_ shows.
+
+A division by zero, or an overflow of a single or a double, goes to the
+handler when there is one. Without one, dialect 4 stops the program, and
+dialect 5 prints the message and goes on.
+
+
 Printing
 ========
 
@@ -1647,313 +2292,257 @@ a number variable is a ``Syntax error``, and the message gives the number of
 the ``DATA`` line, so you can find the item to fix.
 
 
-Decisions, Loops, and Subroutines
-=================================
+Files
+=====
 
-IF, THEN, and ELSE
-------------------
+Files and Directories
+---------------------
 
-``IF`` tests something, and ``THEN`` says what to do when it's true. After
-``THEN`` comes a line number to go to, or statements to run:
+``FILES`` lists the files in the current directory. A directory holds files,
+and other directories, so related files can be kept together. This makes a
+directory for games and saves a program in it:
 
 .. code-block:: text
 
-   10 N=7
-   20 INPUT "Guess";G
-   30 IF G<N THEN PRINT "Too low":GOTO 20
-   40 IF G>N THEN PRINT "Too high":GOTO 20
-   50 PRINT "Right!"
+   MKDIR "GAMES"
+   SAVE "GAMES/HELLO.BAS"
+   CHDIR "GAMES"
+   FILES
+   MSC0:/GAMES
+       55 HELLO.BAS
+
+After ``CHDIR "GAMES"``, ``GAMES`` is the current directory, so ``FILES``,
+``SAVE``, and ``LOAD`` work there without the ``GAMES/``. ``CHDIR ".."`` goes
+back up. ``FILES`` shows the current directory and its drive first, then each
+file with its size in bytes.
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``FILES``
+     - Lists the files and directories in the current directory.
+   * - ``FILES "*.BAS"``
+     - Lists the ones that match a pattern.
+   * - ``KILL "OLD.BAS"``
+     - Removes a file. A pattern removes every file that matches.
+   * - ``NAME "A.BAS" AS "B.BAS"``
+     - Renames a file or a directory, or moves it to another directory on
+       the same drive. A file that already has the new name is replaced.
+   * - ``CHDIR "GAMES"``
+     - Makes a directory the current one. A drive name alone, as in
+       ``CHDIR "MSC0:"``, changes drive.
+   * - ``MKDIR "GAMES"``
+     - Makes a directory.
+   * - ``RMDIR "GAMES"``
+     - Removes a directory, which must be empty.
+
+In a pattern, ``*`` matches any run of characters and ``?`` matches any one.
+A ``.`` is a character like any other, so ``*.*`` matches only names with a
+``.`` in them, and ``*`` matches every name. A pattern works only in the last
+part of a path. ``FILES`` stops at ``--MORE--`` when the screen is full.
+
+Close a file before you ``KILL`` or ``NAME`` it, or it can give ``File already
+open``. The drives, and the characters a name can have, are in
+:ref:`port-filesystems`.
+
+Saving Scores and Other Data
+----------------------------
+
+This game keeps its high score in a file:
+
+.. code-block:: text
+
+   10 ON ERROR GOTO 200
+   20 OPEN "HISCORE.DAT" FOR INPUT AS #1
+   30 INPUT #1,HS,PN$
+   40 CLOSE 1
+   50 ON ERROR GOTO 0
+   60 PRINT "High score";HS;"by ";PN$
+   70 INPUT "Your score";S
+   80 IF S<=HS THEN END
+   90 INPUT "Your name";PN$
+   100 OPEN "HISCORE.NEW" FOR OUTPUT AS #1
+   110 WRITE #1,S,PN$
+   120 CLOSE 1
+   130 NAME "HISCORE.NEW" AS "HISCORE.DAT"
+   140 END
+   200 HS=1000:PN$="RDT":CLOSE 1
+   210 RESUME 50
+
+The first time it runs there's no ``HISCORE.DAT``, so line 20 has an error,
+and the error handler at line 200 sets a high score to beat, as `Handling
+Errors`_ explains. ``WRITE #`` puts commas between the items and quotation
+marks around the strings, the way ``INPUT #`` reads them back. The new score
+goes into ``HISCORE.NEW`` first, and ``NAME`` replaces ``HISCORE.DAT`` with it
+only once it's written, so the old score is never lost halfway. A program that
+has to be sure can also look for ``HISCORE.NEW`` when ``HISCORE.DAT`` is
+missing.
+
+These open and close files, and devices such as a MIDI instrument, which are
+read and written like files. A file number is 1 to 15. In ``OPEN`` and
+``CLOSE``, the ``#`` in front of a file number can be left out.
+
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``OPEN "NAME" FOR OUTPUT AS #1``
+     - Opens a file to write, as file 1. It empties the file first, or
+       makes it.
+   * - ``OPEN "NAME" FOR INPUT AS #1``
+     - Opens a file to read.
+   * - ``OPEN "NAME" FOR APPEND AS #1``
+     - Opens a file to add to its end, or makes it.
+   * - ``CLOSE 1``
+     - Closes file 1. ``CLOSE 1,2`` closes both.
+   * - ``CLOSE``
+     - Closes every file.
+   * - ``RESET``
+     - The same as ``CLOSE``.
+
+``END``, ``RUN``, ``NEW``, and ``LOAD`` close every file. ``STOP`` and an
+error leave them open.
+
+These write to a file and read from it:
+
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
+
+   * - Statement or function
+     - What it does
+   * - ``PRINT #1,items``
+     - Writes the items as ``PRINT`` shows them.
+   * - ``PRINT #1,USING "##.##";items``
+     - Writes the items as ``PRINT USING`` shows them.
+   * - ``WRITE #1,items``
+     - Writes the items with commas between them and quotation marks
+       around the strings.
+   * - ``INPUT #1,variables``
+     - Reads items, as ``INPUT`` reads a reply.
+   * - ``LINE INPUT #1,A$``
+     - Reads a whole line.
+   * - ``INPUT$(N,1)``
+     - Reads N characters, line ends included.
+   * - ``EOF(1)``
+     - -1 when there is nothing more to read, else 0.
+   * - ``LOF(1)``
+     - The length of the file in bytes.
+   * - ``LOC(1)``
+     - The position in the file: how many bytes come before the next one
+       read or written.
+
+A device reads the same way as a file. This prints the bytes that a MIDI
+keyboard sends as keys are played:
+
+.. code-block:: text
+
+   10 OPEN "MIDI0:" FOR INPUT AS #1
+   20 PRINT ASC(INPUT$(1,1));
+   30 GOTO 20
    RUN
-   Guess? 3
-   Too low
-   Guess? 9
-   Too high
-   Guess? 7
-   Right!
+    144  56  109  144  55  61  144  57  66  128  56  109  128  55  61
 
-When the test is false, BASIC skips the rest of the line, every statement
-after the ``THEN``, and goes on with the next line.
+``INPUT$`` waits for each byte, so the program waits for the keyboard. Press
+Ctrl-C to stop it.
 
-``ELSE`` says what to do when the test is false. Everything after ``ELSE``, to
-the end of the line, belongs to it:
-
-.. code-block:: text
-
-   30 IF G=N THEN PRINT "Right!" ELSE PRINT "Wrong":GOTO 20
-
-In an ``IF`` inside another ``IF``, an ``ELSE`` goes with the nearest ``THEN``
-that doesn't have one yet.
-
-GOTO
-----
-
-``GOTO 100`` goes on at line 100. To pick a line with a variable, use `ON GOTO
-and ON GOSUB`_.
-
-FOR and NEXT
-------------
-
-``FOR`` and ``NEXT`` run the lines between them once for each value of a
-variable. ``STEP`` sets how much the variable changes each time, and a
-negative ``STEP`` counts down. The name after ``NEXT`` can be left off, and
-``NEXT J,I`` ends two loops at once.
-
-.. code-block:: text
-
-   10 FOR ROW=1 TO 4
-   20   FOR STAR=1 TO ROW
-   30     PRINT "*";
-   40   NEXT STAR
-   50   PRINT
-   60 NEXT ROW
-   70 FOR N=10 TO 0 STEP -2:PRINT N;:NEXT N
-   RUN
-   *
-   **
-   ***
-   ****
-    10  8  6  4  2  0
-
-After the loop, the variable is one ``STEP`` past the last value it ran with.
-To leave a loop early, ``GOTO`` a line past its ``NEXT``. To leave an inner
-loop and go on with the outer one, ``GOTO`` the outer ``NEXT``.
-
-An integer loop variable, as in ``FOR I%=1 TO 100``, runs more than twice as
-fast. A double can't be a loop variable: ``FOR X#=1 TO 3`` is a ``Type
-mismatch``.
-
-An old delay loop, such as ``FOR I=1 TO 1000:NEXT``, is over much sooner here
-than on the computers of the time. Use ``TIMER`` for a delay, as `Timing a
-Program`_ shows.
-
-In dialect 4, ``FOR`` puts the loop on a stack, and any ``NEXT`` with the
-loop's name takes it from there, wherever that ``NEXT`` is. The end is tested
-at the ``NEXT``, so a loop always runs at least once.
-
-In dialect 5, ``FOR`` and ``NEXT`` pair up like ``WHILE`` and ``WEND``: the
-``FOR`` finds its ``NEXT`` below it, and only that ``NEXT`` runs the loop. A
-loop whose start is already past its end, such as ``FOR I=5 TO 1``, goes
-straight past its ``NEXT`` without running.
-
-So to skip the rest of the loop for one value, dialect 5 goes to the
-``NEXT``, and dialect 4 can also use a second ``NEXT``. Both of these print 1,
-2, 4, and 5:
-
-.. tab:: Dialect 5
-
-   .. code-block:: text
-
-      10 FOR I=1 TO 5
-      20   IF I=3 THEN 40
-      30   PRINT I;
-      40 NEXT I
-
-.. tab:: Dialect 4
-
-   .. code-block:: text
-
-      10 FOR I=1 TO 5
-      20   IF I=3 THEN NEXT I
-      30   PRINT I;
-      40 NEXT I
-
-WHILE and WEND
---------------
-
-``WHILE`` runs the lines up to ``WEND`` for as long as its test is true. It
-tests first, so when the test starts out false, the lines don't run at all:
-
-.. code-block:: text
-
-   10 N=1
-   20 WHILE N<100
-   30   PRINT N;
-   40   N=N*2
-   50 WEND
-   RUN
-    1  2  4  8  16  32  64
-
-GOSUB and RETURN
-----------------
-
-``GOSUB`` runs a subroutine: it goes to a line, and the ``RETURN`` at the end
-of the subroutine comes back to the statement after the ``GOSUB``:
-
-.. code-block:: text
-
-   10 FOR I=1 TO 3
-   20   GOSUB 100
-   30 NEXT I
-   40 END
-   100 PRINT "Line";I
-   110 RETURN
-   RUN
-   Line 1
-   Line 2
-   Line 3
-
-The subroutine uses the same variables as the rest of the program. A loop in a
-subroutine needs its own variable, or it ends the loop that called it.
-
-``RETURN 200`` comes back to line 200 instead. A subroutine can call another,
-or itself, about 25 deep, and fewer when loops are open too. Leaving a
-subroutine with ``GOTO`` instead of ``RETURN`` uses up one of those each time,
-and ends in ``Out of memory``.
-
-ON GOTO and ON GOSUB
---------------------
-
-``ON N GOTO`` goes to the first line in the list when N is 1, the second when
-it's 2, and so on. ``ON N GOSUB`` does the same with subroutines, which makes
-a menu:
-
-.. code-block:: text
-
-   10 PRINT "1 Hello  2 Count  3 Quit"
-   20 INPUT "Choice";C
-   30 ON C GOSUB 100,200,300
-   40 GOTO 10
-   100 PRINT "Hello there":RETURN
-   200 FOR I=1 TO 3:PRINT I;:NEXT I:PRINT:RETURN
-   300 PRINT "Goodbye":END
-   RUN
-   1 Hello  2 Count  3 Quit
-   Choice? 1
-   Hello there
-   1 Hello  2 Count  3 Quit
-   Choice? 2
-    1  2  3
-   1 Hello  2 Count  3 Quit
-   Choice? 3
-   Goodbye
-
-When N is 0, or more than the lines in the list, BASIC goes on with the next
-statement.
+In a file, ``TAB`` counts columns as it does on the screen, from 0 in dialect 4
+and from 1 in dialect 5.
 
 
-Math Functions
+Database Files
 ==============
 
-.. list-table::
-   :widths: 25 75
-   :header-rows: 1
+A database file is a file of records, all the same length. A program can
+read or write any record by its number, without reading the ones before it.
+GW-BASIC calls these random files.
 
-   * - Function
-     - What it gives
-   * - ``ABS(X)``
-     - X without its sign. ``ABS(-3.5)`` is 3.5.
-   * - ``SGN(X)``
-     - -1 when X is negative, 0 when it's 0, and 1 when it's positive.
-   * - ``INT(X)``
-     - The whole number at or below X. ``INT(-2.7)`` is -3.
-   * - ``FIX(X)``
-     - X with its fraction dropped. ``FIX(-2.7)`` is -2.
-   * - ``SQR(X)``
-     - The square root.
-   * - ``SIN(X)``, ``COS(X)``, ``TAN(X)``
-     - The sine, cosine, and tangent of an angle in radians.
-   * - ``ATN(X)``
-     - The angle, in radians, whose tangent is X.
-   * - ``LOG(X)``
-     - The natural logarithm.
-   * - ``EXP(X)``
-     - e to the power X.
-
-Give a function a double, and it gives back a double: ``SQR(2#)`` is
-1.414213562373095.
-
-There is no ``PI``, but ``ATN(1)*4`` is pi, and ``ATN(1#)*4`` is pi as a
-double. To use degrees, multiply them by pi/180:
+This keeps 10 high scores in the 10 records of a database file:
 
 .. code-block:: text
 
-   PI=ATN(1)*4:PRINT PI;SIN(30*PI/180)
-    3.141593  .5
-
-For a logarithm in another base, divide by the logarithm of the base:
-``LOG(1000)/LOG(10)`` is 3. For other roots, use a power: ``27^(1/3)`` is 3.
-For the cube root of a number that might be negative, use
-``SGN(X)*ABS(X)^(1/3)``.
-
-Random Numbers
---------------
-
-.. list-table::
-   :widths: 30 70
-   :header-rows: 1
-
-   * - Function or statement
-     - What it does
-   * - ``RND(1)``
-     - Gives the next random number, from 0 up to, but not including, 1.
-   * - ``RND``
-     - The same as ``RND(1)``.
-   * - ``RND(0)``
-     - Gives the last number again.
-   * - ``RND(-N)``
-     - Sets the seed from N, and then gives a number.
-   * - ``RANDOMIZE N``
-     - Sets the seed to N.
-   * - ``RANDOMIZE``
-     - Asks the user for the seed.
-   * - ``RANDOMIZE TIMER``
-     - Sets the seed from the clock.
-
-To roll a die, multiply and take the whole part: ``INT(RND(1)*6)+1`` is 1 to
-6.
-
-.. code-block:: text
-
-   10 RANDOMIZE 1984
-   20 FOR I=1 TO 10
-   30   PRINT INT(RND(1)*6)+1;
-   40 NEXT I
+   10 OPEN "SCORES.DAT" FOR RANDOM AS #1 LEN=14
+   20 FIELD 1,10 AS NM$,4 AS SC$
+   30 NN$="Ann":NS=500:GOSUB 200
+   40 NN$="Bob":NS=900:GOSUB 200
+   50 NN$="Cy":NS=700:GOSUB 200
+   60 FOR P=1 TO 10:GET 1,P:IF CVS(SC$) THEN PRINT P;NM$;CVS(SC$)
+   70 NEXT P:CLOSE 1:END
+   200 REM Add score NS by name NN$
+   210 GET 1,10:IF CVS(SC$)>=NS THEN RETURN
+   220 FOR I=10 TO 2 STEP -1
+   230   GET 1,I-1:IF CVS(SC$)>=NS THEN 250
+   240   PUT 1,I:NEXT I
+   250 LSET NM$=NN$:LSET SC$=MKS$(NS):PUT 1,I:RETURN
    RUN
-    2  2  5  1  6  3  1  5  6  4
+    1 Bob        900
+    2 Cy         700
+    3 Ann        500
 
-When BASIC starts, it gets a random seed from the host, so a program that
-just wants some randomness for a game never needs to set a seed.
+Line 10 opens the file with records of 14 bytes, and line 20 splits each
+record into two fields: 10 bytes of name in ``NM$`` and 4 bytes of score in
+``SC$``. A field is always a string, so a number goes into one through a
+function that turns it into a string, here ``MKS$``, and comes back out
+through ``CVS``. Lines 30 to 50 add three scores, and line 60 prints the
+table.
 
-The same seed gives the same numbers every time, which is handy for testing a
-game, and is why you'll see the same rolls as above.
+The subroutine at line 200 adds a score. It starts at position 10 and works up,
+moving each lower score down a position, until it finds one at least as high.
+``GET`` and ``PUT`` use the same fields, so a ``GET`` followed by a ``PUT`` to
+the next number moves a record. ``LSET`` puts the new name and score into the
+fields, and the last ``PUT`` writes them. A record that was never written
+reads as zeros, so a new file needs no setting up, and line 60 skips the
+empty positions.
 
-Your Own Functions
+Records and Fields
 ------------------
 
-``DEF FN`` makes a function out of a formula. The name starts with ``FN``, and
-the parameters in parentheses stand for the values the function is given:
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
 
-.. code-block:: text
+   * - Statement or function
+     - What it does
+   * - ``OPEN "NAME" FOR RANDOM AS #1 LEN=14``
+     - Opens a database file as file 1, with records of 14 bytes. A record
+       is 1 to 255 bytes, or 128 when ``LEN`` is left out.
+   * - ``FIELD 1,10 AS NM$,4 AS SC$``
+     - Splits each record into fields, with a string variable for each.
+   * - ``LSET NM$=A$``
+     - Puts ``A$`` into the field at the left, with spaces after it. A
+       longer string is cut to fit.
+   * - ``RSET NM$=A$``
+     - The same, at the right.
+   * - ``PUT 1,N``
+     - Writes the fields as record N.
+   * - ``PUT 1``
+     - Writes the next record.
+   * - ``GET 1,N``
+     - Reads record N into the fields.
+   * - ``GET 1``
+     - Reads the next record.
+   * - ``LOF(1)``
+     - The length of the file in bytes. Divide it by the length of a record
+       to get the number of records.
+   * - ``LOC(1)``
+     - The number of the record last read or written.
+   * - ``EOF(1)``
+     - -1 after a ``GET`` of a record that isn't all in the file.
 
-   10 DEF FNC(F)=(F-32)*5/9
-   20 DEF FNR(X,P)=INT(X*10^P+.5)/10^P
-   30 FOR F=32 TO 212 STEP 60
-   40   PRINT F;FNR(FNC(F),1)
-   50 NEXT F
-   RUN
-    32  0
-    92  33.3
-    152  66.7
-    212  100
+Change a field only with ``LSET`` or ``RSET``. ``NM$="Bob"`` or ``INPUT NM$``
+makes ``NM$`` an ordinary variable again, no longer part of the record. To
+ask for a name, ``INPUT`` it into another variable, then ``LSET`` the field.
 
-``FNC`` turns Fahrenheit into Celsius, and ``FNR`` rounds X to P places. A
-function can have any number of parameters, or none, as in ``DEF
-FND=INT(RND(1)*6)+1``. A function whose name ends in ``$`` gives a string.
+Numbers in Records
+------------------
 
-The parameters belong to the function. Line 30's ``F`` is not changed by
-``FNC``, even though they have the same name. Other variables in the
-formula are used as they are when the function runs.
-
-The ``DEF FN`` line has to run before the function is used. In dialect 4, as
-for variables, only the first two letters after ``FN`` count, so ``FNABC`` and
-``FNABD`` are the same function.
-
-
-String Functions
-================
-
-A string can be up to 254 characters long. ``+`` joins strings:
-``"Hi"+" "+"there"`` is ``"Hi there"``. These functions take strings apart:
+A field holds a string, so a number goes into a record through these
+functions:
 
 .. list-table::
    :widths: 30 70
@@ -1961,125 +2550,109 @@ A string can be up to 254 characters long. ``+`` joins strings:
 
    * - Function
      - What it gives
-   * - ``LEN(A$)``
-     - The number of characters.
-   * - ``LEFT$(A$,N)``
-     - The first N characters.
-   * - ``RIGHT$(A$,N)``
-     - The last N characters.
-   * - ``MID$(A$,S,N)``
-     - N characters, starting at character S.
-   * - ``MID$(A$,S)``
-     - The characters from character S to the end.
-   * - ``INSTR(A$,B$)``
-     - Where ``B$`` first appears in ``A$``, or 0 if it doesn't.
-   * - ``INSTR(S,A$,B$)``
-     - The same, starting at character S.
+   * - ``MKI$(N)``
+     - An integer as a 2-byte string.
+   * - ``MKS$(N)``
+     - A single as a 4-byte string.
+   * - ``MKD$(N)``
+     - A double as an 8-byte string.
+   * - ``CVI(A$)``
+     - The integer back from a 2-byte string.
+   * - ``CVS(A$)``
+     - The single back from a 4-byte string.
+   * - ``CVD(A$)``
+     - The double back from an 8-byte string.
+
+``MKI$`` makes a fraction whole as ``CINT`` does, which is different in each
+dialect, as `Converting Between Types`_ shows.
+
+
+Programs That Run Programs
+==========================
+
+A program can run another program from a file. ``RUN`` starts it fresh, and
+``CHAIN`` passes it variables:
+
+.. list-table::
+   :widths: 45 55
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``RUN "GAME.BAS"``
+     - Runs the program in the file. Its variables start empty, and open
+       files are closed.
+   * - ``RUN "GAME.BAS",R``
+     - The same, but open files stay open.
+   * - ``LOAD "GAME.BAS",R``
+     - The same as ``RUN "GAME.BAS",R``.
+   * - ``COMMON N$,G,I$()``
+     - Names the variables that ``CHAIN`` passes. An array needs ``()``
+       after its name.
+   * - ``CHAIN "PART2.BAS"``
+     - Runs the program in the file, and passes it the variables that
+       ``COMMON`` names. Open files stay open.
+   * - ``CHAIN "PART2.BAS",100``
+     - The same, starting at line 100.
+   * - ``CHAIN "PART2.BAS",,ALL``
+     - Passes every variable.
+   * - ``CHAIN "PART2.BAS",100,ALL``
+     - Starts at line 100 and passes every variable.
+   * - ``CHAIN MERGE "MORE.BAS",1000``
+     - Adds the file's lines to the program instead of replacing it, then
+       goes on at line 1000.
+   * - ``CHAIN MERGE "MORE.BAS",1000,ALL``
+     - The same, passing every variable.
+   * - ``CHAIN MERGE "MORE.BAS",1000,DELETE 1000-1990``
+     - Deletes lines 1000 to 1990 first.
+
+A menu can run each program, and each program runs the menu again when it's
+done:
 
 .. code-block:: text
 
-   10 A$="Picocomputer"
-   20 PRINT LEN(A$);LEFT$(A$,4);" ";RIGHT$(A$,8);" ";MID$(A$,5,3)
-   30 PRINT INSTR(A$,"com");INSTR(A$,"xyz")
-   RUN
-    12 Pico computer com
-    5  0
+   10 PRINT "1 Times table  2 Countdown  3 Quit"
+   20 INPUT "Choice";C
+   30 IF C=1 THEN RUN "TIMES.BAS"
+   40 IF C=2 THEN RUN "COUNT.BAS"
+   50 IF C=3 THEN END
+   60 GOTO 20
 
-On the left of an ``=``, ``MID$`` puts characters into a string instead of
-taking them out: ``A$="Hello":MID$(A$,1)="J"`` makes ``A$`` into
-``"Jello"``. It replaces only characters that are already there and never
-makes the string longer. To place text in columns, start with spaces:
-``L$=SPACE$(20):MID$(L$,1)=N$:MID$(L$,15)=S$``.
+``TIMES.BAS`` ends with ``RUN "MENU.BAS"``, and so does ``COUNT.BAS``.
 
-These functions make strings out of characters and their codes:
-
-.. list-table::
-   :widths: 30 70
-   :header-rows: 1
-
-   * - Function
-     - What it gives
-   * - ``ASC(A$)``
-     - The code of the first character. ``ASC("A")`` is 65.
-   * - ``CHR$(N)``
-     - The character with code N. ``CHR$(97)`` is ``"a"``.
-   * - ``SPACE$(N)``
-     - N spaces.
-   * - ``STRING$(N,A$)``
-     - N copies of the first character of ``A$``.
-   * - ``STRING$(N,C)``
-     - N copies of the character with code C.
-
-In dialect 4, a letter you type becomes a capital, so use ``CHR$`` for a
-lowercase letter: ``CHR$(97)`` for a.
-
-These functions turn numbers into strings and back:
-
-.. list-table::
-   :widths: 30 70
-   :header-rows: 1
-
-   * - Function
-     - What it gives
-   * - ``STR$(X)``
-     - The number as ``PRINT`` shows it, with a space in front if it isn't
-       negative. ``STR$(5)`` is ``" 5"``.
-   * - ``VAL(A$)``
-     - The number at the start of the string, or 0. ``VAL("12 APPLES")`` is
-       12.
-   * - ``HEX$(X)``
-     - The number in hexadecimal. ``HEX$(255)`` is ``"FF"``.
-   * - ``OCT$(X)``
-     - The number in octal. ``OCT$(8)`` is ``"10"``.
-
-
-Dates, Times, and Timers
-========================
-
-Date and Time
--------------
-
-.. list-table::
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Function
-     - What it gives
-   * - ``DATE$``
-     - The date, as ``"12-25-2026"``.
-   * - ``TIME$``
-     - The time on a 24-hour clock, as ``"14:30:05"``.
-
-Timing a Program
-----------------
-
-.. list-table::
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Function
-     - What it gives
-   * - ``TIMER``
-     - The seconds since midnight, a whole number.
-   * - ``TIMER(.001)``
-     - The milliseconds since the program was started with ``RUN``.
-   * - ``TIMER(.01)``
-     - The hundredths of a second since ``RUN``.
-   * - ``TIMER(.1)``
-     - The tenths of a second since ``RUN``.
-   * - ``TIMER(1)``
-     - The seconds since ``RUN``.
-
-The counts since ``RUN`` are 31 bits, more than the 25 bits of a single, so
-keep them in a double variable, such as ``T#``. After 2^31-1, which is about
-24.9 days of milliseconds, they start again at 0.
-
-This times a loop:
+A program too big for memory can be split into parts that ``CHAIN`` to each
+other. This game passes the player's name, gold, and things found between a
+cave and a castle:
 
 .. code-block:: text
 
-   10 FOR I=1 TO 20000:NEXT I
-   20 PRINT "The loop took";TIMER(.001);"milliseconds"
+   PART1.BAS
+   10 COMMON N$,G,I$()
+   20 DIM I$(3)
+   30 INPUT "Your name";N$
+   100 PRINT "You are in the cave, ";N$;". You have";G;"gold."
+   110 IF I$(1)="" THEN I$(1)="lamp":PRINT "You find a lamp."
+   120 G=G+10:PRINT "You find 10 gold."
+   130 INPUT "Go to the castle (Y/N)";A$
+   140 IF A$="Y" OR A$="y" THEN CHAIN "PART2.BAS"
+   150 PRINT "Goodbye, ";N$;". You end with";G;"gold."
+
+   PART2.BAS
+   10 COMMON N$,G,I$()
+   20 PRINT "You are in the castle, ";N$;". You have";G;"gold."
+   30 IF I$(2)="" THEN I$(2)="key":PRINT "You find a key."
+   40 G=G-5:PRINT "The guard takes 5 gold."
+   50 CHAIN "PART1.BAS",100
+
+The ``COMMON`` goes in each program that chains, and only the variables it
+names go across. ``PART2.BAS`` goes back to line 100, past the ``DIM``,
+because an array that came across already exists: a second ``DIM`` of it is
+``Duplicate Definition``.
+
+After a ``CHAIN``, the ``DEF FN`` lines have to run again, ``READ`` starts from
+the first ``DATA``, and ``ON ERROR`` is off. Without ``MERGE``, ``DEFINT`` has
+to be given again too. ``CHAIN`` works only between programs in the same
+dialect.
 
 
 Graphics
@@ -3515,579 +4088,6 @@ straight to ``PSET``. When the text is below the picture, they count the
 640x480 pixels of the whole screen. To get the picture's coordinates then,
 take 4 from y in modes 7 to 9 and 12, where the picture starts 4 pixels down,
 and halve both x and y in modes 4 to 9.
-
-
-Event Traps
-===========
-
-An event trap runs a subroutine when something happens: a few seconds going
-by, a new frame on the screen, the music running low, or a key or a button
-going down. Your program doesn't have to keep checking.
-
-Each trap has the same four statements. These are the ones for ``ON TIMER``:
-
-.. list-table::
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Statement
-     - What it does
-   * - ``ON TIMER(1) GOSUB 100``
-     - Sets the subroutine at line 100 to run every second. Line 0 takes
-       the subroutine away.
-   * - ``TIMER ON``
-     - Starts the trap.
-   * - ``TIMER OFF``
-     - Stops the trap.
-   * - ``TIMER STOP``
-     - Holds the trap. If the event happens while it's held, the
-       subroutine runs once at the next ``TIMER ON``.
-
-The subroutine runs between statements, and your program goes on where it
-was when the subroutine returns. While a subroutine runs, its own trap is
-held, so it doesn't run inside itself, but another trap's subroutine can.
-Traps wait while an ``ON ERROR`` handler runs, until its ``RESUME``.
-``RUN``, ``NEW``, ``CLEAR``, ``LOAD``, ``CHAIN``, and changing a line turn
-the traps off, and forget their subroutines.
-
-Keep a subroutine shorter than the time between its events. One that takes
-longer runs again as soon as it returns, and the rest of the program hardly
-gets a turn.
-
-Every Few Seconds
------------------
-
-``ON TIMER(N) GOSUB line`` runs the subroutine every N seconds, from .001 to
-86400. ``ON TIMER`` and ``TIMER ON`` start the wait over, so set the timer up
-once, before a loop.
-
-This counts down from 10, one number a second, while a clock ticks in the
-corner of the screen. The subroutine puts the cursor back where it found it,
-so the next number goes after the last one. ``POS(0)`` counts from 0 in
-dialect 4, so the dialect 4 version adds 1 for ``LOCATE``:
-
-.. tab:: Dialect 5
-
-   .. code-block:: text
-
-      10 CLS:ON TIMER(1) GOSUB 100:TIMER ON
-      20 FOR I=10 TO 1 STEP -1:PRINT I;
-      30 T#=TIMER(.001):WHILE TIMER(.001)-T#<1000:WEND
-      40 NEXT I:PRINT "Liftoff!":END
-      100 R=CSRLIN:C=POS(0)
-      110 LOCATE 1,72:PRINT TIME$;:LOCATE R,C:RETURN
-
-.. tab:: Dialect 4
-
-   .. code-block:: text
-
-      10 CLS:ON TIMER(1) GOSUB 100:TIMER ON
-      20 FOR I=10 TO 1 STEP -1:PRINT I;
-      30 T#=TIMER(.001):WHILE TIMER(.001)-T#<1000:WEND
-      40 NEXT I:PRINT "LIFTOFF!":END
-      100 R=CSRLIN:C=POS(0)+1
-      110 LOCATE 1,72:PRINT TIME$;:LOCATE R,C:RETURN
-
-Every Few Frames
-----------------
-
-``ON VSYNC(N) GOSUB line`` runs the subroutine every N frames, 1 to 32767.
-Leave out N to run it every frame. ``VSYNC ON``, ``VSYNC OFF``, and ``VSYNC
-STOP`` work as for the other traps. ``ON VSYNC`` and ``VSYNC ON`` start the
-count over. If the subroutine takes longer than N frames, it runs again right
-after it returns, and missed frames aren't made up. This sets one pixel a
-frame:
-
-.. code-block:: text
-
-   10 SCREEN 5:X=0
-   20 ON VSYNC GOSUB 100:VSYNC ON
-   30 GOTO 30
-   100 PSET (X,100),3:X=(X+1) MOD 320:RETURN
-
-When the Music Runs Low
------------------------
-
-``ON PLAY(N) GOSUB line`` runs the subroutine when the music in the
-background has less than N 60ths of a second left, 1 to 32767. It keeps the
-music going, by giving your program the time to play the next part before the
-music runs out. ``PLAY ON``, ``PLAY OFF``, and ``PLAY STOP`` work as for the
-other traps. This plays a phrase over and over, and plays it again a second
-before it ends:
-
-.. code-block:: text
-
-   10 ON PLAY(60) GOSUB 100:PLAY ON
-   20 GOSUB 100
-   30 GOTO 30
-   100 PLAY "MB T120 L8 CDEFGFED":RETURN
-
-The subroutine runs once, even for a phrase shorter than N, and runs again
-only after a ``PLAY`` adds more music. Music played with ``MF`` never runs
-it.
-
-When a Key or Button Goes Down
-------------------------------
-
-.. list-table::
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Statement
-     - What it does
-   * - ``ON KEYBOARD GOSUB line``
-     - Sets the subroutine to run when a key goes down.
-   * - ``ON GAMEPAD GOSUB line``
-     - Sets the subroutine to run when a button or the d-pad goes down on
-       any gamepad, the buttons of the triggers too.
-   * - ``ON TABLET GOSUB line``
-     - Sets the subroutine to run when a tablet button goes down, a finger
-       touches a touchscreen, or the scroll wheel moves.
-
-``KEYBOARD ON``, ``GAMEPAD ON``, and ``TABLET ON`` start the traps, and
-``OFF`` and ``STOP`` work as for the other traps.
-
-Several buttons that go down at once run the subroutine only once, so have
-it read ``KEYBOARD``, ``GAMEPAD``, or ``TABLET`` to see which are down.
-Letting a button go, moving a stick or the pointer, and a button already held
-down at ``ON`` don't run it. This prints ``KEY`` each time a key goes down,
-and ends at Escape:
-
-.. code-block:: text
-
-   10 ON KEYBOARD GOSUB 100:KEYBOARD ON
-   20 GOTO 20
-   100 IF KEYBOARD(41) THEN END
-   110 PRINT "KEY":RETURN
-
-
-Handling Errors
-===============
-
-An error usually stops the program. ``ON ERROR GOTO`` sends the program to an
-error handler instead. The handler deals with the error and goes back to the
-program with ``RESUME``. It can check ``ERR`` to see which error it was.
-
-.. list-table::
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Statement or function
-     - What it does
-   * - ``ON ERROR GOTO line``
-     - Sends the program to the handler at the line when an error happens.
-   * - ``ON ERROR GOTO 0``
-     - Turns the handler off. In the handler, it stops the program with the
-       error's message.
-   * - ``RESUME``
-     - Runs the statement with the error again.
-   * - ``RESUME 0``
-     - The same as ``RESUME``.
-   * - ``RESUME NEXT``
-     - Goes on with the statement after the error.
-   * - ``RESUME line``
-     - Goes on at the line.
-   * - ``ERR``
-     - The number of the error. `Error Messages`_ lists them.
-   * - ``ERL``
-     - The line the error was in, or 65535 in direct mode.
-   * - ``ERROR N``
-     - Makes error N happen. Without a handler, it stops the program.
-
-This program divides two numbers. When the second one is 0, the handler says
-so and asks again, instead of the program stopping:
-
-.. code-block:: text
-
-   10 ON ERROR GOTO 100
-   20 INPUT "Two numbers";A,B
-   30 C=A/B:PRINT A;"divided by";B;"is";C
-   40 GOTO 20
-   100 IF ERR=11 THEN PRINT "Can't divide by zero":RESUME 20
-   110 ON ERROR GOTO 0
-   RUN
-   Two numbers? 10,4
-    10 divided by 4 is 2.5
-   Two numbers? 5,0
-   Can't divide by zero
-   Two numbers?
-
-Error 11 is ``Division by zero``. The handler checks ``ERR`` for it, and
-``RESUME 20`` goes back for new numbers. Any other error gets to line 110,
-which stops the program with that error's message. Line 30 works out the
-answer before it prints, so nothing is printed when the division fails. A
-handler ends with ``RESUME``, ``ON ERROR GOTO 0``, or ``END``.
-
-An error inside the handler stops the program. Ctrl-C is not an error, so it
-stops the program too. A reply to ``INPUT`` that doesn't fit is not an error
-either: BASIC asks again, as `Asking the User`_ shows.
-
-A division by zero, or an overflow of a single or a double, goes to the
-handler when there is one. Without one, dialect 4 stops the program, and
-dialect 5 prints the message and goes on.
-
-
-Files
-=====
-
-Files and Directories
----------------------
-
-``FILES`` lists the files in the current directory. A directory holds files,
-and other directories, so related files can be kept together. This makes a
-directory for games and saves a program in it:
-
-.. code-block:: text
-
-   MKDIR "GAMES"
-   SAVE "GAMES/HELLO.BAS"
-   CHDIR "GAMES"
-   FILES
-   MSC0:/GAMES
-       55 HELLO.BAS
-
-After ``CHDIR "GAMES"``, ``GAMES`` is the current directory, so ``FILES``,
-``SAVE``, and ``LOAD`` work there without the ``GAMES/``. ``CHDIR ".."`` goes
-back up. ``FILES`` shows the current directory and its drive first, then each
-file with its size in bytes.
-
-.. list-table::
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Statement
-     - What it does
-   * - ``FILES``
-     - Lists the files and directories in the current directory.
-   * - ``FILES "*.BAS"``
-     - Lists the ones that match a pattern.
-   * - ``KILL "OLD.BAS"``
-     - Removes a file. A pattern removes every file that matches.
-   * - ``NAME "A.BAS" AS "B.BAS"``
-     - Renames a file or a directory, or moves it to another directory on
-       the same drive. A file that already has the new name is replaced.
-   * - ``CHDIR "GAMES"``
-     - Makes a directory the current one. A drive name alone, as in
-       ``CHDIR "MSC0:"``, changes drive.
-   * - ``MKDIR "GAMES"``
-     - Makes a directory.
-   * - ``RMDIR "GAMES"``
-     - Removes a directory, which must be empty.
-
-In a pattern, ``*`` matches any run of characters and ``?`` matches any one.
-A ``.`` is a character like any other, so ``*.*`` matches only names with a
-``.`` in them, and ``*`` matches every name. A pattern works only in the last
-part of a path. ``FILES`` stops at ``--MORE--`` when the screen is full.
-
-Close a file before you ``KILL`` or ``NAME`` it, or it can give ``File already
-open``. The drives, and the characters a name can have, are in
-:ref:`port-filesystems`.
-
-Saving Scores and Other Data
-----------------------------
-
-This game keeps its high score in a file:
-
-.. code-block:: text
-
-   10 ON ERROR GOTO 200
-   20 OPEN "HISCORE.DAT" FOR INPUT AS #1
-   30 INPUT #1,HS,PN$
-   40 CLOSE 1
-   50 ON ERROR GOTO 0
-   60 PRINT "High score";HS;"by ";PN$
-   70 INPUT "Your score";S
-   80 IF S<=HS THEN END
-   90 INPUT "Your name";PN$
-   100 OPEN "HISCORE.NEW" FOR OUTPUT AS #1
-   110 WRITE #1,S,PN$
-   120 CLOSE 1
-   130 NAME "HISCORE.NEW" AS "HISCORE.DAT"
-   140 END
-   200 HS=1000:PN$="RDT":CLOSE 1
-   210 RESUME 50
-
-The first time it runs there's no ``HISCORE.DAT``, so line 20 has an error,
-and the error handler at line 200 sets a high score to beat, as `Handling
-Errors`_ explains. ``WRITE #`` puts commas between the items and quotation
-marks around the strings, the way ``INPUT #`` reads them back. The new score
-goes into ``HISCORE.NEW`` first, and ``NAME`` replaces ``HISCORE.DAT`` with it
-only once it's written, so the old score is never lost halfway. A program that
-has to be sure can also look for ``HISCORE.NEW`` when ``HISCORE.DAT`` is
-missing.
-
-These open and close files, and devices such as a MIDI instrument, which are
-read and written like files. A file number is 1 to 15. In ``OPEN`` and
-``CLOSE``, the ``#`` in front of a file number can be left out.
-
-.. list-table::
-   :widths: 40 60
-   :header-rows: 1
-
-   * - Statement
-     - What it does
-   * - ``OPEN "NAME" FOR OUTPUT AS #1``
-     - Opens a file to write, as file 1. It empties the file first, or
-       makes it.
-   * - ``OPEN "NAME" FOR INPUT AS #1``
-     - Opens a file to read.
-   * - ``OPEN "NAME" FOR APPEND AS #1``
-     - Opens a file to add to its end, or makes it.
-   * - ``CLOSE 1``
-     - Closes file 1. ``CLOSE 1,2`` closes both.
-   * - ``CLOSE``
-     - Closes every file.
-   * - ``RESET``
-     - The same as ``CLOSE``.
-
-``END``, ``RUN``, ``NEW``, and ``LOAD`` close every file. ``STOP`` and an
-error leave them open.
-
-These write to a file and read from it:
-
-.. list-table::
-   :widths: 40 60
-   :header-rows: 1
-
-   * - Statement or function
-     - What it does
-   * - ``PRINT #1,items``
-     - Writes the items as ``PRINT`` shows them.
-   * - ``PRINT #1,USING "##.##";items``
-     - Writes the items as ``PRINT USING`` shows them.
-   * - ``WRITE #1,items``
-     - Writes the items with commas between them and quotation marks
-       around the strings.
-   * - ``INPUT #1,variables``
-     - Reads items, as ``INPUT`` reads a reply.
-   * - ``LINE INPUT #1,A$``
-     - Reads a whole line.
-   * - ``INPUT$(N,1)``
-     - Reads N characters, line ends included.
-   * - ``EOF(1)``
-     - -1 when there is nothing more to read, else 0.
-   * - ``LOF(1)``
-     - The length of the file in bytes.
-   * - ``LOC(1)``
-     - The position in the file: how many bytes come before the next one
-       read or written.
-
-A device reads the same way as a file. This prints the bytes that a MIDI
-keyboard sends as keys are played:
-
-.. code-block:: text
-
-   10 OPEN "MIDI0:" FOR INPUT AS #1
-   20 PRINT ASC(INPUT$(1,1));
-   30 GOTO 20
-   RUN
-    144  56  109  144  55  61  144  57  66  128  56  109  128  55  61
-
-``INPUT$`` waits for each byte, so the program waits for the keyboard. Press
-Ctrl-C to stop it.
-
-In a file, ``TAB`` counts columns as it does on the screen, from 0 in dialect 4
-and from 1 in dialect 5.
-
-
-Database Files
-==============
-
-A database file is a file of records, all the same length. A program can
-read or write any record by its number, without reading the ones before it.
-GW-BASIC calls these random files.
-
-This keeps 10 high scores in the 10 records of a database file:
-
-.. code-block:: text
-
-   10 OPEN "SCORES.DAT" FOR RANDOM AS #1 LEN=14
-   20 FIELD 1,10 AS NM$,4 AS SC$
-   30 NN$="Ann":NS=500:GOSUB 200
-   40 NN$="Bob":NS=900:GOSUB 200
-   50 NN$="Cy":NS=700:GOSUB 200
-   60 FOR P=1 TO 10:GET 1,P:IF CVS(SC$) THEN PRINT P;NM$;CVS(SC$)
-   70 NEXT P:CLOSE 1:END
-   200 REM Add score NS by name NN$
-   210 GET 1,10:IF CVS(SC$)>=NS THEN RETURN
-   220 FOR I=10 TO 2 STEP -1
-   230   GET 1,I-1:IF CVS(SC$)>=NS THEN 250
-   240   PUT 1,I:NEXT I
-   250 LSET NM$=NN$:LSET SC$=MKS$(NS):PUT 1,I:RETURN
-   RUN
-    1 Bob        900
-    2 Cy         700
-    3 Ann        500
-
-Line 10 opens the file with records of 14 bytes, and line 20 splits each
-record into two fields: 10 bytes of name in ``NM$`` and 4 bytes of score in
-``SC$``. A field is always a string, so a number goes into one through a
-function that turns it into a string, here ``MKS$``, and comes back out
-through ``CVS``. Lines 30 to 50 add three scores, and line 60 prints the
-table.
-
-The subroutine at line 200 adds a score. It starts at position 10 and works up,
-moving each lower score down a position, until it finds one at least as high.
-``GET`` and ``PUT`` use the same fields, so a ``GET`` followed by a ``PUT`` to
-the next number moves a record. ``LSET`` puts the new name and score into the
-fields, and the last ``PUT`` writes them. A record that was never written
-reads as zeros, so a new file needs no setting up, and line 60 skips the
-empty positions.
-
-Records and Fields
-------------------
-
-.. list-table::
-   :widths: 40 60
-   :header-rows: 1
-
-   * - Statement or function
-     - What it does
-   * - ``OPEN "NAME" FOR RANDOM AS #1 LEN=14``
-     - Opens a database file as file 1, with records of 14 bytes. A record
-       is 1 to 255 bytes, or 128 when ``LEN`` is left out.
-   * - ``FIELD 1,10 AS NM$,4 AS SC$``
-     - Splits each record into fields, with a string variable for each.
-   * - ``LSET NM$=A$``
-     - Puts ``A$`` into the field at the left, with spaces after it. A
-       longer string is cut to fit.
-   * - ``RSET NM$=A$``
-     - The same, at the right.
-   * - ``PUT 1,N``
-     - Writes the fields as record N.
-   * - ``PUT 1``
-     - Writes the next record.
-   * - ``GET 1,N``
-     - Reads record N into the fields.
-   * - ``GET 1``
-     - Reads the next record.
-   * - ``LOF(1)``
-     - The length of the file in bytes. Divide it by the length of a record
-       to get the number of records.
-   * - ``LOC(1)``
-     - The number of the record last read or written.
-   * - ``EOF(1)``
-     - -1 after a ``GET`` of a record that isn't all in the file.
-
-Change a field only with ``LSET`` or ``RSET``. ``NM$="Bob"`` or ``INPUT NM$``
-makes ``NM$`` an ordinary variable again, no longer part of the record. To
-ask for a name, ``INPUT`` it into another variable, then ``LSET`` the field.
-
-Numbers in Records
-------------------
-
-A field holds a string, so a number goes into a record through these
-functions:
-
-.. list-table::
-   :widths: 30 70
-   :header-rows: 1
-
-   * - Function
-     - What it gives
-   * - ``MKI$(N)``
-     - An integer as a 2-byte string.
-   * - ``MKS$(N)``
-     - A single as a 4-byte string.
-   * - ``MKD$(N)``
-     - A double as an 8-byte string.
-   * - ``CVI(A$)``
-     - The integer back from a 2-byte string.
-   * - ``CVS(A$)``
-     - The single back from a 4-byte string.
-   * - ``CVD(A$)``
-     - The double back from an 8-byte string.
-
-``MKI$`` makes a fraction whole as ``CINT`` does, which is different in each
-dialect, as `Converting Between Types`_ shows.
-
-
-Programs That Run Programs
-==========================
-
-A program can run another program from a file. ``RUN`` starts it fresh, and
-``CHAIN`` passes it variables:
-
-.. list-table::
-   :widths: 45 55
-   :header-rows: 1
-
-   * - Statement
-     - What it does
-   * - ``RUN "GAME.BAS"``
-     - Runs the program in the file. Its variables start empty, and open
-       files are closed.
-   * - ``RUN "GAME.BAS",R``
-     - The same, but open files stay open.
-   * - ``LOAD "GAME.BAS",R``
-     - The same as ``RUN "GAME.BAS",R``.
-   * - ``COMMON N$,G,I$()``
-     - Names the variables that ``CHAIN`` passes. An array needs ``()``
-       after its name.
-   * - ``CHAIN "PART2.BAS"``
-     - Runs the program in the file, and passes it the variables that
-       ``COMMON`` names. Open files stay open.
-   * - ``CHAIN "PART2.BAS",100``
-     - The same, starting at line 100.
-   * - ``CHAIN "PART2.BAS",,ALL``
-     - Passes every variable.
-   * - ``CHAIN "PART2.BAS",100,ALL``
-     - Starts at line 100 and passes every variable.
-   * - ``CHAIN MERGE "MORE.BAS",1000``
-     - Adds the file's lines to the program instead of replacing it, then
-       goes on at line 1000.
-   * - ``CHAIN MERGE "MORE.BAS",1000,ALL``
-     - The same, passing every variable.
-   * - ``CHAIN MERGE "MORE.BAS",1000,DELETE 1000-1990``
-     - Deletes lines 1000 to 1990 first.
-
-A menu can run each program, and each program runs the menu again when it's
-done:
-
-.. code-block:: text
-
-   10 PRINT "1 Times table  2 Countdown  3 Quit"
-   20 INPUT "Choice";C
-   30 IF C=1 THEN RUN "TIMES.BAS"
-   40 IF C=2 THEN RUN "COUNT.BAS"
-   50 IF C=3 THEN END
-   60 GOTO 20
-
-``TIMES.BAS`` ends with ``RUN "MENU.BAS"``, and so does ``COUNT.BAS``.
-
-A program too big for memory can be split into parts that ``CHAIN`` to each
-other. This game passes the player's name, gold, and things found between a
-cave and a castle:
-
-.. code-block:: text
-
-   PART1.BAS
-   10 COMMON N$,G,I$()
-   20 DIM I$(3)
-   30 INPUT "Your name";N$
-   100 PRINT "You are in the cave, ";N$;". You have";G;"gold."
-   110 IF I$(1)="" THEN I$(1)="lamp":PRINT "You find a lamp."
-   120 G=G+10:PRINT "You find 10 gold."
-   130 INPUT "Go to the castle (Y/N)";A$
-   140 IF A$="Y" OR A$="y" THEN CHAIN "PART2.BAS"
-   150 PRINT "Goodbye, ";N$;". You end with";G;"gold."
-
-   PART2.BAS
-   10 COMMON N$,G,I$()
-   20 PRINT "You are in the castle, ";N$;". You have";G;"gold."
-   30 IF I$(2)="" THEN I$(2)="key":PRINT "You find a key."
-   40 G=G-5:PRINT "The guard takes 5 gold."
-   50 CHAIN "PART1.BAS",100
-
-The ``COMMON`` goes in each program that chains, and only the variables it
-names go across. ``PART2.BAS`` goes back to line 100, past the ``DIM``,
-because an array that came across already exists: a second ``DIM`` of it is
-``Duplicate Definition``.
-
-After a ``CHAIN``, the ``DEF FN`` lines have to run again, ``READ`` starts from
-the first ``DATA``, and ``ON ERROR`` is off. Without ``MERGE``, ``DEFINT`` has
-to be given again too. ``CHAIN`` works only between programs in the same
-dialect.
 
 
 Memory
