@@ -22,19 +22,23 @@ Click the screen, type in a program, and try it out:
 from anywhere on the web, too. Ctrl-Shift-V pastes, and Ctrl-Shift-C copies
 what you select with the mouse.
 
-To run the original IBM PC BASIC samples and the Breakoff game, type
-``RUN "ROM:SAMPLES.BAS"``.
-
 Your browser keeps your saved programs between visits, but remember to save
 before you close this page. ``SAVE "MYPROG"`` saves your program, ``LOAD
 "MYPROG"`` brings it back, and ``FILES`` lists what you have saved.
 
-You can |basic-download|. Unpack ``basic.sav`` as described in
-:ref:`Opening a .sav <port-open-sav>`. Programs are saved as plain text, not
-tokens.
+You can |basic-download|. :ref:`Opening a .sav <port-open-sav>` shows how to
+copy the programs out of it. The programs are plain text files that any text
+editor can read. The save file may also be moved to any other Picocomputer.
 
-This manual is organized by what you want to do. The `Index of Keywords`_ at
-the end lists every statement and function by name.
+``RUN "ROM:SAMPLES.BAS"`` will launch a menu of games and samples from the
+original IBM PC BASIC along with the Breakoff game.
+
+The Picocomputer has a BASIC built just for it, with a brand new floating point
+library, a new garbage collector without the long pauses of the old BASICs, and
+nearly 64 KB for your programs.
+
+This page is organized by what you want to do. The `Index of Keywords`_ at the
+end lists every statement and function by name.
 
 .. |basic-download| raw:: html
 
@@ -58,50 +62,35 @@ the end lists every statement and function by name.
    </script>
 
 
-.. OUTLINE. Each comment below is a note between the owner and the writer. It
-   says what its section holds, and it goes away when the section is written.
-   Every statement, function, and operator is explained in the section where
-   it is used, and the index at the end links to it. Where the dialects
-   differ, the section says so. Nothing on the page says how BASIC works
-   inside.
-   The introduction is for trying things out, and people will skip it. All of
-   it is repeated in the sections, in full: RUN and Ctrl-C, copy and paste,
-   SAVE, LOAD, FILES, plain text. Only the download is not, because it is only
-   for the web player.
-   The page does not recommend a dialect for new programs.
-
-
 Two Dialects
 ============
 
-The Picocomputer has a BASIC built just for it, with a brand new floating point
-library, a new garbage collector without the long pauses of the old BASICs, and
-nearly 64 KB for your programs. It started from Microsoft's
-original 6502 BASIC and learned the rest from GW-BASIC, now that Microsoft has
-released the source code of both. Today, only 8% of its code is left from the
-original.
+Picocomputer BASIC speaks two dialects, so it can run programs from two eras.
+Dialect 4 is the BASIC of the first home computers, based on Microsoft's 6502
+BASIC. It's the language of *Creative Computing* magazine and of David Ahl's
+*BASIC Computer Games*, so you can type in those listings and play them.
+Dialect 5 is the more modern BASIC of the PC, based on GW-BASIC.
 
-It speaks two dialects, so it can run programs from two eras. Dialect 4 is the
-BASIC of the first home computers. It's the language of *Creative Computing*
-magazine and of David Ahl's *BASIC Computer Games*, so you can type in those
-listings and play them. Dialect 5 is the more modern BASIC of the PC, based on
-GW-BASIC.
-
-Choosing a Dialect
+Switching Dialects
 ------------------
 
-``NEW DIALECT 4`` and ``NEW DIALECT 5`` switch dialects. Like ``NEW``, they
-clear the program in memory, so save it first.
+BASIC starts in dialect 5. ``NEW DIALECT 4`` and ``NEW DIALECT 5`` switch
+dialects. Like ``NEW``, they erase the program in memory, so save it first.
 
-Saved programs remember their dialect, and ``LOAD`` switches to it for you. A
-program from somewhere else loads in the dialect you are in. To have it always
-load in dialect 4, make this the first line of the file, with no line number:
+Saving a program records its dialect in the file, so that when you load it
+later, it comes back in the correct dialect.
 
-.. code-block:: text
+A program that you wrote in a text editor, or that another BASIC saved as
+text, has no dialect recorded, so it loads in the dialect you are in. Switch to
+the dialect it needs before you load it. `Picking the Dialect`_ shows how to
+tell which dialect a listing needs, and `Saving and Loading`_ shows how to save
+a GW-BASIC program as text.
 
-   REM DIALECT 4
+To load the file without switching first, record the dialect in the file
+yourself. With a text editor, make ``REM DIALECT 4`` or ``REM DIALECT 5`` the
+first line of the file, with no line number.
 
-BASIC can start in either dialect. `Booting to BASIC`_ shows how.
+`Booting to BASIC`_ shows how to start BASIC in dialect 4.
 
 How They Differ
 ---------------
@@ -125,9 +114,9 @@ Most of BASIC is the same in both dialects. These are the differences:
      - A name can be 40 characters long, and all of them count. ``TOTAL`` and
        ``SCORE`` are fine.
    * - Capitals
-     - Everything you type is in capitals, including strings, file names, and
-       ``INPUT``.
-     - Strings, file names, and ``INPUT`` can be in upper and lower case.
+     - A letter you type becomes a capital, even in a string, a file name, or a
+       reply to ``INPUT``.
+     - Strings, file names, and replies to ``INPUT`` keep the case you type.
    * - Columns
      - ``TAB`` and ``POS`` count from 0. A ``TAB`` to a column already passed
        does nothing.
@@ -139,37 +128,39 @@ Most of BASIC is the same in both dialects. These are the differences:
    * - ``FOR I=5 TO 1``
      - Runs once.
      - Doesn't run at all.
-   * - ``NEXT``
-     - A loop can have a second ``NEXT``, in an ``IF`` for example.
-     - A loop has a single ``NEXT``, below its ``FOR``.
-   * - ``DATA abc``, with no quotes
-     - Reads as ``ABC``.
-     - Reads as ``abc``.
-   * - Division by zero, and overflow of a single or a double
+   * - ``FOR`` and ``NEXT``
+     - ``NEXT`` uses the stack. Any ``NEXT`` the program reaches continues the
+       loop that started last.
+     - ``NEXT`` uses the syntax. A loop has a single ``NEXT``, the one that
+       follows its ``FOR`` in the program.
+   * - Division by zero, and overflow of a single or a double, with no ``ON
+       ERROR`` handler
      - The program stops with an error.
-     - BASIC prints the message and goes on with the largest number of that
-       type. With ``ON ERROR``, it goes to the handler.
+     - BASIC prints the error message, and the program goes on with the
+       largest single or double as the result.
    * - Messages
      - ``?SYNTAX ERROR IN 10``, ``BREAK IN 20``
      - ``Syntax error in 10``, ``Break in 20``
 
-The rest of this manual shows messages the way dialect 5 prints them.
+The rest of this page shows messages the way dialect 5 prints them.
 
 
 The Swap File
 =============
 
-BASIC uses a swap file to give you nearly 64 KB for your programs. It's inside
-BASIC's :ref:`save file <port-sav>`.
+BASIC uses a swap file as memory, which is how it gives you nearly 64 KB for
+your programs. The swap file is inside BASIC's save file, ``basic.sav``, which
+BASIC makes when it starts. :ref:`Save Files <port-sav>` lists where each
+machine keeps it.
+
+On an :doc:`pico`, ``basic.sav`` is on the USB drive, so you need a USB drive
+to run BASIC. ``SAVE`` puts your programs on the same drive, as files of their
+own.
 
 .. warning::
 
-   Don't remove the drive with the save file while you're using BASIC. BASIC
-   will stop, and you'll lose everything you haven't saved.
-
-On an RP6502-PICO, the save file is on the USB drive, beside ``basic.rp6502``.
-If you installed BASIC, the save file goes in the directory you start BASIC
-from. Either way, BASIC needs a USB drive.
+   Don't remove the drive that holds ``basic.sav`` while you're using BASIC.
+   BASIC will stop, and you'll lose everything you haven't saved.
 
 
 Writing a Program
