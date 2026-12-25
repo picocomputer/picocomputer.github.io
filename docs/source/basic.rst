@@ -1565,6 +1565,108 @@ When N is 0, or more than the lines in the list, BASIC goes on with the next
 statement.
 
 
+Colors and Palettes
+===================
+
+BASIC puts two things on the screen. ``PRINT`` writes text to the terminal,
+and the drawing statements draw a picture in a graphics mode. Both get their
+colors from a palette.
+
+A palette is a numbered list of colors. A program picks a color by its number
+in the palette, and it can change the color that a number shows. Everything
+already on the screen in that number changes with it.
+
+The text and the picture each have a palette, and a current color: the color
+of what is printed or drawn next.
+
+.. list-table::
+   :widths: 40 30 30
+   :header-rows: 1
+
+   * -
+     - Text
+     - Picture
+   * - Colors in the palette
+     - 256
+     - 2, 4, or 16, by the graphics mode
+   * - Picks the current color
+     - ``PRINT COLOR(``
+     - ``COLOR``
+   * - Changes a color of the palette
+     - ``PRINT PALETTE(``
+     - ``PALETTE``
+
+This section shows a little of each. `Printing`_ and `Graphics`_ explain them
+in full.
+
+The Built-In Colors
+-------------------
+
+The palettes start with the built-in colors, which the VGA page shows in a
+chart under :ref:`Colors and Palettes <vga-colors>`. Colors 0 to 7 are black,
+red, green, yellow, blue, magenta, cyan, and white, and 8 to 15 are the same
+colors, bright.
+
+The text has all 256. A graphics mode with 16 colors starts with the first 16,
+and a mode with 4 colors with the first 4. A mode with 2 colors starts with
+black and white.
+
+Making a Color
+--------------
+
+A color mixes red, green, and blue, each 0 to 31. Put this function in your
+program to make one:
+
+.. code-block:: text
+
+   10 DEF FNRGB(R,G,B)=32+R+64*G+2048*B
+
+``FNRGB(31,0,0)`` is bright red, and ``FNRGB(31,31,31)`` is white.
+
+The 32 is the alpha bit of the color, which makes it solid. A color without
+it, as in ``FNRGB(31,0,0)-32``, is see-through. That is for text over a
+picture: where the text is see-through, the picture shows. The background of
+normal text is see-through, so the picture shows around the letters. `Text
+With the Picture`_ explains how to use it.
+
+Coloring Text
+-------------
+
+``COLOR(`` in a ``PRINT`` picks the color of the text after it, and
+``COLOR()`` goes back to the normal color:
+
+.. code-block:: text
+
+   PRINT COLOR(12);"HELLO WORLD";COLOR()
+
+Colors 16 to 231 are a color cube, with red, green, and blue each 0 to 5. Put
+this function in your program to pick a color from the cube. This prints in
+orange:
+
+.. code-block:: text
+
+   10 DEF FNCUBE(R,G,B)=16+36*R+6*G+B
+   20 PRINT COLOR(FNCUBE(5,2,0));"HELLO WORLD";COLOR()
+
+`Clearing the Screen, Text Colors, and the Cursor`_ explains it in full.
+
+Coloring a Picture
+------------------
+
+``PALETTE`` changes a color of the picture's palette, and ``COLOR`` picks the
+color to draw in. This draws an orange circle:
+
+.. code-block:: text
+
+   10 DEF FNRGB(R,G,B)=32+R+64*G+2048*B
+   20 SCREEN 2
+   30 PALETTE 1,FNRGB(31,16,0)
+   40 COLOR 1
+   50 CIRCLE (160,120),50
+
+`Drawing Colors`_ explains them in full.
+
+
 Printing
 ========
 
@@ -1868,20 +1970,11 @@ and color the text after them:
 That prints ``ERROR:`` in bright red and ``DISK FULL`` in the normal color.
 The ``(`` comes right after the word, with no space.
 
-The 256 colors are the built-in palette, which the VGA page shows in a chart
-under :ref:`Colors and Palettes <vga-colors>`. 0 to 7 are black, red, green,
-yellow, blue, magenta, cyan, and white, and 8 to 15 are the bright ones.
-GW-BASIC numbers its colors differently, so a ported program may need its
-colors changed. A color above 255 is an ``Illegal function call``.
-
-Normal text is color 7 on a background of color 0. ``PALETTE(`` changes what
-a color looks like, and text already on the screen in that color changes with
-it. `Colors`_ shows how to make a color for it.
+Normal text is color 7 on a background of color 0. `Colors and Palettes`_
+lists the colors, and shows how to make a color for ``PALETTE(``.
 
 ``NEW``, ``LOAD``, and ``SCREEN`` with no number put the text back in its
 normal colors, as ``PRINT COLOR();PALETTE();`` does.
-
-To color what you draw in a graphics mode, see `Colors`_.
 
 The cursor shapes are 0 the normal cursor, 1 and 2 a block, 3 and 4 an
 underline, and 5 and 6 a bar, blinking or steady.
@@ -2265,29 +2358,16 @@ corner, so ``PSET STEP (2,0)`` sets the pixel 2 to the right of the last
 one. A new mode puts the last point in the middle of the screen, and
 ``POINT``, under `Points`_, tells you where it is.
 
-Colors
-------
+Drawing Colors
+--------------
 
-The palette is the list of colors that a mode can show. A pixel holds a
-palette index, the number of a color in the palette: 0 and 1 in a mode with 2
-colors, 0 to 3 with 4 colors, or 0 to 15 with 16 colors. So the highest
-palette index is 1, 3, or 15. ``COLOR`` and the drawing statements take a
-palette index, and ``PALETTE`` sets the color that a palette index shows.
-Change that color, and everything already drawn with that palette index
-changes with it.
+A pixel holds a palette index, the number of a color in the palette of the
+mode: 0 and 1 in a mode with 2 colors, 0 to 3 with 4 colors, or 0 to 15 with
+16 colors. `Colors and Palettes`_ explains palettes, and ``FNRGB``, which
+makes a color.
 
-A color for ``PALETTE`` mixes red, green, and blue, each 0 to 31. Put this
-function in your program to make one:
-
-.. code-block:: text
-
-   10 DEF FNRGB(R,G,B)=32+R+64*G+2048*B
-
-``FNRGB(31,0,0)`` is bright red, and ``FNRGB(31,31,31)`` is white. The 32 makes
-the color solid. The VGA page explains the colors in full under :ref:`Colors
-and Palettes <vga-colors>`.
-
-``COLOR`` sets the color that you draw in, and the background:
+``COLOR`` sets the palette index that you draw in, and the background.
+``PALETTE`` sets the color that a palette index shows:
 
 .. code-block:: text
 
@@ -2311,14 +2391,7 @@ and Palettes <vga-colors>`.
    * - ``PALETTE``
      - Puts the palette back to the colors that the mode starts with.
 
-A new mode draws in the highest palette index, on a background of 0. With 2
-colors, its palette starts as black and white. With 4 or 16 colors, it starts
-as the first 4 or 16 colors of the built-in palette, which the VGA page shows
-in a chart under :ref:`Colors and Palettes <vga-colors>`.
-
-Every color you give, in ``COLOR``, ``PALETTE``, and the drawing statements,
-must be a palette index of the mode: a higher one is an ``Illegal function
-call``.
+A new mode draws in the highest palette index, on a background of 0.
 
 This draws a disc once, and then makes it flash red and blue by changing the
 color of palette index 1:
@@ -2335,9 +2408,6 @@ color of palette index 1:
 
 In a loop that draws in many colors, give the color in the drawing statement,
 as in ``PSET (X,Y),C``. It's faster than a ``COLOR`` each time.
-
-To color text, use ``PRINT COLOR(``, under `Clearing the Screen, Text Colors,
-and the Cursor`_.
 
 Points
 ------
@@ -2915,16 +2985,14 @@ mode that has them. This shows a 320x180 picture with 7 rows of text below it:
 Text over the picture is 40 columns wide in a 320-wide mode, and 80 in a
 640-wide mode. Text below the picture is always 80 columns wide.
 
-Color the text with ``PRINT COLOR(``, as on the text screen.
-
 The background of normal text, color 0, is see-through, so text over the
 picture shows the picture behind its letters. For a solid black background,
 use color 16, as in ``PRINT COLOR(,16);``.
 
 To make a color of the text see-through, take the 32 out of the color you
-give it. ``PRINT PALETTE(9,FNRGB(31,0,0)-32);`` makes color 9 see-through,
-with ``FNRGB`` from `Colors`_. Letters printed in color 9 then show the
-picture through their background.
+give it, as `Making a Color`_ shows. ``PRINT PALETTE(9,FNRGB(31,0,0)-32);``
+makes color 9 see-through. Letters printed in color 9 then show the picture
+through their background.
 
 ``VIEW PRINT`` sets a text window, the lines that ``PRINT`` writes in and
 scrolls, while the rest of the text stays put. It has nothing to do with
@@ -4269,16 +4337,17 @@ GW-BASIC programs draw the same pictures here, with a few changes:
      - Leave the aspect out. The pixels are square.
    * - ``COLOR b,p`` in ``SCREEN 1``, which picks the background and a
        set of colors
-     - Set the colors of the palette indexes with ``PALETTE``, as `Colors`_
-       shows.
+     - Set the colors of the palette indexes with ``PALETTE``, as `Drawing
+       Colors`_ shows.
    * - ``PALETTE`` colors
-     - Make the colors with ``FNRGB``, from `Colors`_.
+     - Make the colors with ``FNRGB``, from `Making a Color`_.
    * - ``COLOR f,b`` in ``SCREEN 7``, where b changes what color 0 looks
        like
-     - ``COLOR f:PALETTE 0,FNRGB(r,g,b)``. ``FNRGB`` is in `Colors`_.
+     - ``COLOR f:PALETTE 0,FNRGB(r,g,b)``. ``FNRGB`` is in `Making a
+       Color`_.
    * - ``COLOR f,b`` on the text screen
-     - ``PRINT COLOR(f,b);``, with the colors numbered as `Clearing the
-       Screen, Text Colors, and the Cursor`_ shows.
+     - ``PRINT COLOR(f,b);``, with the colors numbered as `The Built-In
+       Colors`_ shows.
    * - ``COLOR f`` before a ``PRINT`` in a graphics mode, to color the text
      - ``PRINT COLOR(f);``. Keep the ``COLOR f`` too if the program draws
        after it.
@@ -4599,7 +4668,8 @@ Index of Keywords
    * - ``CLS``
      - `Clearing the Screen, Text Colors, and the Cursor`_, `Clearing the Screen`_
    * - ``COLOR``
-     - `Clearing the Screen, Text Colors, and the Cursor`_, `Colors`_
+     - `Colors and Palettes`_, `Clearing the Screen, Text Colors, and the
+       Cursor`_, `Drawing Colors`_
    * - ``COMMON``
      - `Programs That Run Programs`_
    * - ``CONT``
@@ -4765,7 +4835,8 @@ Index of Keywords
    * - ``PAINT``
      - `Filling`_
    * - ``PALETTE``
-     - `Clearing the Screen, Text Colors, and the Cursor`_, `Colors`_
+     - `Colors and Palettes`_, `Clearing the Screen, Text Colors, and the
+       Cursor`_, `Drawing Colors`_
    * - ``PCOPY``
      - `Pages and Animation`_
    * - ``PEEK``
