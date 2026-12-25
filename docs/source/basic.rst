@@ -2292,369 +2292,6 @@ a number variable is a ``Syntax error``, and the message gives the number of
 the ``DATA`` line, so you can find the item to fix.
 
 
-Files
-=====
-
-Files and Directories
----------------------
-
-``FILES`` lists the files in the current directory. A directory holds files,
-and other directories, so related files can be kept together. This makes a
-directory for games and saves a program in it:
-
-.. code-block:: text
-
-   MKDIR "GAMES"
-   SAVE "GAMES/HELLO.BAS"
-   CHDIR "GAMES"
-   FILES
-   MSC0:/GAMES
-       55 HELLO.BAS
-
-After ``CHDIR "GAMES"``, ``GAMES`` is the current directory, so ``FILES``,
-``SAVE``, and ``LOAD`` work there without the ``GAMES/``. ``CHDIR ".."`` goes
-back up. ``FILES`` shows the current directory and its drive first, then each
-file with its size in bytes.
-
-.. list-table::
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Statement
-     - What it does
-   * - ``FILES``
-     - Lists the files and directories in the current directory.
-   * - ``FILES "*.BAS"``
-     - Lists the ones that match a pattern.
-   * - ``KILL "OLD.BAS"``
-     - Removes a file. A pattern removes every file that matches.
-   * - ``NAME "A.BAS" AS "B.BAS"``
-     - Renames a file or a directory, or moves it to another directory on
-       the same drive. A file that already has the new name is replaced.
-   * - ``CHDIR "GAMES"``
-     - Makes a directory the current one. A drive name alone, as in
-       ``CHDIR "MSC0:"``, changes drive.
-   * - ``MKDIR "GAMES"``
-     - Makes a directory.
-   * - ``RMDIR "GAMES"``
-     - Removes a directory, which must be empty.
-
-In a pattern, ``*`` matches any run of characters and ``?`` matches any one.
-A ``.`` is a character like any other, so ``*.*`` matches only names with a
-``.`` in them, and ``*`` matches every name. A pattern works only in the last
-part of a path. ``FILES`` stops at ``--MORE--`` when the screen is full.
-
-Close a file before you ``KILL`` or ``NAME`` it, or it can give ``File already
-open``. The drives, and the characters a name can have, are in
-:ref:`port-filesystems`.
-
-Saving Scores and Other Data
-----------------------------
-
-This game keeps its high score in a file:
-
-.. code-block:: text
-
-   10 ON ERROR GOTO 200
-   20 OPEN "HISCORE.DAT" FOR INPUT AS #1
-   30 INPUT #1,HS,PN$
-   40 CLOSE 1
-   50 ON ERROR GOTO 0
-   60 PRINT "High score";HS;"by ";PN$
-   70 INPUT "Your score";S
-   80 IF S<=HS THEN END
-   90 INPUT "Your name";PN$
-   100 OPEN "HISCORE.NEW" FOR OUTPUT AS #1
-   110 WRITE #1,S,PN$
-   120 CLOSE 1
-   130 NAME "HISCORE.NEW" AS "HISCORE.DAT"
-   140 END
-   200 HS=1000:PN$="RDT":CLOSE 1
-   210 RESUME 50
-
-The first time it runs there's no ``HISCORE.DAT``, so line 20 has an error,
-and the error handler at line 200 sets a high score to beat, as `Handling
-Errors`_ explains. ``WRITE #`` puts commas between the items and quotation
-marks around the strings, the way ``INPUT #`` reads them back. The new score
-goes into ``HISCORE.NEW`` first, and ``NAME`` replaces ``HISCORE.DAT`` with it
-only once it's written, so the old score is never lost halfway. A program that
-has to be sure can also look for ``HISCORE.NEW`` when ``HISCORE.DAT`` is
-missing.
-
-These open and close files, and devices such as a MIDI instrument, which are
-read and written like files. A file number is 1 to 15. In ``OPEN`` and
-``CLOSE``, the ``#`` in front of a file number can be left out.
-
-.. list-table::
-   :widths: 40 60
-   :header-rows: 1
-
-   * - Statement
-     - What it does
-   * - ``OPEN "NAME" FOR OUTPUT AS #1``
-     - Opens a file to write, as file 1. It empties the file first, or
-       makes it.
-   * - ``OPEN "NAME" FOR INPUT AS #1``
-     - Opens a file to read.
-   * - ``OPEN "NAME" FOR APPEND AS #1``
-     - Opens a file to add to its end, or makes it.
-   * - ``CLOSE 1``
-     - Closes file 1. ``CLOSE 1,2`` closes both.
-   * - ``CLOSE``
-     - Closes every file.
-   * - ``RESET``
-     - The same as ``CLOSE``.
-
-``END``, ``RUN``, ``NEW``, and ``LOAD`` close every file. ``STOP`` and an
-error leave them open.
-
-These write to a file and read from it:
-
-.. list-table::
-   :widths: 40 60
-   :header-rows: 1
-
-   * - Statement or function
-     - What it does
-   * - ``PRINT #1,items``
-     - Writes the items as ``PRINT`` shows them.
-   * - ``PRINT #1,USING "##.##";items``
-     - Writes the items as ``PRINT USING`` shows them.
-   * - ``WRITE #1,items``
-     - Writes the items with commas between them and quotation marks
-       around the strings.
-   * - ``INPUT #1,variables``
-     - Reads items, as ``INPUT`` reads a reply.
-   * - ``LINE INPUT #1,A$``
-     - Reads a whole line.
-   * - ``INPUT$(N,1)``
-     - Reads N characters, line ends included.
-   * - ``EOF(1)``
-     - -1 when there is nothing more to read, else 0.
-   * - ``LOF(1)``
-     - The length of the file in bytes.
-   * - ``LOC(1)``
-     - The position in the file: how many bytes come before the next one
-       read or written.
-
-A device reads the same way as a file. This prints the bytes that a MIDI
-keyboard sends as keys are played:
-
-.. code-block:: text
-
-   10 OPEN "MIDI0:" FOR INPUT AS #1
-   20 PRINT ASC(INPUT$(1,1));
-   30 GOTO 20
-   RUN
-    144  56  109  144  55  61  144  57  66  128  56  109  128  55  61
-
-``INPUT$`` waits for each byte, so the program waits for the keyboard. Press
-Ctrl-C to stop it.
-
-In a file, ``TAB`` counts columns as it does on the screen, from 0 in dialect 4
-and from 1 in dialect 5.
-
-
-Database Files
-==============
-
-A database file is a file of records, all the same length. A program can
-read or write any record by its number, without reading the ones before it.
-GW-BASIC calls these random files.
-
-This keeps 10 high scores in the 10 records of a database file:
-
-.. code-block:: text
-
-   10 OPEN "SCORES.DAT" FOR RANDOM AS #1 LEN=14
-   20 FIELD 1,10 AS NM$,4 AS SC$
-   30 NN$="Ann":NS=500:GOSUB 200
-   40 NN$="Bob":NS=900:GOSUB 200
-   50 NN$="Cy":NS=700:GOSUB 200
-   60 FOR P=1 TO 10:GET 1,P:IF CVS(SC$) THEN PRINT P;NM$;CVS(SC$)
-   70 NEXT P:CLOSE 1:END
-   200 REM Add score NS by name NN$
-   210 GET 1,10:IF CVS(SC$)>=NS THEN RETURN
-   220 FOR I=10 TO 2 STEP -1
-   230   GET 1,I-1:IF CVS(SC$)>=NS THEN 250
-   240   PUT 1,I:NEXT I
-   250 LSET NM$=NN$:LSET SC$=MKS$(NS):PUT 1,I:RETURN
-   RUN
-    1 Bob        900
-    2 Cy         700
-    3 Ann        500
-
-Line 10 opens the file with records of 14 bytes, and line 20 splits each
-record into two fields: 10 bytes of name in ``NM$`` and 4 bytes of score in
-``SC$``. A field is always a string, so a number goes into one through a
-function that turns it into a string, here ``MKS$``, and comes back out
-through ``CVS``. Lines 30 to 50 add three scores, and line 60 prints the
-table.
-
-The subroutine at line 200 adds a score. It starts at position 10 and works up,
-moving each lower score down a position, until it finds one at least as high.
-``GET`` and ``PUT`` use the same fields, so a ``GET`` followed by a ``PUT`` to
-the next number moves a record. ``LSET`` puts the new name and score into the
-fields, and the last ``PUT`` writes them. A record that was never written
-reads as zeros, so a new file needs no setting up, and line 60 skips the
-empty positions.
-
-Records and Fields
-------------------
-
-.. list-table::
-   :widths: 40 60
-   :header-rows: 1
-
-   * - Statement or function
-     - What it does
-   * - ``OPEN "NAME" FOR RANDOM AS #1 LEN=14``
-     - Opens a database file as file 1, with records of 14 bytes. A record
-       is 1 to 255 bytes, or 128 when ``LEN`` is left out.
-   * - ``FIELD 1,10 AS NM$,4 AS SC$``
-     - Splits each record into fields, with a string variable for each.
-   * - ``LSET NM$=A$``
-     - Puts ``A$`` into the field at the left, with spaces after it. A
-       longer string is cut to fit.
-   * - ``RSET NM$=A$``
-     - The same, at the right.
-   * - ``PUT 1,N``
-     - Writes the fields as record N.
-   * - ``PUT 1``
-     - Writes the next record.
-   * - ``GET 1,N``
-     - Reads record N into the fields.
-   * - ``GET 1``
-     - Reads the next record.
-   * - ``LOF(1)``
-     - The length of the file in bytes. Divide it by the length of a record
-       to get the number of records.
-   * - ``LOC(1)``
-     - The number of the record last read or written.
-   * - ``EOF(1)``
-     - -1 after a ``GET`` of a record that isn't all in the file.
-
-Change a field only with ``LSET`` or ``RSET``. ``NM$="Bob"`` or ``INPUT NM$``
-makes ``NM$`` an ordinary variable again, no longer part of the record. To
-ask for a name, ``INPUT`` it into another variable, then ``LSET`` the field.
-
-Numbers in Records
-------------------
-
-A field holds a string, so a number goes into a record through these
-functions:
-
-.. list-table::
-   :widths: 30 70
-   :header-rows: 1
-
-   * - Function
-     - What it gives
-   * - ``MKI$(N)``
-     - An integer as a 2-byte string.
-   * - ``MKS$(N)``
-     - A single as a 4-byte string.
-   * - ``MKD$(N)``
-     - A double as an 8-byte string.
-   * - ``CVI(A$)``
-     - The integer back from a 2-byte string.
-   * - ``CVS(A$)``
-     - The single back from a 4-byte string.
-   * - ``CVD(A$)``
-     - The double back from an 8-byte string.
-
-``MKI$`` makes a fraction whole as ``CINT`` does, which is different in each
-dialect, as `Converting Between Types`_ shows.
-
-
-Programs That Run Programs
-==========================
-
-A program can run another program from a file. ``RUN`` starts it fresh, and
-``CHAIN`` passes it variables:
-
-.. list-table::
-   :widths: 45 55
-   :header-rows: 1
-
-   * - Statement
-     - What it does
-   * - ``RUN "GAME.BAS"``
-     - Runs the program in the file. Its variables start empty, and open
-       files are closed.
-   * - ``RUN "GAME.BAS",R``
-     - The same, but open files stay open.
-   * - ``LOAD "GAME.BAS",R``
-     - The same as ``RUN "GAME.BAS",R``.
-   * - ``COMMON N$,G,I$()``
-     - Names the variables that ``CHAIN`` passes. An array needs ``()``
-       after its name.
-   * - ``CHAIN "PART2.BAS"``
-     - Runs the program in the file, and passes it the variables that
-       ``COMMON`` names. Open files stay open.
-   * - ``CHAIN "PART2.BAS",100``
-     - The same, starting at line 100.
-   * - ``CHAIN "PART2.BAS",,ALL``
-     - Passes every variable.
-   * - ``CHAIN "PART2.BAS",100,ALL``
-     - Starts at line 100 and passes every variable.
-   * - ``CHAIN MERGE "MORE.BAS",1000``
-     - Adds the file's lines to the program instead of replacing it, then
-       goes on at line 1000.
-   * - ``CHAIN MERGE "MORE.BAS",1000,ALL``
-     - The same, passing every variable.
-   * - ``CHAIN MERGE "MORE.BAS",1000,DELETE 1000-1990``
-     - Deletes lines 1000 to 1990 first.
-
-A menu can run each program, and each program runs the menu again when it's
-done:
-
-.. code-block:: text
-
-   10 PRINT "1 Times table  2 Countdown  3 Quit"
-   20 INPUT "Choice";C
-   30 IF C=1 THEN RUN "TIMES.BAS"
-   40 IF C=2 THEN RUN "COUNT.BAS"
-   50 IF C=3 THEN END
-   60 GOTO 20
-
-``TIMES.BAS`` ends with ``RUN "MENU.BAS"``, and so does ``COUNT.BAS``.
-
-A program too big for memory can be split into parts that ``CHAIN`` to each
-other. This game passes the player's name, gold, and things found between a
-cave and a castle:
-
-.. code-block:: text
-
-   PART1.BAS
-   10 COMMON N$,G,I$()
-   20 DIM I$(3)
-   30 INPUT "Your name";N$
-   100 PRINT "You are in the cave, ";N$;". You have";G;"gold."
-   110 IF I$(1)="" THEN I$(1)="lamp":PRINT "You find a lamp."
-   120 G=G+10:PRINT "You find 10 gold."
-   130 INPUT "Go to the castle (Y/N)";A$
-   140 IF A$="Y" OR A$="y" THEN CHAIN "PART2.BAS"
-   150 PRINT "Goodbye, ";N$;". You end with";G;"gold."
-
-   PART2.BAS
-   10 COMMON N$,G,I$()
-   20 PRINT "You are in the castle, ";N$;". You have";G;"gold."
-   30 IF I$(2)="" THEN I$(2)="key":PRINT "You find a key."
-   40 G=G-5:PRINT "The guard takes 5 gold."
-   50 CHAIN "PART1.BAS",100
-
-The ``COMMON`` goes in each program that chains, and only the variables it
-names go across. ``PART2.BAS`` goes back to line 100, past the ``DIM``,
-because an array that came across already exists: a second ``DIM`` of it is
-``Duplicate Definition``.
-
-After a ``CHAIN``, the ``DEF FN`` lines have to run again, ``READ`` starts from
-the first ``DATA``, and ``ON ERROR`` is off. Without ``MERGE``, ``DEFINT`` has
-to be given again too. ``CHAIN`` works only between programs in the same
-dialect.
-
-
 Graphics
 ========
 
@@ -4088,6 +3725,369 @@ straight to ``PSET``. When the text is below the picture, they count the
 640x480 pixels of the whole screen. To get the picture's coordinates then,
 take 4 from y in modes 7 to 9 and 12, where the picture starts 4 pixels down,
 and halve both x and y in modes 4 to 9.
+
+
+Files
+=====
+
+Files and Directories
+---------------------
+
+``FILES`` lists the files in the current directory. A directory holds files,
+and other directories, so related files can be kept together. This makes a
+directory for games and saves a program in it:
+
+.. code-block:: text
+
+   MKDIR "GAMES"
+   SAVE "GAMES/HELLO.BAS"
+   CHDIR "GAMES"
+   FILES
+   MSC0:/GAMES
+       55 HELLO.BAS
+
+After ``CHDIR "GAMES"``, ``GAMES`` is the current directory, so ``FILES``,
+``SAVE``, and ``LOAD`` work there without the ``GAMES/``. ``CHDIR ".."`` goes
+back up. ``FILES`` shows the current directory and its drive first, then each
+file with its size in bytes.
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``FILES``
+     - Lists the files and directories in the current directory.
+   * - ``FILES "*.BAS"``
+     - Lists the ones that match a pattern.
+   * - ``KILL "OLD.BAS"``
+     - Removes a file. A pattern removes every file that matches.
+   * - ``NAME "A.BAS" AS "B.BAS"``
+     - Renames a file or a directory, or moves it to another directory on
+       the same drive. A file that already has the new name is replaced.
+   * - ``CHDIR "GAMES"``
+     - Makes a directory the current one. A drive name alone, as in
+       ``CHDIR "MSC0:"``, changes drive.
+   * - ``MKDIR "GAMES"``
+     - Makes a directory.
+   * - ``RMDIR "GAMES"``
+     - Removes a directory, which must be empty.
+
+In a pattern, ``*`` matches any run of characters and ``?`` matches any one.
+A ``.`` is a character like any other, so ``*.*`` matches only names with a
+``.`` in them, and ``*`` matches every name. A pattern works only in the last
+part of a path. ``FILES`` stops at ``--MORE--`` when the screen is full.
+
+Close a file before you ``KILL`` or ``NAME`` it, or it can give ``File already
+open``. The drives, and the characters a name can have, are in
+:ref:`port-filesystems`.
+
+Saving Scores and Other Data
+----------------------------
+
+This game keeps its high score in a file:
+
+.. code-block:: text
+
+   10 ON ERROR GOTO 200
+   20 OPEN "HISCORE.DAT" FOR INPUT AS #1
+   30 INPUT #1,HS,PN$
+   40 CLOSE 1
+   50 ON ERROR GOTO 0
+   60 PRINT "High score";HS;"by ";PN$
+   70 INPUT "Your score";S
+   80 IF S<=HS THEN END
+   90 INPUT "Your name";PN$
+   100 OPEN "HISCORE.NEW" FOR OUTPUT AS #1
+   110 WRITE #1,S,PN$
+   120 CLOSE 1
+   130 NAME "HISCORE.NEW" AS "HISCORE.DAT"
+   140 END
+   200 HS=1000:PN$="RDT":CLOSE 1
+   210 RESUME 50
+
+The first time it runs there's no ``HISCORE.DAT``, so line 20 has an error,
+and the error handler at line 200 sets a high score to beat, as `Handling
+Errors`_ explains. ``WRITE #`` puts commas between the items and quotation
+marks around the strings, the way ``INPUT #`` reads them back. The new score
+goes into ``HISCORE.NEW`` first, and ``NAME`` replaces ``HISCORE.DAT`` with it
+only once it's written, so the old score is never lost halfway. A program that
+has to be sure can also look for ``HISCORE.NEW`` when ``HISCORE.DAT`` is
+missing.
+
+These open and close files, and devices such as a MIDI instrument, which are
+read and written like files. A file number is 1 to 15. In ``OPEN`` and
+``CLOSE``, the ``#`` in front of a file number can be left out.
+
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``OPEN "NAME" FOR OUTPUT AS #1``
+     - Opens a file to write, as file 1. It empties the file first, or
+       makes it.
+   * - ``OPEN "NAME" FOR INPUT AS #1``
+     - Opens a file to read.
+   * - ``OPEN "NAME" FOR APPEND AS #1``
+     - Opens a file to add to its end, or makes it.
+   * - ``CLOSE 1``
+     - Closes file 1. ``CLOSE 1,2`` closes both.
+   * - ``CLOSE``
+     - Closes every file.
+   * - ``RESET``
+     - The same as ``CLOSE``.
+
+``END``, ``RUN``, ``NEW``, and ``LOAD`` close every file. ``STOP`` and an
+error leave them open.
+
+These write to a file and read from it:
+
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
+
+   * - Statement or function
+     - What it does
+   * - ``PRINT #1,items``
+     - Writes the items as ``PRINT`` shows them.
+   * - ``PRINT #1,USING "##.##";items``
+     - Writes the items as ``PRINT USING`` shows them.
+   * - ``WRITE #1,items``
+     - Writes the items with commas between them and quotation marks
+       around the strings.
+   * - ``INPUT #1,variables``
+     - Reads items, as ``INPUT`` reads a reply.
+   * - ``LINE INPUT #1,A$``
+     - Reads a whole line.
+   * - ``INPUT$(N,1)``
+     - Reads N characters, line ends included.
+   * - ``EOF(1)``
+     - -1 when there is nothing more to read, else 0.
+   * - ``LOF(1)``
+     - The length of the file in bytes.
+   * - ``LOC(1)``
+     - The position in the file: how many bytes come before the next one
+       read or written.
+
+A device reads the same way as a file. This prints the bytes that a MIDI
+keyboard sends as keys are played:
+
+.. code-block:: text
+
+   10 OPEN "MIDI0:" FOR INPUT AS #1
+   20 PRINT ASC(INPUT$(1,1));
+   30 GOTO 20
+   RUN
+    144  56  109  144  55  61  144  57  66  128  56  109  128  55  61
+
+``INPUT$`` waits for each byte, so the program waits for the keyboard. Press
+Ctrl-C to stop it.
+
+In a file, ``TAB`` counts columns as it does on the screen, from 0 in dialect 4
+and from 1 in dialect 5.
+
+
+Database Files
+==============
+
+A database file is a file of records, all the same length. A program can
+read or write any record by its number, without reading the ones before it.
+GW-BASIC calls these random files.
+
+This keeps 10 high scores in the 10 records of a database file:
+
+.. code-block:: text
+
+   10 OPEN "SCORES.DAT" FOR RANDOM AS #1 LEN=14
+   20 FIELD 1,10 AS NM$,4 AS SC$
+   30 NN$="Ann":NS=500:GOSUB 200
+   40 NN$="Bob":NS=900:GOSUB 200
+   50 NN$="Cy":NS=700:GOSUB 200
+   60 FOR P=1 TO 10:GET 1,P:IF CVS(SC$) THEN PRINT P;NM$;CVS(SC$)
+   70 NEXT P:CLOSE 1:END
+   200 REM Add score NS by name NN$
+   210 GET 1,10:IF CVS(SC$)>=NS THEN RETURN
+   220 FOR I=10 TO 2 STEP -1
+   230   GET 1,I-1:IF CVS(SC$)>=NS THEN 250
+   240   PUT 1,I:NEXT I
+   250 LSET NM$=NN$:LSET SC$=MKS$(NS):PUT 1,I:RETURN
+   RUN
+    1 Bob        900
+    2 Cy         700
+    3 Ann        500
+
+Line 10 opens the file with records of 14 bytes, and line 20 splits each
+record into two fields: 10 bytes of name in ``NM$`` and 4 bytes of score in
+``SC$``. A field is always a string, so a number goes into one through a
+function that turns it into a string, here ``MKS$``, and comes back out
+through ``CVS``. Lines 30 to 50 add three scores, and line 60 prints the
+table.
+
+The subroutine at line 200 adds a score. It starts at position 10 and works up,
+moving each lower score down a position, until it finds one at least as high.
+``GET`` and ``PUT`` use the same fields, so a ``GET`` followed by a ``PUT`` to
+the next number moves a record. ``LSET`` puts the new name and score into the
+fields, and the last ``PUT`` writes them. A record that was never written
+reads as zeros, so a new file needs no setting up, and line 60 skips the
+empty positions.
+
+Records and Fields
+------------------
+
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
+
+   * - Statement or function
+     - What it does
+   * - ``OPEN "NAME" FOR RANDOM AS #1 LEN=14``
+     - Opens a database file as file 1, with records of 14 bytes. A record
+       is 1 to 255 bytes, or 128 when ``LEN`` is left out.
+   * - ``FIELD 1,10 AS NM$,4 AS SC$``
+     - Splits each record into fields, with a string variable for each.
+   * - ``LSET NM$=A$``
+     - Puts ``A$`` into the field at the left, with spaces after it. A
+       longer string is cut to fit.
+   * - ``RSET NM$=A$``
+     - The same, at the right.
+   * - ``PUT 1,N``
+     - Writes the fields as record N.
+   * - ``PUT 1``
+     - Writes the next record.
+   * - ``GET 1,N``
+     - Reads record N into the fields.
+   * - ``GET 1``
+     - Reads the next record.
+   * - ``LOF(1)``
+     - The length of the file in bytes. Divide it by the length of a record
+       to get the number of records.
+   * - ``LOC(1)``
+     - The number of the record last read or written.
+   * - ``EOF(1)``
+     - -1 after a ``GET`` of a record that isn't all in the file.
+
+Change a field only with ``LSET`` or ``RSET``. ``NM$="Bob"`` or ``INPUT NM$``
+makes ``NM$`` an ordinary variable again, no longer part of the record. To
+ask for a name, ``INPUT`` it into another variable, then ``LSET`` the field.
+
+Numbers in Records
+------------------
+
+A field holds a string, so a number goes into a record through these
+functions:
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``MKI$(N)``
+     - An integer as a 2-byte string.
+   * - ``MKS$(N)``
+     - A single as a 4-byte string.
+   * - ``MKD$(N)``
+     - A double as an 8-byte string.
+   * - ``CVI(A$)``
+     - The integer back from a 2-byte string.
+   * - ``CVS(A$)``
+     - The single back from a 4-byte string.
+   * - ``CVD(A$)``
+     - The double back from an 8-byte string.
+
+``MKI$`` makes a fraction whole as ``CINT`` does, which is different in each
+dialect, as `Converting Between Types`_ shows.
+
+
+Programs That Run Programs
+==========================
+
+A program can run another program from a file. ``RUN`` starts it fresh, and
+``CHAIN`` passes it variables:
+
+.. list-table::
+   :widths: 45 55
+   :header-rows: 1
+
+   * - Statement
+     - What it does
+   * - ``RUN "GAME.BAS"``
+     - Runs the program in the file. Its variables start empty, and open
+       files are closed.
+   * - ``RUN "GAME.BAS",R``
+     - The same, but open files stay open.
+   * - ``LOAD "GAME.BAS",R``
+     - The same as ``RUN "GAME.BAS",R``.
+   * - ``COMMON N$,G,I$()``
+     - Names the variables that ``CHAIN`` passes. An array needs ``()``
+       after its name.
+   * - ``CHAIN "PART2.BAS"``
+     - Runs the program in the file, and passes it the variables that
+       ``COMMON`` names. Open files stay open.
+   * - ``CHAIN "PART2.BAS",100``
+     - The same, starting at line 100.
+   * - ``CHAIN "PART2.BAS",,ALL``
+     - Passes every variable.
+   * - ``CHAIN "PART2.BAS",100,ALL``
+     - Starts at line 100 and passes every variable.
+   * - ``CHAIN MERGE "MORE.BAS",1000``
+     - Adds the file's lines to the program instead of replacing it, then
+       goes on at line 1000.
+   * - ``CHAIN MERGE "MORE.BAS",1000,ALL``
+     - The same, passing every variable.
+   * - ``CHAIN MERGE "MORE.BAS",1000,DELETE 1000-1990``
+     - Deletes lines 1000 to 1990 first.
+
+A menu can run each program, and each program runs the menu again when it's
+done:
+
+.. code-block:: text
+
+   10 PRINT "1 Times table  2 Countdown  3 Quit"
+   20 INPUT "Choice";C
+   30 IF C=1 THEN RUN "TIMES.BAS"
+   40 IF C=2 THEN RUN "COUNT.BAS"
+   50 IF C=3 THEN END
+   60 GOTO 20
+
+``TIMES.BAS`` ends with ``RUN "MENU.BAS"``, and so does ``COUNT.BAS``.
+
+A program too big for memory can be split into parts that ``CHAIN`` to each
+other. This game passes the player's name, gold, and things found between a
+cave and a castle:
+
+.. code-block:: text
+
+   PART1.BAS
+   10 COMMON N$,G,I$()
+   20 DIM I$(3)
+   30 INPUT "Your name";N$
+   100 PRINT "You are in the cave, ";N$;". You have";G;"gold."
+   110 IF I$(1)="" THEN I$(1)="lamp":PRINT "You find a lamp."
+   120 G=G+10:PRINT "You find 10 gold."
+   130 INPUT "Go to the castle (Y/N)";A$
+   140 IF A$="Y" OR A$="y" THEN CHAIN "PART2.BAS"
+   150 PRINT "Goodbye, ";N$;". You end with";G;"gold."
+
+   PART2.BAS
+   10 COMMON N$,G,I$()
+   20 PRINT "You are in the castle, ";N$;". You have";G;"gold."
+   30 IF I$(2)="" THEN I$(2)="key":PRINT "You find a key."
+   40 G=G-5:PRINT "The guard takes 5 gold."
+   50 CHAIN "PART1.BAS",100
+
+The ``COMMON`` goes in each program that chains, and only the variables it
+names go across. ``PART2.BAS`` goes back to line 100, past the ``DIM``,
+because an array that came across already exists: a second ``DIM`` of it is
+``Duplicate Definition``.
+
+After a ``CHAIN``, the ``DEF FN`` lines have to run again, ``READ`` starts from
+the first ``DATA``, and ``ON ERROR`` is off. Without ``MERGE``, ``DEFINT`` has
+to be given again too. ``CHAIN`` works only between programs in the same
+dialect.
 
 
 Memory
