@@ -2119,7 +2119,7 @@ show:
      - Size
      - Colors
      - Pages
-     - Text under the picture
+     - Text below the picture
    * - 1
      - 320x240
      - 2
@@ -2183,7 +2183,7 @@ show:
 
 A page is a whole picture, and a mode with more than one page can hold more
 than one picture at a time. `Pages and Animation`_ shows what they're for.
-When the picture is shorter than the screen, a few rows of text fit under it,
+When the picture is shorter than the screen, a few rows of text fit below it,
 and the last column says how many. `Text With the Picture`_ shows how to put
 your text there.
 
@@ -2203,7 +2203,7 @@ your text there.
      - The graphics mode, 1 to 12.
    * - text
      - Where the text goes: 0 for no text, 1 for over the picture, or 2 for
-       the rows under it.
+       the rows below it.
    * - apage
      - The active page, the one your drawing goes on.
    * - vpage
@@ -2222,7 +2222,7 @@ numbers you give, so that BASIC can tell which is which:
      - Turns on mode 2, with no text while your program runs, drawing on
        page 0 and showing it.
    * - ``SCREEN 8,2``
-     - Turns on mode 8, with 7 rows of text under the picture.
+     - Turns on mode 8, with 7 rows of text below the picture.
    * - ``SCREEN 5,,1,0``
      - Turns on mode 5, drawing on page 1 while page 0 shows.
    * - ``SCREEN ,,0,1``
@@ -2791,9 +2791,9 @@ This moves a circle across the screen:
 
 Line 40 copies the 10 by 12 pixel box round the circle into ``A%``, and line
 50 moves the circle across the screen. Each ``PUT`` draws the circle with XOR,
-which flips the bits of the pixels under it. The second ``PUT`` at the same
-place flips them back, so the circle is gone and the picture under it is as
-it was. To move a shape this way:
+which flips the bits of the pixels it covers. The second ``PUT`` at the same
+place flips them back, so the circle is gone and the picture is as it was.
+To move a shape this way:
 
 1. ``PUT`` it at its place.
 2. Work out its next place.
@@ -2903,17 +2903,17 @@ Text With the Picture
 
 The second number of ``SCREEN`` says where the text goes while a graphics
 mode is on. With 0, there is no text while your program runs. With 1, the text
-is over the picture. With 2, the text is in the rows under the picture, in a
-mode that has them. This shows a 320x180 picture with 7 rows of text under it:
+is over the picture. With 2, the text is in the rows below the picture, in a
+mode that has them. This shows a 320x180 picture with 7 rows of text below it:
 
 .. code-block:: text
 
    10 SCREEN 8,2
    20 LINE (0,0)-(319,179),3,B
-   30 PRINT "This text is under the box."
+   30 PRINT "This text is below the box."
 
 Text over the picture is 40 columns wide in a 320-wide mode, and 80 in a
-640-wide mode. Text under the picture is always 80 columns wide.
+640-wide mode. Text below the picture is always 80 columns wide.
 
 Color the text with ``PRINT COLOR(``, as on the text screen.
 
@@ -2945,7 +2945,7 @@ scrolls, while the rest of the text stays put. It has nothing to do with
      - Makes the whole text area the window again.
 
 Lines and columns count from 1 at the top left. On the text screen, this
-keeps the score on the top line while the lines under it scroll:
+keeps the score on the top line while the lines below it scroll:
 
 .. code-block:: text
 
@@ -3511,7 +3511,7 @@ button is down:
    40 GOTO 20
 
 The tablet's x and y are the picture's coordinates, so you can give them
-straight to ``PSET``. When the text is under the picture, they count the
+straight to ``PSET``. When the text is below the picture, they count the
 640x480 pixels of the whole screen. To get the picture's coordinates then,
 take 4 from y in modes 7 to 9 and 12, where the picture starts 4 pixels down,
 and halve both x and y in modes 4 to 9.

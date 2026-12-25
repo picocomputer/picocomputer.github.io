@@ -92,6 +92,9 @@ Wrap prose at 79 columns.
 
 **6502 RAM.** The 64 KB address space of the 6502.
 
+**above, below.** Higher or lower on the screen, by scanlines. Rows of
+text are below the picture.
+
 **API call.** One request that a 6502 program makes to the RIA. The
 program writes the operation ID of the API call to RIA_OP.
 
@@ -152,6 +155,10 @@ configuration and for loading ROMs.
 
 **operation ID.** The name or the number that a program writes to RIA_OP
 to make an API call, such as RIA_OP_ARGV.
+
+**over, behind.** In front of or in back of, as planes and layers stack.
+Text is over the picture, and the picture is behind the text. Do not write
+"under" for a place on the screen or for a layer.
 
 **passkey.** The key that a telnet client sends to connect.
 
