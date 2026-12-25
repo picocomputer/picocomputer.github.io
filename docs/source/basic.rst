@@ -1568,16 +1568,17 @@ statement.
 Colors and Palettes
 ===================
 
-BASIC puts two things on the screen. ``PRINT`` writes text to the terminal,
-and the drawing statements draw a picture in a graphics mode. Both get their
-colors from a palette.
+The terminal prints text from a palette of 256 colors, and a graphics mode
+draws a picture from a palette of 2, 4, or 16 colors. `Printing`_ and
+`Graphics`_ explain how to print and draw in those colors.
 
-A palette is a numbered list of colors. A program picks a color by its number
-in the palette, and it can change the color that a number shows. Everything
-already on the screen in that number changes with it.
+A palette is a numbered list of colors, and a palette entry is a color in that
+list. You pick a color by the number of its palette entry. A program can
+change a palette entry to any of 32,768 possible colors, and everything on the
+screen that uses it changes too.
 
-The text and the picture each have a palette, and a current color: the color
-of what is printed or drawn next.
+The text and the picture have their own current colors: the color that the
+next text is printed in, and the color that the next shape is drawn in.
 
 .. list-table::
    :widths: 40 30 30
@@ -1586,36 +1587,30 @@ of what is printed or drawn next.
    * -
      - Text
      - Picture
-   * - Colors in the palette
-     - 256
-     - 2, 4, or 16, by the graphics mode
-   * - Picks the current color
+   * - Pick the current color with
      - ``PRINT COLOR(``
      - ``COLOR``
-   * - Changes a color of the palette
+   * - Change a palette entry with
      - ``PRINT PALETTE(``
      - ``PALETTE``
-
-This section shows a little of each. `Printing`_ and `Graphics`_ explain them
-in full.
 
 The Built-In Colors
 -------------------
 
-The palettes start with the built-in colors, which the VGA page shows in a
-chart under :ref:`Colors and Palettes <vga-colors>`. Colors 0 to 7 are black,
-red, green, yellow, blue, magenta, cyan, and white, and 8 to 15 are the same
-colors, bright.
+There are 256 built-in colors, which the VGA page shows in a chart under
+:ref:`Colors and Palettes <vga-colors>`. Colors 0 to 7 are black, red, green,
+yellow, blue, magenta, cyan, and white, and 8 to 15 are the same colors,
+bright.
 
-The text has all 256. A graphics mode with 16 colors starts with the first 16,
-and a mode with 4 colors with the first 4. A mode with 2 colors starts with
-black and white.
+The text palette starts as all 256 built-in colors. A graphics mode's palette
+starts as the first 16 colors, or the first 4 colors, depending on how many
+the mode has. A mode with 2 colors starts as black and white.
 
 Making a Color
 --------------
 
-A color mixes red, green, and blue, each 0 to 31. Put this function in your
-program to make one:
+The color for a palette entry is made from red, green, and blue, each 0 to
+31. Put this function in your program to make colors:
 
 .. code-block:: text
 
@@ -1623,11 +1618,11 @@ program to make one:
 
 ``FNRGB(31,0,0)`` is bright red, and ``FNRGB(31,31,31)`` is white.
 
-The 32 is the alpha bit of the color, which makes it solid. A color without
-it, as in ``FNRGB(31,0,0)-32``, is see-through. That is for text over a
-picture: where the text is see-through, the picture shows. The background of
-normal text is see-through, so the picture shows around the letters. `Text
-With the Picture`_ explains how to use it.
+The 32 in the function is the alpha bit, which makes the color solid. Without
+it, as in ``FNRGB(31,0,0)-32``, the color is see-through. See-through colors
+are for text over a picture, where they let the picture show. The background
+of normal text is see-through, so the picture shows around the letters. `Text
+With the Picture`_ explains more.
 
 Coloring Text
 -------------
@@ -1639,22 +1634,22 @@ Coloring Text
 
    PRINT COLOR(12);"HELLO WORLD";COLOR()
 
-Colors 16 to 231 are a color cube, with red, green, and blue each 0 to 5. Put
-this function in your program to pick a color from the cube. This prints in
-orange:
+Colors 16 to 231 are a color cube, which mixes red, green, and blue in six
+levels, 0 to 5. Put this function in your program to pick a color from the
+cube. Line 20 prints in orange:
 
 .. code-block:: text
 
    10 DEF FNCUBE(R,G,B)=16+36*R+6*G+B
    20 PRINT COLOR(FNCUBE(5,2,0));"HELLO WORLD";COLOR()
 
-`Clearing the Screen, Text Colors, and the Cursor`_ explains it in full.
+`Clearing the Screen, Text Colors, and the Cursor`_ explains ``PRINT COLOR(``
+and ``PRINT PALETTE(`` in full.
 
 Coloring a Picture
 ------------------
 
-``PALETTE`` changes a color of the picture's palette, and ``COLOR`` picks the
-color to draw in. This draws an orange circle:
+This makes palette entry 1 orange, picks it, and draws a circle:
 
 .. code-block:: text
 
@@ -1664,7 +1659,7 @@ color to draw in. This draws an orange circle:
    40 COLOR 1
    50 CIRCLE (160,120),50
 
-`Drawing Colors`_ explains them in full.
+`Drawing Colors`_ explains ``COLOR`` and ``PALETTE`` in full.
 
 
 Printing
