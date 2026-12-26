@@ -354,7 +354,8 @@ C0 Control Codes
      - 0x01-0x06
      - —
      - —
-     - Shown on the terminal. ENQ (0x05) does not send an answerback.
+     - Shown on the terminal, as on a DOS machine: the faces and the four
+       card suits. ENQ (0x05) is the club and does not send an answerback.
    * - ^G
      - 0x07
      - BEL
