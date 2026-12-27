@@ -63,26 +63,10 @@ dl.c.function > dt.sig > span.pre {
     }
 }
 
-/* The front page title is centered over the tiles. The page icons float at
-   the right of the title and shift centered text to the left, so on this page
-   they are positioned outside the flow instead. The heading link is taken out
-   of the flow too, so its space does not move the title off center. */
-.article-container:has(#picocomputer-6502) {
-    position: relative;
-}
-.article-container:has(#picocomputer-6502) > .content-icon-container {
-    position: absolute;
-    right: 0;
-}
-#picocomputer-6502 > h1 {
-    text-align: center;
-}
-#picocomputer-6502 > h1 > .headerlink {
-    position: absolute;
-}
-
-/* The BASIC page has its title centered over the player, as the front page
-   does. */
+/* The BASIC page has its title centered over the player. The page icons float
+   at the right of the title and shift centered text to the left, so on this
+   page they are positioned outside the flow instead. The heading link is taken
+   out of the flow too, so its space does not move the title off center. */
 .article-container:has(#basic) {
     position: relative;
 }
