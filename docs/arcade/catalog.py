@@ -76,12 +76,6 @@ class Entry:
         return (f'https://github.com/{self.values["github"]}'
                 f'/releases/latest/download/{value}')
 
-    def home(self):
-        """The repository, or the other home page."""
-        if 'github' in self.values:
-            return 'https://github.com/' + self.values['github']
-        return self.values['link']
-
 
 def _is_link(value):
     try:

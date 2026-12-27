@@ -10,16 +10,8 @@
 .article-container:has(.arcade) .back-to-top {
     display: none;
 }
-#arcade > h1 {
-    font-size: clamp(2.5rem, 8vw, 5rem);
-    line-height: 1;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    margin: 0.5rem 0 1rem;
-}
 #arcade > p {
-    max-width: 46rem;
-    font-size: 1.1em;
+    max-width: 46em;
 }
 
 /* The bar sticks to the top, under the header that Furo adds at 63em. On a

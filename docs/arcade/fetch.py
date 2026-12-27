@@ -71,15 +71,15 @@ def today():
     return datetime.datetime.now(datetime.timezone.utc).date().isoformat()
 
 
-def request(url, headers=None, limit=LIMIT, method='GET'):
+def request(url, headers=None, limit=LIMIT):
     """Returns (headers, body), or (headers, None) when it hasn't changed."""
-    req = urllib.request.Request(url, method=method,
+    req = urllib.request.Request(url,
                                  headers={'User-Agent': AGENT,
                                           **(headers or {})})
     try:
         with urllib.request.urlopen(req, timeout=60) as response:
             size = response.headers.get('Content-Length')
-            if method == 'GET' and size and int(size) > limit:
+            if size and int(size) > limit:
                 raise Trouble(f'it is {int(size) / MB:.1f} MB, and the limit '
                               f'is {limit // MB} MB', big=True)
             start, body = time.monotonic(), bytearray()
@@ -91,7 +91,7 @@ def request(url, headers=None, limit=LIMIT, method='GET'):
                 if time.monotonic() - start > DEADLINE:
                     raise Trouble('the download took too long')
             body = bytes(body)
-            if method == 'GET' and size and len(body) != int(size):
+            if size and len(body) != int(size):
                 raise Trouble('the download was cut short')
             return response.headers, body
     except urllib.error.HTTPError as error:
