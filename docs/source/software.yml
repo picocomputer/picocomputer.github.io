@@ -4,9 +4,9 @@
 # ADD YOUR SOFTWARE
 #
 # Games and any other software for the Picocomputer are welcome. Add an entry
-# to the end of this file, then submit it as a pull request. An automatic
-# check replies with anything that needs fixing. Only submit software that you
-# have the right to share.
+# to this file, in alphabetical order, then submit it as a pull request. An
+# automatic check replies with anything that needs fixing. Only submit software
+# that you have the right to share.
 #
 #   mygame:
 #     title: My Game
