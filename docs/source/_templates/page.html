@@ -1,0 +1,11 @@
+{% extends "!page.html" %}
+
+{% block footer %}
+{{ super() }}
+{% if builder == 'html' %}
+<div class="analytics-note">
+  This site uses cookies for Google Analytics.
+  <a class="muted-link" href="https://policies.google.com/technologies/partner-sites">How Google uses this data</a>
+</div>
+{% endif %}
+{% endblock footer %}

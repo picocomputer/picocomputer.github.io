@@ -1,0 +1,557 @@
+# The programs in the arcade: https://picocomputer.github.io/arcade.html
+#
+# ADD YOUR PROGRAM
+#
+# Games and any other program for the Picocomputer are welcome. Add an entry
+# to the end of this file, then submit it as a pull request. An automatic
+# check replies with anything that needs fixing. Only submit a program that
+# you have the right to share.
+#
+#   mygame:
+#     title: My Game
+#     author: Your Name
+#     github: username/mygame
+#     rom: mygame.rp6502
+#
+# The first line is the ID. It is part of the address of your program in the
+# arcade, so choose one that never has to change. Use lowercase letters,
+# numbers and hyphens.
+#
+# ABOUT THE PROGRAM
+#
+#   title    Required. The name of the program.
+#   author   Required. A name, or a list: [First Author, Second Author]
+#   github   The GitHub repository, as username/repository.
+#   link     Any other home page, such as itch.io. An entry needs github or
+#            link, and can have both.
+#   rom      The .rp6502 file, up to 5 MB.
+#   player   Your own web page that plays the program, for a ROM over 5 MB or
+#            a page with its own design. An entry needs rom or player. With
+#            both, the arcade opens your page, and the ROM is for the
+#            screenshot and for people who want to download it.
+#   docs     A manual, a video or a web page.
+#   image    A picture to show, up to 5 MB. Without it, the arcade runs the
+#            ROM and takes a screenshot.
+#   delay    How many seconds the ROM runs before the screenshot. Default 5.
+#
+# rom, docs and image are each a full link, or only a file name. A file name
+# is a file in the latest release of the github repository. Give the file the
+# same name in every release, and the arcade picks up each new version within
+# a day. For a file in the repository itself, use this link:
+#
+#   https://github.com/username/repository/raw/HEAD/folder/mygame.rp6502
+#
+# PLAYER SETTINGS
+#
+# These are all optional, and are the settings of the same names at
+# https://picocomputer.github.io/web.html#the-page. An entry with player
+# can't use them.
+#
+#   args      Arguments for the program: [-c1, fast]
+#   db        The name for the saves. Default is the ID. Two programs with
+#             the same db share their saves.
+#   footer    A line of HTML under the program, such as the controls, or true
+#             for only the links. Without it, the program fills the window.
+#   aspect    4:3, 16:9 or 16:10
+#   filter    nearest, linear or sharp
+#   bgcolor   The color around the picture, as RRGGBB without a #.
+#   border    Space around the screen, such as 8px or 1em.
+#   autoplay  on, auto, off or muted
+#   overlay   false removes the play button.
+#
+# Put quotes around any text that has a colon followed by a space, or a #.
+
+starhopper:
+  title: Star Hopper
+  author: Jason Rowe
+  github: jasonfrowe/RPDemo
+  link: https://jfrowe.itch.io/star-hopper
+  rom: RPStarHopper.rp6502
+
+flappycoo:
+  title: Flappy Coo
+  author: Rumbledethumps
+  github: picocomputer/flappycoo
+  rom: flappycoo.rp6502
+  footer: Space or click to flap, P to pause.
+  overlay: false
+
+megagammaforce:
+  title: Mega Gamma Force
+  author: Jason Rowe
+  github: jasonfrowe/MegaGammaForce
+  link: https://jfrowe.itch.io/megagammaforce
+  rom: MegaGammaForce.rp6502
+
+rpmegaracer:
+  title: RP Mega Racer
+  author: Jason Rowe
+  github: jasonfrowe/RPMegaRacer
+  rom: RPMegaRacer.rp6502
+  docs: RP_Mega_Racer_Manual_5x7.pdf
+
+6502driver:
+  title: 6502 Driver
+  author: Jason Rowe
+  github: jasonfrowe/RP6502_Driver
+  rom: RP6502_Driver.rp6502
+  docs: 6502_Driver_Manual_5x7.pdf
+
+cosmicarc2:
+  title: Cosmic Arc II
+  author: Jason Rowe
+  github: jasonfrowe/RP_CosmicArc_II
+  rom: RP_CosmicArc_II.rp6502
+  docs: Cosmic_Arc_II_Manual_5x7.pdf
+
+cosmicarc:
+  title: Cosmic Arc
+  author: Jason Rowe
+  github: jasonfrowe/RP6502-Cosmic-Arc
+  link: https://jasonrowe.org/picocomputer/cosmic-arc.html
+  rom: https://jasonrowe.org/picocomputer/roms/CosmicArc.rp6502
+  delay: 10
+
+sonar:
+  title: Sonar
+  author: Jason Rowe
+  github: jasonfrowe/RP6502_Sonar
+  rom: https://jasonfrowe.github.io/RP6502_Sonar/RP6502_Sonar/RP6502_Sonar.rp6502
+  docs: https://github.com/jasonfrowe/RP6502_Sonar/raw/HEAD/docs/manual/Sonar_RP6502_Manual_5x7.pdf
+
+sheepdog:
+  title: Sheepdog
+  author: Jason Rowe
+  github: jasonfrowe/RP6502-SheepDog
+  rom: https://jasonfrowe.github.io/RP6502-SheepDog/RP6502_SheepDog/RP6502_SheepDog.rp6502
+  docs: https://github.com/jasonfrowe/RP6502-SheepDog/raw/HEAD/docs/manual/SheepDog_RP6502_Manual_5x7.pdf
+
+rpmegachopper:
+  title: RP Mega Chopper
+  author: Jason Rowe
+  github: jasonfrowe/RPMegaChopper
+  rom: RPMegaChopper.rp6502
+
+rpmegachopper2:
+  title: "RP Mega Chopper II: Operation Northern Lights"
+  author: Jason Rowe
+  github: jasonfrowe/RPMegaChopperII
+  rom: RPMegaChopperII.rp6502
+
+rpmegafighter:
+  title: Mega Super Fighter Challenge
+  author: Jason Rowe
+  github: jasonfrowe/RPMegaFighter
+  rom: rpmegafighter.rp6502
+
+rpmegaraider:
+  title: RP Mega Raider
+  author: Jason Rowe
+  github: jasonfrowe/RPMegaRaider
+  link: https://jasonrowe.org/picocomputer/megaraider.html
+  rom: https://jasonrowe.org/picocomputer/roms/RPMegaRaider.rp6502
+
+rpsopwith:
+  title: Sopwith
+  author: Jason Rowe
+  github: jasonfrowe/RPSopwith
+  rom: RPSopwith.rp6502
+  docs: https://github.com/jasonfrowe/RPSopwith/raw/HEAD/docs/manual/Sopwith_Manual_5x7.pdf
+
+loderunner:
+  title: Lode Runner
+  author: Jason Rowe
+  github: jasonfrowe/RP6502-LodeRunner
+  rom: LodeRunner.rp6502
+
+championshippacman:
+  title: Championship Pac-Man
+  author: Jason Rowe
+  github: jasonfrowe/RPPacman
+  link: https://jasonrowe.org/picocomputer/pacman.html
+  rom: https://jasonrowe.org/picocomputer/roms/RPPacMan.rp6502
+
+quarry:
+  title: Quarry
+  author: Rumbledethumps
+  github: rumbledethumps/quarry
+  link: https://rumbledethumps.itch.io/quarry
+  rom: https://rumbledethumps.github.io/quarry/quarry/quarry.rp6502
+  footer: Arrows or WASD to move. Space, Enter or Ctrl is the button. Esc or P for the menu.
+
+petsciirobots:
+  title: Attack of the PETSCII Robots
+  author: [David Murray, Rumbledethumps]
+  github: rumbledethumps/PETSCII-Robots
+  rom: https://rumbledethumps.github.io/PETSCII-Robots/robots/robots.rp6502
+  footer: Gamepad or Keyboard. Walk:IJKL Fire:WASD Search:Z Move:M Use:Space Weapon/item:F1/F2 Map:Tab Pause:Esc
+  aspect: 16:10
+
+fortapocalypse:
+  title: Fort Apocalypse
+  author: [Steve Hales, Rumbledethumps]
+  github: rumbledethumps/FortApocalypse
+  rom: fort.rp6502
+  delay: 36
+  footer: Arrows, WASD or keypad to move, Space to fire, P to pause, Esc for options.
+
+digdug:
+  title: Dig Dug
+  author: [the1Domo, Rumbledethumps]
+  github: rumbledethumps/DigDug_cpp_rp6502
+  rom: https://rumbledethumps.github.io/DigDug_cpp_rp6502/digdug/digdug.rp6502
+  delay: 25
+  footer: Arrows or WASD to move, Space to pump, Enter to start, P to pause, M to mute.
+  overlay: false
+
+realtimestartrek:
+  title: Real-Time Star Trek
+  author: Rumbledethumps
+  github: rumbledethumps/real-time-star-trek
+  rom: https://rumbledethumps.github.io/real-time-star-trek/trek/trek.rp6502
+  delay: 9
+  footer: true
+
+superstartrek64:
+  title: Super Star Trek 64+
+  author: Rumbledethumps
+  github: rumbledethumps/sst
+  rom: https://rumbledethumps.github.io/sst/sst/sst.rp6502
+  delay: 8
+  footer: Press 1 to 9 to give a command, or 0 for help.
+  overlay: false
+
+startrader:
+  title: Star Trader
+  author: [Dave Hassler, Rumbledethumps]
+  github: rumbledethumps/star-trader
+  rom: https://rumbledethumps.github.io/star-trader/startrader/startrader.rp6502
+  delay: 16
+  footer: Type a command letter, then press Enter.
+  border: 1em
+  overlay: false
+
+danceparty:
+  title: 8-Bit Dance Party
+  author: Rumbledethumps
+  github: rumbledethumps/8bitdanceparty
+  rom: https://rumbledethumps.github.io/8bitdanceparty/danceparty/danceparty.rp6502
+  footer: Enter to switch main, space to switch sub.
+  autoplay: auto
+
+badapple:
+  title: Bad Apple!!
+  author: Rumbledethumps
+  github: rumbledethumps/badapple
+  player: https://rumbledethumps.github.io/badapple/badapple/
+  rom: https://rumbledethumps.github.io/badapple/badapple/badapple.rp6502
+
+riverraid:
+  title: River Raid
+  author: WojciechGw
+  github: WojciechGw/port-River-Raid
+  rom: riverraid.rp6502
+
+spyvsspy:
+  title: Spy vs Spy
+  author: WojciechGw
+  github: WojciechGw/port-Spy-vs-Spy
+  rom: spy-vs-spy.rp6502
+  docs: https://wojciechgw.github.io/port-Spy-vs-Spy/spyvsspy/help.txt
+  footer: "White spy: arrows + Space. Black spy: WASD + Left Shift. Enter: start. F4: menu. Esc: pause. M: music. Double fire: Trapulator."
+  autoplay: off
+
+sidera:
+  title: Sidera - The Celestial Observatory
+  author: WojciechGw
+  github: WojciechGw/sidera
+  rom: sidera.rp6502
+  args: [/config, "SAVE:/sidera.cfg"]
+  autoplay: muted
+
+oregontrail:
+  title: The Oregon Trail
+  author: Oliver Godfrey
+  github: ogodfrey/OTrail-rp6502
+  rom: oregon.rp6502
+  footer: The Picocomputer 6502 was created by <a href="https://picocomputer.github.io/" target="_blank">Rumbledethumps</a>.
+  autoplay: off
+
+spaceinvaders:
+  title: Space Invaders
+  author: Oliver Godfrey
+  github: ogodfrey/space-invaders-rp6502
+  rom: space-invaders.rp6502
+  delay: 2
+
+targetpractice:
+  title: Target Practice
+  author: ecdhe
+  github: ecdhe42/TargetPracticePC6502
+  link: https://ecdhe.itch.io/target-practice-picocomputer
+  rom: https://ecdhe42.github.io/TargetPracticePC6502/target_practice/target_practice.rp6502
+
+picomines:
+  title: Pico Mines
+  author: Mokona
+  github: Mokona/rp6502-pico-mines
+  link: https://mokona78.itch.io/pico-mines
+  rom: pico-mines.rp6502
+
+snake6502:
+  title: Snake
+  author: ulften
+  github: ulften/snake6502
+  link: https://ulften.itch.io/a-snake-game-for-the-picocomputer-6502
+  rom: snake.rp6502
+
+spookyracers:
+  title: Spooky Racers
+  author: Happy-Ferret
+  link: https://happy-ferret.itch.io/spooky-racers
+  player: https://happy-ferret.itch.io/spooky-racers
+  image: https://img.itch.zone/aW1nLzMxNTczOTk5LnBuZw==/original/aDYJqQ.png
+
+picomanor:
+  title: Pico Manor
+  author: Happy-Ferret
+  link: https://happy-ferret.itch.io/pico-manor
+  player: https://happy-ferret.itch.io/pico-manor
+  image: https://img.itch.zone/aW1nLzMxNjExMzMwLnBuZw==/original/lc7MEo.png
+
+flood:
+  title: Flood
+  author: dsrush2112
+  link: https://dsrush2112.itch.io/flood
+  player: https://dsrush2112.itch.io/flood
+  image: https://img.itch.zone/aW1nLzMxNTQ5OTM1LmpwZw==/original/opKIaG.jpg
+
+wick:
+  title: WICK
+  author: gtbX
+  link: https://gtbx.itch.io/wick
+  player: https://gtbx.itch.io/wick
+  image: https://img.itch.zone/aW1nLzMxNTEwNTQwLnBuZw==/original/5ReSU8.png
+
+trenchstrike:
+  title: Trench Strike
+  author: Arowx
+  link: https://arowx.itch.io/trench-strike
+  player: https://arowx.itch.io/trench-strike
+  image: https://img.itch.zone/aW1nLzMwODg3Mzc4LnBuZw==/original/gG7RT6.png
+
+azerfall:
+  title: Azerfall
+  author: brentward
+  github: brentward/azerfall
+  rom: https://brentward.github.io/azerfall/azerfall/azerfall.rp6502
+
+blockout:
+  title: Blockout
+  author: Grzegorz Rakoczy
+  github: grakoczy/RP6502-Blockout-llvm-mos
+  rom: blockout.rp6502
+
+asteroids:
+  title: Asteroids
+  author: Grzegorz Rakoczy
+  github: grakoczy/RP6502-asteroids-llvm-mos
+  rom: https://github.com/grakoczy/RP6502-asteroids-llvm-mos/raw/HEAD/asteroids.rp6502
+
+raycasting:
+  title: Raycasting
+  author: Grzegorz Rakoczy
+  github: grakoczy/RP6502-raycasting-llvm-mos
+  rom: raycast.rp6502
+
+raytracer:
+  title: 3D Raytracer
+  author: Grzegorz Rakoczy
+  github: grakoczy/RP6502-3D-raytracer-llvm-mos
+  rom: https://github.com/grakoczy/RP6502-3D-raytracer-llvm-mos/raw/HEAD/raytracer.rp6502
+  delay: 240
+
+3dcube:
+  title: 3D Cube
+  author: Grzegorz Rakoczy
+  github: grakoczy/RP6502-3D-cube-llvm-mos
+  rom: https://github.com/grakoczy/RP6502-3D-cube-llvm-mos/raw/HEAD/3dcube.rp6502
+
+gameoflife:
+  title: Game of Life
+  author: Grzegorz Rakoczy
+  github: grakoczy/picocomputer-game-of-life
+  rom: https://github.com/grakoczy/picocomputer-game-of-life/raw/HEAD/media/life.rp6502
+
+# The llvm-mos ROM in this repository fills the screen with noise.
+starswarms:
+  title: Star Swarms
+  author: tonyvr
+  github: vruumllc/RP6502-Star-Swarms
+  rom: https://github.com/vruumllc/RP6502-Star-Swarms/raw/HEAD/star_swarms_cc65/star_swarms.rp6502
+
+tetricks:
+  title: Tetricks
+  author: tonyvr
+  github: vruumllc/RP6502-Tetricks
+  rom: https://github.com/vruumllc/RP6502-Tetricks/raw/HEAD/tetricks_llvm-mos/tetricks.rp6502
+
+fanfare:
+  title: Fanfare
+  author: tonyvr
+  github: vruumllc/RP6502-Fanfare
+  rom: https://github.com/vruumllc/RP6502-Fanfare/raw/HEAD/fanfare.rp6502
+  delay: 10
+
+foolonthehill:
+  title: Fool on the Hill
+  author: tonyvr
+  github: vruumllc/RP6502-Fool-on-the-Hill
+  rom: https://github.com/vruumllc/RP6502-Fool-on-the-Hill/raw/HEAD/fool.rp6502
+
+bitmapgraphics:
+  title: Bitmap Graphics Demo
+  author: tonyvr
+  github: vruumllc/RP6502-Bitmap-Graphics
+  rom: https://github.com/vruumllc/RP6502-Bitmap-Graphics/raw/HEAD/bitmap_graphics_llvm-mos/bitmap_graphics_demo.rp6502
+  delay: 12
+
+te:
+  title: TE Text Editor
+  author: tonyvr
+  github: vruumllc/RP6502-TextEditor
+  rom: https://github.com/vruumllc/RP6502-TextEditor/raw/HEAD/te.rp6502
+
+adventure:
+  title: Colossal Cave Adventure
+  author: [Will Crowther, Don Woods]
+  github: picocomputer/examples
+  rom: https://picocomputer.github.io/examples/adventure/adventure.rp6502
+  footer: Type a command, then press Enter.
+  border: 1em
+  overlay: false
+
+microchess:
+  title: Microchess
+  author: [Peter Jennings, netzerohero]
+  github: netzerohero/MicrochessRP6502
+  rom: microchess.rp6502
+  docs: https://github.com/netzerohero/MicrochessRP6502/raw/HEAD/docs/Microchess_UserManual%20for%20KIM-1%20by%20Peter%20Jennings.pdf
+
+superstartrek:
+  title: Super Star Trek
+  author: Rumbledethumps
+  github: picocomputer/examples
+  rom: https://picocomputer.github.io/examples/trek/trek.rp6502
+  footer: Type a command, then press Enter. XXX resigns.
+  border: 1em
+  overlay: false
+
+paint:
+  title: Paint
+  author: Rumbledethumps
+  github: picocomputer/examples
+  rom: https://picocomputer.github.io/examples/paint/paint.rp6502
+  footer: Paint with the mouse, a pen or a finger.
+  overlay: false
+
+mandelbrot:
+  title: Mandelbrot
+  author: Rumbledethumps
+  github: picocomputer/examples
+  rom: https://picocomputer.github.io/examples/mandelbrot/mandelbrot.rp6502
+  delay: 240
+  overlay: false
+
+furelise:
+  title: Für Elise
+  author: Rumbledethumps
+  github: picocomputer/examples
+  rom: https://picocomputer.github.io/examples/furelise/furelise.rp6502
+  border: 1em
+  autoplay: auto
+
+gamepad:
+  title: Gamepad Tester
+  author: Rumbledethumps
+  github: picocomputer/examples
+  rom: https://picocomputer.github.io/examples/gamepad/gamepad.rp6502
+  border: 1em
+  overlay: false
+
+msbasic:
+  title: Microsoft BASIC
+  author: Rumbledethumps
+  github: picocomputer/msbasic
+  rom: basic.rp6502
+  docs: https://picocomputer.github.io/basic.html
+  footer: true
+
+ehbasic:
+  title: Enhanced BASIC
+  author: Lee Davison
+  github: picocomputer/ehbasic
+  rom: basic.rp6502
+
+rpstrudel:
+  title: RP Strudel
+  author: Jason Rowe
+  github: jasonfrowe/RPStrudel
+  rom: RPStrudel.rp6502
+
+rptracker:
+  title: RP Tracker
+  author: Jason Rowe
+  github: jasonfrowe/RPTracker
+  rom: RPTracker.rp6502
+
+gamepadmapper:
+  title: Star Hopper Gamepad Mapper
+  author: Jason Rowe
+  github: jasonfrowe/RPDemo
+  rom: GamepadMapper.rp6502
+
+hass:
+  title: Handy Assembler
+  author: WojciechGw
+  github: WojciechGw/cc65-rp6502os
+  rom: hass.rp6502
+
+wozmon:
+  title: Wozmon
+  author: Kai Wells
+  github: quells/wozmon.rp6502
+  rom: wozmon.rp6502
+
+# These start in the browser but need files or Wi-Fi that aren't there. They
+# are useful as downloads for a real machine.
+
+puzz:
+  title: Sliding Block Puzzles
+  author: ceptimus
+  github: ceptimus/RP6502PUZZ
+  rom: https://github.com/ceptimus/RP6502PUZZ/raw/HEAD/puzz.rp6502
+
+musictime:
+  title: MusicTime
+  author: Jason Rowe
+  github: jasonfrowe/RP6502_MusicTime
+  rom: MusicTime.rp6502
+
+homemonitor:
+  title: Home Monitor
+  author: Jason Rowe
+  github: jasonfrowe/home_monitor
+  rom: homemonitor.rp6502
+
+cpm65:
+  title: CP/M-65
+  author: Jasper Johnson
+  github: jasperhax0r/cpm65-rp6502
+  rom: https://github.com/jasperhax0r/cpm65-rp6502/raw/HEAD/CPM.rp6502
+
+razemos:
+  title: razemOS
+  author: WojciechGw
+  github: WojciechGw/cc65-rp6502os
+  rom: razemos.rp6502
