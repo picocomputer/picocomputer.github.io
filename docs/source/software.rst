@@ -8,8 +8,9 @@ Software
 Tools, languages, and everything else that isn't in the :doc:`arcade`. Try it
 here, or download it for your own Picocomputer.
 
-Software marked with |filesystem| works with files of its own, which a browser
-and the RP6502-FPGA don't have. It requires a Pico or desktop emulator.
+Software marked with |filesystem| requires a full file system, so it won't run
+in a browser or on the RP6502-FPGA. Download it for a Pico or the desktop
+emulator.
 
 Made something? `Add it to the list
 <https://github.com/picocomputer/picocomputer.github.io/edit/main/docs/source/software.yml>`__.

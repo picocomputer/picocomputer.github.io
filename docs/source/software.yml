@@ -37,6 +37,8 @@
 #            with more files. It has the ROM in it too.
 #   image    A picture to show, up to 5 MB. Without it, the site runs the ROM
 #            and takes a screenshot.
+#   input    The input devices it supports: [keyboard, mouse, gamepad, phone]
+#            Use phone if it can be played on a touchscreen.
 #   delay    How many seconds the ROM runs before the screenshot. Default 5.
 #
 # rom, zip, docs and image are each a full link, or only a file name. A file name
@@ -48,16 +50,13 @@
 #
 # WHERE IT GOES
 #
-#   arcade      true puts it on the Arcade page, for games, demos and anything
-#               else that is fun in a browser. Without it, it goes on the
-#               Software page, for tools, languages and the rest.
+#   arcade      true puts it on the Arcade page, for games and anything else
+#               that is fun to play in a browser. Without it, it goes on the
+#               Software page.
 #   featured    true asks for a place in the rotation on the home page.
-#   filesystem  true is for software that can't do anything without files of
-#               its own. It can't be started here, only downloaded for a Pico
-#               or the desktop emulator. High scores and saved games don't
-#               count, because they work everywhere.
-#   input       What it can be played with: [keyboard, mouse, gamepad, phone]
-#               List all that work. phone means that a finger is enough.
+#   filesystem  true is for software that requires a full file system, not
+#               just ROM: and SAVE:. It won't run in the browser, but people
+#               can still download the ROM or the ZIP.
 #
 # PLAYER SETTINGS
 #
