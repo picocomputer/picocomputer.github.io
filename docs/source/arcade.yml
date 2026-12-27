@@ -146,7 +146,7 @@ cpm65:
 
 danceparty:
   title: 8-Bit Dance Party
-  author: Rumbledethumps
+  author: [Machete, Linus, Paul Fiscarelli]
   github: rumbledethumps/8bitdanceparty
   rom: https://rumbledethumps.github.io/8bitdanceparty/danceparty/danceparty.rp6502
   footer: Enter to switch main, space to switch sub.
@@ -154,7 +154,7 @@ danceparty:
 
 digdug:
   title: Dig Dug
-  author: [the1Domo, Rumbledethumps]
+  author: the1Domo
   github: rumbledethumps/DigDug_cpp_rp6502
   rom: https://rumbledethumps.github.io/DigDug_cpp_rp6502/digdug/digdug.rp6502
   delay: 25
@@ -197,7 +197,7 @@ foolonthehill:
 
 fortapocalypse:
   title: Fort Apocalypse
-  author: [Steve Hales, Rumbledethumps]
+  author: Steve Hales
   github: rumbledethumps/FortApocalypse
   rom: fort.rp6502
   delay: 36
@@ -281,7 +281,7 @@ movietime:
   image: https://github.com/jasonfrowe/MovieTime6502/raw/HEAD/images/screenshot.png
 
 msbasic:
-  title: Microsoft BASIC
+  title: Picocomputer BASIC
   author: Rumbledethumps
   github: picocomputer/msbasic
   rom: basic.rp6502
@@ -313,7 +313,7 @@ paint:
 
 petsciirobots:
   title: Attack of the PETSCII Robots
-  author: [David Murray, Rumbledethumps]
+  author: David Murray
   github: rumbledethumps/PETSCII-Robots
   rom: https://rumbledethumps.github.io/PETSCII-Robots/robots/robots.rp6502
   footer: Gamepad or Keyboard. Walk:IJKL Fire:WASD Search:Z Move:M Use:Space Weapon/item:F1/F2 Map:Tab Pause:Esc
@@ -370,7 +370,7 @@ razemos:
 
 realtimestartrek:
   title: Real-Time Star Trek
-  author: Rumbledethumps
+  author: Martin
   github: rumbledethumps/real-time-star-trek
   rom: https://rumbledethumps.github.io/real-time-star-trek/trek/trek.rp6502
   delay: 9
@@ -507,7 +507,7 @@ starswarms:
 
 startrader:
   title: Star Trader
-  author: [Dave Hassler, Rumbledethumps]
+  author: Dave Kaufman
   github: rumbledethumps/star-trader
   rom: https://rumbledethumps.github.io/star-trader/startrader/startrader.rp6502
   delay: 16
@@ -517,7 +517,7 @@ startrader:
 
 superstartrek:
   title: Super Star Trek
-  author: Rumbledethumps
+  author: [Mike Mayfield, Bob Leedom]
   github: picocomputer/examples
   rom: https://picocomputer.github.io/examples/trek/trek.rp6502
   footer: Type a command, then press Enter. XXX resigns.
@@ -526,7 +526,7 @@ superstartrek:
 
 superstartrek64:
   title: Super Star Trek 64+
-  author: Rumbledethumps
+  author: Don Lekei
   github: rumbledethumps/sst
   rom: https://rumbledethumps.github.io/sst/sst/sst.rp6502
   delay: 8
@@ -575,6 +575,6 @@ wick:
 
 wozmon:
   title: Wozmon
-  author: Kai Wells
+  author: [Steve Wozniak, Kai Wells]
   github: quells/wozmon.rp6502
   rom: wozmon.rp6502
