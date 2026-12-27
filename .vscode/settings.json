@@ -2,7 +2,11 @@
     "esbonio.sphinx.pythonCommand": [
         ".venv/bin/python"
     ],
-    "restructuredtext.linter.doc8.extraArgs": [
-        "--ignore D001"
+    // These don't know Sphinx, so they mark directives that are fine.
+    // Esbonio reports the real mistakes, from an actual Sphinx build.
+    "restructuredtext.linter.disabledLinters": [
+        "doc8",
+        "rst-lint",
+        "rstcheck"
     ]
 }
