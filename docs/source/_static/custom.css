@@ -46,7 +46,13 @@ dl.c.function > dt.sig > span.pre {
     mask-image: url("icons/youtube.svg");
 }
 
-/* The front page title is centered over the game. The page icons float at
+/* Room under the last link, which the browser otherwise covers with the
+   address of the link under the mouse. */
+.sidebar-tree {
+    padding-bottom: 2.5rem;
+}
+
+/* The front page title is centered over the tiles. The page icons float at
    the right of the title and shift centered text to the left, so on this page
    they are positioned outside the flow instead. The heading link is taken out
    of the flow too, so its space does not move the title off center. */

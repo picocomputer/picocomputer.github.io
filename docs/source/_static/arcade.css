@@ -1,10 +1,4 @@
-/* The arcade takes the whole window beside the navigation, which keeps its
-   normal width. Furo widens it to center a column of text. */
-@media (min-width: 63.01em) {
-    body:has(.arcade) .sidebar-drawer {
-        width: 15em;
-    }
-}
+/* The arcade takes the whole window beside the navigation. */
 .content:has(.arcade) {
     box-sizing: border-box;
     flex: 1;
