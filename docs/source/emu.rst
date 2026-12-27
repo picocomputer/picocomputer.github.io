@@ -488,6 +488,12 @@ UTF-8, so ``"caf\xC3\xA9"`` is ``"café"``.
      - Print memory as hex.
    * - ``status``
      - Print the status of the machine on one line.
+   * - ``profile start``,
+       ``profile stop``
+     - Start counting the branches that the 6502 runs, from zero, and
+       stop counting.
+   * - ``profile dump "file"``
+     - Write the counts as text.
    * - ``crc``
      - Print the screen as a CRC-32.
    * - ``mark``,
@@ -537,6 +543,26 @@ what a store to it does: ``poke bus:$FFE1 $41`` sends an ``A`` to stdout.
 ``xbus:`` writes XRAM the way RW0 and RW1 write it, so the PSG or OPL
 hears a byte written to its block, which ``poke xram:`` changes without
 telling it.
+
+``profile start`` counts the branch instructions that the 6502 runs from
+then on: BPL, BMI, BVC, BVS, BCC, BCS, BNE, BEQ, BRA, BBR, and BBS.
+``profile dump`` writes a line for each branch that ran, in order of
+address: the address of the branch in hex, the number of times it ran,
+and the number of times it was taken.
+
+.. code-block:: text
+
+  profile start
+  type "RUN\r"
+  wait "DONE"
+  profile stop
+  profile dump "branches.txt"
+
+.. code-block:: text
+
+  BD88 1001 1
+  BD9E 1000 1000
+  E223 1000 991
 
 ``status`` prints these fields in this order, each as ``NAME=value``, with
 a space between fields. ``status`` leaves out a field that does not apply,
