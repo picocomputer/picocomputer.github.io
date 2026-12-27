@@ -223,7 +223,7 @@ GOOD = 'a:\n  title: A\n  author: B\n  github: u/r\n  rom: a.rp6502\n'
 class CatalogTest(unittest.TestCase):
     def load(self, text):
         with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / 'arcade.yaml'
+            path = Path(folder) / 'arcade.yml'
             path.write_bytes(text if isinstance(text, bytes)
                              else text.encode())
             return catalog.load(path)

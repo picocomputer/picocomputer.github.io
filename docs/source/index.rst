@@ -47,10 +47,10 @@
 Picocomputer 6502
 ==================
 
-.. arcade-featured::
+Today's featured games from the :doc:`arcade <arcade>`.
+No quarters required.
 
-**Today's picks from the arcade.** Come back tomorrow for two more, or
-:doc:`go play them all now <arcade>`. No quarters required.
+.. arcade-featured::
 
 
 Why a Picocomputer

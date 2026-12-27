@@ -1,7 +1,7 @@
 """The Sphinx side of the arcade.
 
-``.. arcade::`` is the whole arcade, from arcade.yaml, and
-``.. arcade-featured::`` is the tiles of the home page, from featured.yaml.
+``.. arcade::`` is the whole arcade, from arcade.yml, and
+``.. arcade-featured::`` is the tiles of the home page, from featured.yml.
 The build also writes the play page of each program, arcade/<id>/index.html,
 beside the files that fetch.py downloaded.
 """
@@ -41,7 +41,7 @@ BAR = '''
 '''
 
 PAGE = '''<!doctype html>
-<!-- Made by docs/arcade/ext.py from arcade.yaml. -->
+<!-- Made by docs/arcade/ext.py from arcade.yml. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -207,11 +207,11 @@ class Tile:
 
 
 def load_tiles():
-    """Returns the tiles by ID, and the problems with arcade.yaml."""
+    """Returns the tiles by ID, and the problems with arcade.yml."""
     entries, problems = catalog.load()
     if problems and not entries:
         # Better to keep the site as it is than to publish an empty arcade.
-        raise ExtensionError(f'arcade.yaml:{problems[0].line}: '
+        raise ExtensionError(f'arcade.yml:{problems[0].line}: '
                              + problems[0].text)
     state, _ = read_state(CACHE)
     return {name: Tile(entry, state.get(name))
@@ -259,7 +259,7 @@ class Featured(ArcadeBase):
         entries = {name: tile.entry for name, tile in tiles.items()}
         names, problems = catalog.load_featured(entries)
         for problem in problems:
-            logger.warning('featured.yaml: %s', problem.text)
+            logger.warning('featured.yml: %s', problem.text)
         return [tiles[name] for name in names]
 
     def build(self, tiles):

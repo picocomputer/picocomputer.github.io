@@ -1,4 +1,4 @@
-"""Reads arcade.yaml and featured.yaml, and finds the mistakes in them.
+"""Reads arcade.yml and featured.yml, and finds the mistakes in them.
 
 fetch.py, ext.py and the pull request check all load the files from here, so
 an entry means the same thing to each of them.
@@ -13,8 +13,8 @@ from urllib.parse import urlsplit
 import yaml
 
 DOCS = Path(__file__).resolve().parent.parent
-ARCADE = DOCS / 'source' / 'arcade.yaml'
-FEATURED = DOCS / 'source' / 'featured.yaml'
+ARCADE = DOCS / 'source' / 'arcade.yml'
+FEATURED = DOCS / 'source' / 'featured.yml'
 
 DEFAULT_DELAY = 5
 MAX_DELAY = 600
@@ -265,6 +265,6 @@ def load_featured(entries, path=FEATURED):
                                             for name in ids):
         return [], [Problem(1, 'Each line should be only an ID, such as '
                                '`- quarry`.')]
-    problems = [Problem(1, f'`{name}` isn\'t in arcade.yaml.')
+    problems = [Problem(1, f'`{name}` isn\'t in arcade.yml.')
                 for name in ids if name not in entries]
     return [name for name in ids if name in entries], problems

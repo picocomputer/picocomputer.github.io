@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Downloads the programs of arcade.yaml, and takes their screenshots.
+"""Downloads the programs of arcade.yml, and takes their screenshots.
 
     python docs/arcade/fetch.py              # update everything
     python docs/arcade/fetch.py quarry te    # only these
@@ -597,10 +597,10 @@ def main():
     options = parser.parse_args()
     entries, problems = catalog.load()
     for problem in problems:
-        print(f'error: arcade.yaml:{problem.line}: {problem.text}')
+        print(f'error: arcade.yml:{problem.line}: {problem.text}')
     unknown = set(options.id) - set(entries)
     if unknown:
-        parser.error('not in arcade.yaml: ' + ', '.join(sorted(unknown)))
+        parser.error('not in arcade.yml: ' + ', '.join(sorted(unknown)))
     # An entry that can't be read isn't gone, so its files stay.
     changed = update(entries, options.cache, set(options.id),
                      Emulator(options.emulator),
