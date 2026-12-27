@@ -493,6 +493,13 @@ ehbasic:
   github: picocomputer/ehbasic
   rom: basic.rp6502
 
+# Every release is a pre-release, so there is no latest one to link to.
+tinybasic:
+  title: Tiny BASIC
+  author: [Tom Pittman, netzerohero]
+  github: netzerohero/TinyBasicRP6502
+  rom: https://github.com/netzerohero/TinyBasicRP6502/releases/download/v20251111_2302/tbasic.rp6502
+
 rpstrudel:
   title: RP Strudel
   author: Jason Rowe
@@ -523,6 +530,12 @@ wozmon:
   github: quells/wozmon.rp6502
   rom: wozmon.rp6502
 
+smon:
+  title: SMON
+  author: Jim Morris
+  github: wolfmanjm/smon6502
+  rom: https://github.com/wolfmanjm/smon6502/raw/HEAD/smon.rp6502
+
 # These start in the browser but need files or Wi-Fi that aren't there. They
 # are useful as downloads for a real machine.
 
@@ -537,6 +550,13 @@ musictime:
   author: Jason Rowe
   github: jasonfrowe/RP6502_MusicTime
   rom: MusicTime.rp6502
+
+movietime:
+  title: MovieTime
+  author: Jason Rowe
+  github: jasonfrowe/MovieTime6502
+  rom: MovieTime.rp6502
+  image: https://github.com/jasonfrowe/MovieTime6502/raw/HEAD/images/screenshot.png
 
 homemonitor:
   title: Home Monitor
