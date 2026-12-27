@@ -110,3 +110,12 @@ improve:
       cc65 one.
   - id: [spookyracers, picomanor, flood, wick, trenchstrike]
     todo: There is no ROM to download, only the page on itch.io.
+  - id: gameoflife
+    todo: The ROM in the repository is from 2024-10-09. The version with the
+      start screen, by WojciechGw, was merged on 2024-10-28 but never built
+      there. Its ROM is only in a zip in community discussion 128.
+  - id: raycasting
+    todo: The release is from 2026-02-14, and the renderer has changed a lot
+      since. It needs a new release.
+  - id: [razemos, hass]
+    todo: The release is from 2026-05-02, with about 60 commits since.
