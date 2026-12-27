@@ -10,8 +10,13 @@
 .article-container:has(.arcade) .back-to-top {
     display: none;
 }
+/* The text is as wide as on the other pages, and the page icons are at its
+   right edge. */
 #arcade > p {
-    max-width: 46em;
+    max-width: 46rem;
+}
+.article-container:has(.arcade) > .content-icon-container {
+    margin-right: max(0px, 100% - 46rem);
 }
 
 /* The bar sticks to the top, under the header that Furo adds at 63em. On a
