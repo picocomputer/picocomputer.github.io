@@ -197,7 +197,7 @@ class Emulator:
             try:
                 done = subprocess.run(
                     command, cwd=folder, stdin=subprocess.DEVNULL,
-                    capture_output=True, timeout=300,
+                    capture_output=True, timeout=600,
                     env={'HOME': folder, 'PATH': '/usr/bin:/bin'})
             except subprocess.TimeoutExpired:
                 raise Trouble('the emulator took too long') from None

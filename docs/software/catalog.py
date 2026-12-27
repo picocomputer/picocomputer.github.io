@@ -16,7 +16,7 @@ DOCS = Path(__file__).resolve().parent.parent
 SOFTWARE = DOCS / 'source' / 'software.yml'
 
 DEFAULT_DELAY = 5
-MAX_DELAY = 600
+MAX_DELAY = 900
 
 OURS = ('title', 'author', 'github', 'link', 'rom', 'player', 'docs',
         'image', 'delay', 'zip', 'input', 'arcade', 'featured', 'filesystem')

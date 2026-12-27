@@ -309,7 +309,7 @@ mandelbrot:
   author: Rumbledethumps
   github: picocomputer/examples
   rom: https://picocomputer.github.io/examples/mandelbrot/mandelbrot.rp6502
-  delay: 240
+  delay: 780
   overlay: false
   input: [keyboard]
 

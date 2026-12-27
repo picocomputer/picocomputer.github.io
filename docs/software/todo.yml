@@ -1,0 +1,112 @@
+# Software that isn't on the site yet, or isn't as good there as it could be.
+#
+# This is only a list to work from. Nothing reads it. Remove an entry when it
+# is done, and add new software to docs/source/software.yml.
+#
+# The easiest fix is nearly always the same: attach the plain .rp6502 file to
+# a GitHub release, with the same file name in every release.
+
+# There is a ROM, but not one that can be linked to.
+needs-a-plain-rom:
+  - title: Galaxy Simulator
+    author: Jason Rowe
+    link: https://github.com/jasonfrowe/RPGalaxy
+    todo: The release has only a zip.
+  - title: NFC tool
+    author: Rumbledethumps
+    link: https://github.com/picocomputer/examples
+    todo: nfc.rp6502 is only in the zip of the release.
+  - title: Terminal
+    author: Rumbledethumps
+    link: https://github.com/picocomputer/examples
+    todo: term.rp6502 is only in the zip of the release.
+  - title: Food Fight
+    link: https://discord.com/channels/534571197908647946/1487969279251841216
+    todo: foodfight.rp6502 is only attached to a post on Discord.
+  - title: PicoMatrix
+    author: WojciechGw
+    link: https://github.com/WojciechGw/cc65-picomatrix
+    todo: The ROM is only in a zip in community discussion 166.
+  - title: "180"
+    author: WojciechGw
+    link: https://github.com/orgs/picocomputer/discussions/153
+    todo: The ROM is only in a zip in the discussion.
+
+# Source code with no ROM anywhere. Not tried, so some may not be finished.
+needs-a-release:
+  - title: Space Raiders
+    author: PseudoMax451
+    link: https://github.com/marklinebaugh/RP6502-Space-Raiders
+  - title: Chuckie Egg
+    author: ulften
+    link: https://github.com/ulften/chuckie-rp6502
+  - title: NetHack
+    author: Oliver Godfrey
+    link: https://github.com/ogodfrey/nethack-rp6502
+  - title: PaintHD
+    author: WojciechGw
+    link: https://github.com/WojciechGw/cc65-paintHD
+    todo: It is three ROMs that need each other, so it also needs a zip.
+  - title: GFX-Basic
+    author: ceh61
+    link: https://github.com/ceh61/GFX-Basic
+  - title: Coeus
+    author: Jason Rowe
+    link: https://github.com/jasonfrowe/coeus
+  - title: playmidi
+    author: Rumbledethumps
+    link: https://github.com/rumbledethumps/playmidi
+  - title: milliForth
+    author: Rumbledethumps
+    link: https://github.com/rumbledethumps/milliForth
+  - title: Galaxian
+    author: michaelsarr
+    link: https://github.com/michaelsarr/galaxian
+  - title: Space Rocks
+    author: michaelsarr
+    link: https://github.com/michaelsarr/space_rocks
+  - title: Space Invaders
+    author: michaelsarr
+    link: https://github.com/michaelsarr/space_invaders
+  - title: Snake
+    author: brentward
+    link: https://github.com/netzerohero/snake
+    todo: This is netzerohero's updated copy of brentward/snake.
+  - title: Parallax
+    author: brentward
+    link: https://github.com/netzerohero/paralax
+    todo: This is netzerohero's updated copy of brentward/paralax.
+  - title: Sprite editor
+    author: ixmeins
+    link: https://github.com/ixmeins/picocomputer-6502-sprite-editor
+  - title: MIDI tools
+    author: WojciechGw
+    link: https://github.com/WojciechGw/cc65-rpMIDI
+  - title: RP6502 Shell
+    author: jthwho
+    link: https://github.com/jthwho/rp6502-shell
+  - title: Weather
+    author: spindaddy
+    link: https://github.com/spindaddy/rp6502-weather
+    todo: It needs Wi-Fi, so it can't run in a browser.
+  - title: Gizmo/OS
+    author: James-HoneyBadger
+    link: https://github.com/James-HoneyBadger/Gizmo_OS
+  - title: TCBGI
+    author: dk7dn
+    link: https://github.com/dk7dn/TCBGI
+
+# On the site already, with something to improve.
+improve:
+  - id: puzz
+    todo: Put the .puzz files in the ROM as assets. Then remove zip and
+      filesystem, and add arcade.
+  - id: cpm65
+    todo: See if CPMFS can be an asset too.
+  - id: tinybasic
+    todo: Every release is a pre-release, so the site can't follow the latest.
+  - id: starswarms
+    todo: The llvm-mos ROM fills the screen with noise. The site uses the
+      cc65 one.
+  - id: [spookyracers, picomanor, flood, wick, trenchstrike]
+    todo: There is no ROM to download, only the page on itch.io.
