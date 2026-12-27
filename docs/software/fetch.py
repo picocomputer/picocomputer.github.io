@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Downloads the programs of arcade.yml, and takes their screenshots.
+"""Downloads the programs of software.yml, and takes their screenshots.
 
-    python docs/arcade/fetch.py              # update everything
-    python docs/arcade/fetch.py quarry te    # only these
+    python docs/software/fetch.py              # update everything
+    python docs/software/fetch.py quarry te    # only these
 
-The files go in docs/arcade/cache, which git ignores, and the next
-"make html" puts them in the arcade. Without them the docs still build, with
+The files go in docs/software/cache, which git ignores, and the next
+"make html" puts them on the site. Without them the docs still build, with
 a placeholder for each program.
 
 Only what changed is downloaded again. A file that can't be downloaded keeps
-its last good copy, so a program stays in the arcade when its author's site
+its last good copy, so a program stays on the site when its author's site
 is down or gone. That makes the cache worth keeping: the site's workflow
-stores it in the "Arcade cache" release between runs.
+stores it in the "Software cache" release between runs.
 """
 
 import argparse
@@ -44,10 +44,10 @@ import catalog  # noqa: E402
 CACHE = Path(__file__).resolve().parent / 'cache'
 STATE = 'state.json'
 MB = 1000 * 1000
-LIMIT = 5 * MB          # for a file that the arcade serves
+LIMIT = 5 * MB          # for a file that the site serves
 ROM_LIMIT = 100 * MB    # for a ROM that is only used for the screenshot
 DEADLINE = 300          # seconds, for one download
-AGENT = 'Mozilla/5.0 (compatible; picocomputer-arcade)'
+AGENT = 'Mozilla/5.0 (compatible; picocomputer-docs)'
 RELEASES = 'https://github.com/picocomputer/rp6502/releases/latest/download/'
 
 # A program that behaves the same on every run gives the same screenshot.
@@ -496,15 +496,15 @@ class Program:
                 self.new['docs'] = self.failed('docs', url, trouble)
 
     def links(self):
-        """Notices when a page that the arcade only links to is gone."""
+        """Notices when something that the site only links to is gone."""
         gone = dict(self.old.get('links') or {})
         self.new['links'] = {}
-        for name in ('github', 'link', 'player'):
+        for name in ('github', 'link', 'player', 'zip'):
             if name not in self.entry.values:
                 continue
-            url = self.entry.get(name)
+            url = self.entry.url(name)
             if name == 'github':
-                url = 'https://github.com/' + url
+                url = 'https://github.com/' + self.entry.get(name)
             try:
                 request(url, limit=ROM_LIMIT)
             except Trouble as trouble:
@@ -597,10 +597,10 @@ def main():
     options = parser.parse_args()
     entries, problems = catalog.load()
     for problem in problems:
-        print(f'error: arcade.yml:{problem.line}: {problem.text}')
+        print(f'error: software.yml:{problem.line}: {problem.text}')
     unknown = set(options.id) - set(entries)
     if unknown:
-        parser.error('not in arcade.yml: ' + ', '.join(sorted(unknown)))
+        parser.error('not in software.yml: ' + ', '.join(sorted(unknown)))
     # An entry that can't be read isn't gone, so its files stay.
     changed = update(entries, options.cache, set(options.id),
                      Emulator(options.emulator),

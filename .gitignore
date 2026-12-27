@@ -1,4 +1,4 @@
 /docs/build
 /.venv/
-/docs/arcade/cache/
+/docs/software/cache/
 __pycache__/

@@ -1,5 +1,5 @@
 // Google Analytics, only on the real site, so that a preview of the docs is
-// not counted. The play pages of the arcade load this file too, and a visit
+// not counted. The pages that play software load this file too, and a visit
 // to one of them counts as a play.
 if (location.hostname === 'picocomputer.github.io') {
     const id = 'G-J8J08317HG';

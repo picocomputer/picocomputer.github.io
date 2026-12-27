@@ -6,8 +6,8 @@ Arcade
 ======
 
 Made something? `Add it to the arcade
-<https://github.com/picocomputer/picocomputer.github.io/edit/main/docs/source/arcade.yml>`__.
+<https://github.com/picocomputer/picocomputer.github.io/edit/main/docs/source/software.yml>`__.
 The instructions are at the top of the file, and GitHub walks you through the
 rest.
 
-.. arcade::
+.. software:: arcade

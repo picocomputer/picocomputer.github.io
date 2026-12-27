@@ -1,4 +1,5 @@
-// The tiles of the arcade, and of the home page. ext.py writes them in order
+// The tiles of the arcade, the software page and the home page. ext.py writes
+// them in order
 // of title, and loads this script right after them, so they are in their
 // final order before the browser first draws them.
 (() => {
@@ -9,12 +10,12 @@
     function remember() {
         let saved = null;
         try {
-            saved = JSON.parse(localStorage.getItem('arcade'));
+            saved = JSON.parse(localStorage.getItem('software'));
         } catch { /* blocked, or not ours */ }
         if (!saved || !(saved.expires > Date.now())) {
             saved = {
                 seed: Math.floor(Math.random() * 2 ** 32),
-                sort: 'shuffle',
+                sort: {},       // by page
                 expires: Date.now() + HOURS * 60 * 60 * 1000,
             };
             store(saved);
@@ -24,7 +25,7 @@
 
     function store(value) {
         try {
-            localStorage.setItem('arcade', JSON.stringify(value));
+            localStorage.setItem('software', JSON.stringify(value));
         } catch { /* blocked: the order lasts until a reload */ }
     }
 
@@ -50,7 +51,7 @@
     };
 
     function sort(parent, order) {
-        parent.append(...[...parent.querySelectorAll('.arcade-tile')]
+        parent.append(...[...parent.querySelectorAll('.software-tile')]
             .sort(orders[order]));
     }
 
@@ -61,7 +62,7 @@
     // leaves what it shows alone.
     function play(event) {
         const link = event.currentTarget;
-        const id = link.closest('.arcade-tile').dataset.id;
+        const id = link.closest('.software-tile').dataset.id;
         const external = link.origin !== location.origin;
         const count = () => external &&
             window.gtag?.('event', 'play_external', { program: id });
@@ -112,25 +113,32 @@
         tab.focus();
     }
 
-    for (const link of document.querySelectorAll('.arcade-play'))
+    for (const link of document.querySelectorAll('a.software-play'))
         for (const type of ['click', 'auxclick'])
             link.addEventListener(type, play);
-    for (const link of document.querySelectorAll('.arcade-rom'))
+    for (const link of document.querySelectorAll('.software-download'))
         link.addEventListener('click', () => {
-            const id = link.closest('.arcade-tile').dataset.id;
+            const id = link.closest('.software-tile').dataset.id;
             window.gtag?.('event', 'download_rom', { program: id });
         });
 
-    const featured = document.querySelector('.arcade-featured');
+    // What can't run in a browser says so in place of starting.
+    for (const button of document.querySelectorAll('button.software-play'))
+        button.addEventListener('click', () => {
+            const note = button.querySelector('.software-needs');
+            note.hidden = !note.hidden;
+        });
+
+    const featured = document.querySelector('.software-featured');
     if (featured) {
         sort(featured, 'shuffle');
         return;
     }
 
-    const arcade = document.querySelector('.arcade');
-    const grid = arcade.querySelector('.arcade-grid');
-    const sorting = arcade.querySelector('.arcade-sort');
-    const author = arcade.querySelector('.arcade-author');
+    const page = document.querySelector('.software');
+    const grid = page.querySelector('.software-grid');
+    const sorting = page.querySelector('.software-sort');
+    const author = page.querySelector('.software-author');
 
     function filter() {
         for (const tile of grid.children)
@@ -139,17 +147,18 @@
         // Back to the first tile, if the bar is stuck over the middle.
         const top = grid.getBoundingClientRect().top;
         if (top < 0)
-            arcade.scrollIntoView({ block: 'start' });
+            page.scrollIntoView({ block: 'start' });
     }
 
-    if (!(saved.sort in orders))
-        saved.sort = 'shuffle';
-    sorting.value = saved.sort;
-    sort(grid, saved.sort);
+    // The first way of sorting is the default of the page.
+    const which = page.dataset.page;
+    if (saved.sort?.[which] in orders)
+        sorting.value = saved.sort[which];
+    sort(grid, sorting.value);
     sorting.addEventListener('change', () => {
-        saved.sort = sorting.value;
+        saved.sort = { ...saved.sort, [which]: sorting.value };
         store(saved);
-        sort(grid, saved.sort);
+        sort(grid, sorting.value);
     });
     author.addEventListener('change', filter);
     grid.addEventListener('click', (event) => {

@@ -1,7 +1,7 @@
-"""Reads arcade.yml and featured.yml, and finds the mistakes in them.
+"""Reads software.yml, and finds the mistakes in it.
 
-fetch.py, ext.py and the pull request check all load the files from here, so
-an entry means the same thing to each of them.
+fetch.py, ext.py and the pull request check all load the file from here, so an
+entry means the same thing to each of them.
 """
 
 import difflib
@@ -13,14 +13,13 @@ from urllib.parse import urlsplit
 import yaml
 
 DOCS = Path(__file__).resolve().parent.parent
-ARCADE = DOCS / 'source' / 'arcade.yml'
-FEATURED = DOCS / 'source' / 'featured.yml'
+SOFTWARE = DOCS / 'source' / 'software.yml'
 
 DEFAULT_DELAY = 5
 MAX_DELAY = 600
 
 OURS = ('title', 'author', 'github', 'link', 'rom', 'player', 'docs',
-        'image', 'delay')
+        'image', 'delay', 'zip', 'input', 'arcade', 'featured', 'filesystem')
 PLAYER = ('args', 'db', 'footer', 'aspect', 'filter', 'bgcolor', 'border',
           'autoplay', 'overlay')
 FIELDS = OURS + PLAYER
@@ -29,8 +28,13 @@ CHOICES = {
     'filter': ('nearest', 'linear', 'sharp'),
     'autoplay': ('on', 'auto', 'off', 'muted'),
     'overlay': ('false',),
+    'arcade': ('true', 'false'),
+    'featured': ('true', 'false'),
+    'filesystem': ('true', 'false'),
 }
-LISTS = ('author', 'args')
+LISTS = ('author', 'args', 'input')
+INPUTS = ('keyboard', 'mouse', 'gamepad', 'phone')
+FILES = ('rom', 'zip', 'docs', 'image')
 
 ID = re.compile(r'[a-z0-9]+(-[a-z0-9]+)*')
 GITHUB = re.compile(r'[A-Za-z0-9-]+/[A-Za-z0-9._-]+')
@@ -60,6 +64,16 @@ class Entry:
         return author if isinstance(author, list) else [author]
 
     @property
+    def inputs(self):
+        """The input devices, in the order that they are always shown."""
+        value = self.values.get('input', [])
+        value = value if isinstance(value, list) else [value]
+        return [name for name in INPUTS if name in value]
+
+    def flag(self, name):
+        return self.values.get(name) == 'true'
+
+    @property
     def delay(self):
         return float(self.values.get('delay', DEFAULT_DELAY))
 
@@ -68,7 +82,7 @@ class Entry:
         return self.values.get('db', self.id)
 
     def url(self, name):
-        """The full link of rom, docs or image. A file name is a file in the
+        """The full link of rom, zip, docs or image. A file name is a file in the
         latest release of the repository."""
         value = self.values.get(name)
         if not value or value.startswith(('https://', 'http://')):
@@ -134,7 +148,7 @@ def _check(entry, problem):
         if name in values and not _is_link(values[name]):
             at(name, f'`{name}` should be a full link that starts with '
                '`https://`.')
-    for name in ('rom', 'docs', 'image'):
+    for name in FILES:
         value = values.get(name)
         if value is None or _is_link(value):
             continue
@@ -166,6 +180,11 @@ def _check(entry, problem):
                    + ', '.join(f'`{choice}`' for choice in choices) + '.')
         elif name in values:
             values[name] = values[name].lower()
+    inputs = values.get('input', [])
+    for name in inputs if isinstance(inputs, list) else [inputs]:
+        if name not in INPUTS:
+            at('input', f'`{name}` isn\'t an input. Use '
+               + ', '.join(f'`{choice}`' for choice in INPUTS) + '.')
     if 'delay' in values:
         try:
             good = 0 < float(values['delay']) <= MAX_DELAY
@@ -185,7 +204,7 @@ def _check(entry, problem):
            'underscores.')
 
 
-def load(path=ARCADE):
+def load(path=SOFTWARE):
     """Returns the good entries by ID, and the problems with the others."""
     problems = []
 
@@ -252,19 +271,3 @@ def load(path=ARCADE):
         if len(problems) == before:
             entries[entry.id] = entry
     return entries, problems
-
-
-def load_featured(entries, path=FEATURED):
-    """Returns the featured IDs, and the problems with the file."""
-    try:
-        ids = yaml.load(Path(path).read_text(encoding='utf-8'),
-                        yaml.BaseLoader) or []
-    except (yaml.YAMLError, ValueError) as error:
-        return [], [Problem(1, f'The file can\'t be read: {error}')]
-    if not isinstance(ids, list) or not all(isinstance(name, str)
-                                            for name in ids):
-        return [], [Problem(1, 'Each line should be only an ID, such as '
-                               '`- quarry`.')]
-    problems = [Problem(1, f'`{name}` isn\'t in arcade.yml.')
-                for name in ids if name not in entries]
-    return [name for name in ids if name in entries], problems

@@ -4,6 +4,7 @@
    :hidden:
 
    ARCADE <arcade>
+   SOFTWARE <software>
 
 .. toctree::
    :hidden:
@@ -50,7 +51,7 @@ Picocomputer 6502
 Today's featured games from the :doc:`arcade <arcade>`.
 No quarters required.
 
-.. arcade-featured::
+.. software:: featured
 
 
 Why a Picocomputer

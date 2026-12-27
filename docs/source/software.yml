@@ -1,20 +1,23 @@
-# The programs in the arcade: https://picocomputer.github.io/arcade.html
+# The software on https://picocomputer.github.io/arcade.html and
+# https://picocomputer.github.io/software.html
 #
-# ADD YOUR PROGRAM
+# ADD YOUR SOFTWARE
 #
-# Games and any other program for the Picocomputer are welcome. Add an entry
+# Games and any other software for the Picocomputer are welcome. Add an entry
 # to the end of this file, then submit it as a pull request. An automatic
-# check replies with anything that needs fixing. Only submit a program that
-# you have the right to share.
+# check replies with anything that needs fixing. Only submit software that you
+# have the right to share.
 #
 #   mygame:
 #     title: My Game
 #     author: Your Name
 #     github: username/mygame
 #     rom: mygame.rp6502
+#     input: [keyboard, gamepad]
+#     arcade: true
 #
-# The first line is the ID. It is part of the address of your program in the
-# arcade, so choose one that never has to change. Use lowercase letters,
+# The first line is the ID. It is part of the address of your program on this
+# site, so choose one that never has to change. Use lowercase letters,
 # numbers and hyphens.
 #
 # ABOUT THE PROGRAM
@@ -27,19 +30,34 @@
 #   rom      The .rp6502 file, up to 5 MB.
 #   player   Your own web page that plays the program, for a ROM over 5 MB or
 #            a page with its own design. An entry needs rom or player. With
-#            both, the arcade opens your page, and the ROM is for the
+#            both, the site opens your page, and the ROM is for the
 #            screenshot and for people who want to download it.
 #   docs     A manual, a video or a web page.
-#   image    A picture to show, up to 5 MB. Without it, the arcade runs the
-#            ROM and takes a screenshot.
+#   zip      A ZIP to download in place of the ROM, for software that comes
+#            with more files. It has the ROM in it too.
+#   image    A picture to show, up to 5 MB. Without it, the site runs the ROM
+#            and takes a screenshot.
 #   delay    How many seconds the ROM runs before the screenshot. Default 5.
 #
-# rom, docs and image are each a full link, or only a file name. A file name
+# rom, zip, docs and image are each a full link, or only a file name. A file name
 # is a file in the latest release of the github repository. Give the file the
-# same name in every release, and the arcade picks up each new version within
+# same name in every release, and this site picks up each new version within
 # a day. For a file in the repository itself, use this link:
 #
 #   https://github.com/username/repository/raw/HEAD/folder/mygame.rp6502
+#
+# WHERE IT GOES
+#
+#   arcade      true puts it on the Arcade page, for games, demos and anything
+#               else that is fun in a browser. Without it, it goes on the
+#               Software page, for tools, languages and the rest.
+#   featured    true asks for a place in the rotation on the home page.
+#   filesystem  true is for software that can't do anything without files of
+#               its own. It can't be started here, only downloaded for a Pico
+#               or the desktop emulator. High scores and saved games don't
+#               count, because they work everywhere.
+#   input       What it can be played with: [keyboard, mouse, gamepad, phone]
+#               List all that work. phone means that a finger is enough.
 #
 # PLAYER SETTINGS
 #
@@ -66,6 +84,8 @@
   author: Grzegorz Rakoczy
   github: grakoczy/RP6502-3D-cube-llvm-mos
   rom: https://github.com/grakoczy/RP6502-3D-cube-llvm-mos/raw/HEAD/3dcube.rp6502
+  input: [keyboard]
+  arcade: true
 
 6502driver:
   title: 6502 Driver
@@ -73,6 +93,9 @@
   github: jasonfrowe/RP6502_Driver
   rom: RP6502_Driver.rp6502
   docs: 6502_Driver_Manual_5x7.pdf
+  input: [keyboard, gamepad]
+  arcade: true
+  featured: true
 
 adventure:
   title: Colossal Cave Adventure
@@ -82,18 +105,24 @@ adventure:
   footer: Type a command, then press Enter.
   border: 1em
   overlay: false
+  input: [keyboard]
+  arcade: true
 
 asteroids:
   title: Asteroids
   author: Grzegorz Rakoczy
   github: grakoczy/RP6502-asteroids-llvm-mos
   rom: https://github.com/grakoczy/RP6502-asteroids-llvm-mos/raw/HEAD/asteroids.rp6502
+  input: [keyboard]
+  arcade: true
 
 azerfall:
   title: Azerfall
   author: brentward
   github: brentward/azerfall
   rom: https://brentward.github.io/azerfall/azerfall/azerfall.rp6502
+  input: [keyboard, gamepad]
+  arcade: true
 
 badapple:
   title: Bad Apple!!
@@ -101,6 +130,8 @@ badapple:
   github: rumbledethumps/badapple
   player: https://rumbledethumps.github.io/badapple/badapple/
   rom: https://rumbledethumps.github.io/badapple/badapple/badapple.rp6502
+  input: [keyboard, mouse, gamepad, phone]
+  arcade: true
 
 bitmapgraphics:
   title: Bitmap Graphics Demo
@@ -108,12 +139,16 @@ bitmapgraphics:
   github: vruumllc/RP6502-Bitmap-Graphics
   rom: https://github.com/vruumllc/RP6502-Bitmap-Graphics/raw/HEAD/bitmap_graphics_llvm-mos/bitmap_graphics_demo.rp6502
   delay: 12
+  input: [keyboard]
+  arcade: true
 
 blockout:
   title: Blockout
   author: Grzegorz Rakoczy
   github: grakoczy/RP6502-Blockout-llvm-mos
   rom: blockout.rp6502
+  input: [keyboard]
+  arcade: true
 
 championshippacman:
   title: Championship Pac-Man
@@ -121,6 +156,8 @@ championshippacman:
   github: jasonfrowe/RPPacman
   link: https://jasonrowe.org/picocomputer/pacman.html
   rom: https://jasonrowe.org/picocomputer/roms/RPPacMan.rp6502
+  input: [keyboard, gamepad]
+  arcade: true
 
 cosmicarc:
   title: Cosmic Arc
@@ -129,6 +166,8 @@ cosmicarc:
   link: https://jasonrowe.org/picocomputer/cosmic-arc.html
   rom: https://jasonrowe.org/picocomputer/roms/CosmicArc.rp6502
   delay: 10
+  input: [keyboard, gamepad]
+  arcade: true
 
 cosmicarc2:
   title: Cosmic Arc II
@@ -136,13 +175,18 @@ cosmicarc2:
   github: jasonfrowe/RP_CosmicArc_II
   rom: RP_CosmicArc_II.rp6502
   docs: Cosmic_Arc_II_Manual_5x7.pdf
+  input: [keyboard, gamepad]
+  arcade: true
+  featured: true
 
-# Needs files that aren't there in a browser.
 cpm65:
   title: CP/M-65
   author: Jasper Johnson
   github: jasperhax0r/cpm65-rp6502
   rom: https://github.com/jasperhax0r/cpm65-rp6502/raw/HEAD/CPM.rp6502
+  zip: https://github.com/jasperhax0r/cpm65-rp6502/archive/HEAD.zip
+  input: [keyboard]
+  filesystem: true
 
 danceparty:
   title: 8-Bit Dance Party
@@ -151,6 +195,8 @@ danceparty:
   rom: https://rumbledethumps.github.io/8bitdanceparty/danceparty/danceparty.rp6502
   footer: Enter to switch main, space to switch sub.
   autoplay: auto
+  input: [keyboard, gamepad]
+  arcade: true
 
 digdug:
   title: Dig Dug
@@ -160,12 +206,15 @@ digdug:
   delay: 25
   footer: Arrows or WASD to move, Space to pump, Enter to start, P to pause, M to mute.
   overlay: false
+  input: [keyboard, gamepad]
+  arcade: true
 
 ehbasic:
   title: Enhanced BASIC
   author: Lee Davison
   github: picocomputer/ehbasic
   rom: basic.rp6502
+  input: [keyboard]
 
 fanfare:
   title: Fanfare
@@ -173,6 +222,7 @@ fanfare:
   github: vruumllc/RP6502-Fanfare
   rom: https://github.com/vruumllc/RP6502-Fanfare/raw/HEAD/fanfare.rp6502
   delay: 10
+  arcade: true
 
 flappycoo:
   title: Flappy Coo
@@ -181,6 +231,9 @@ flappycoo:
   rom: flappycoo.rp6502
   footer: Space or click to flap, P to pause.
   overlay: false
+  input: [keyboard, mouse, gamepad, phone]
+  arcade: true
+  featured: true
 
 flood:
   title: Flood
@@ -188,12 +241,15 @@ flood:
   link: https://dsrush2112.itch.io/flood
   player: https://dsrush2112.itch.io/flood
   image: https://img.itch.zone/aW1nLzMxNTQ5OTM1LmpwZw==/original/opKIaG.jpg
+  input: [keyboard]
+  arcade: true
 
 foolonthehill:
   title: Fool on the Hill
   author: tonyvr
   github: vruumllc/RP6502-Fool-on-the-Hill
   rom: https://github.com/vruumllc/RP6502-Fool-on-the-Hill/raw/HEAD/fool.rp6502
+  arcade: true
 
 fortapocalypse:
   title: Fort Apocalypse
@@ -202,6 +258,8 @@ fortapocalypse:
   rom: fort.rp6502
   delay: 36
   footer: Arrows, WASD or keypad to move, Space to fire, P to pause, Esc for options.
+  input: [keyboard, gamepad]
+  arcade: true
 
 furelise:
   title: Für Elise
@@ -210,12 +268,15 @@ furelise:
   rom: https://picocomputer.github.io/examples/furelise/furelise.rp6502
   border: 1em
   autoplay: auto
+  arcade: true
 
 gameoflife:
   title: Game of Life
   author: Grzegorz Rakoczy
   github: grakoczy/picocomputer-game-of-life
   rom: https://github.com/grakoczy/picocomputer-game-of-life/raw/HEAD/media/life.rp6502
+  input: [keyboard, mouse]
+  arcade: true
 
 gamepad:
   title: Gamepad Tester
@@ -224,31 +285,29 @@ gamepad:
   rom: https://picocomputer.github.io/examples/gamepad/gamepad.rp6502
   border: 1em
   overlay: false
+  input: [gamepad]
 
 gamepadmapper:
   title: Star Hopper Gamepad Mapper
   author: Jason Rowe
   github: jasonfrowe/RPDemo
   rom: GamepadMapper.rp6502
+  input: [gamepad]
 
 hass:
   title: Handy Assembler
   author: WojciechGw
   github: WojciechGw/cc65-rp6502os
   rom: hass.rp6502
-
-# Needs Wi-Fi, which a browser doesn't have.
-homemonitor:
-  title: Home Monitor
-  author: Jason Rowe
-  github: jasonfrowe/home_monitor
-  rom: homemonitor.rp6502
+  input: [keyboard]
 
 loderunner:
   title: Lode Runner
   author: Jason Rowe
   github: jasonfrowe/RP6502-LodeRunner
   rom: LodeRunner.rp6502
+  input: [keyboard, gamepad]
+  arcade: true
 
 mandelbrot:
   title: Mandelbrot
@@ -257,6 +316,8 @@ mandelbrot:
   rom: https://picocomputer.github.io/examples/mandelbrot/mandelbrot.rp6502
   delay: 240
   overlay: false
+  input: [keyboard]
+  arcade: true
 
 megagammaforce:
   title: Mega Gamma Force
@@ -264,6 +325,9 @@ megagammaforce:
   github: jasonfrowe/MegaGammaForce
   link: https://jfrowe.itch.io/megagammaforce
   rom: MegaGammaForce.rp6502
+  input: [keyboard, gamepad]
+  arcade: true
+  featured: true
 
 microchess:
   title: Microchess
@@ -271,14 +335,17 @@ microchess:
   github: netzerohero/MicrochessRP6502
   rom: microchess.rp6502
   docs: https://github.com/netzerohero/MicrochessRP6502/raw/HEAD/docs/Microchess_UserManual%20for%20KIM-1%20by%20Peter%20Jennings.pdf
+  input: [keyboard]
+  arcade: true
 
-# Needs files that aren't there in a browser.
 movietime:
   title: MovieTime
   author: Jason Rowe
   github: jasonfrowe/MovieTime6502
   rom: MovieTime.rp6502
   image: https://github.com/jasonfrowe/MovieTime6502/raw/HEAD/images/screenshot.png
+  input: [keyboard, gamepad]
+  filesystem: true
 
 msbasic:
   title: Picocomputer BASIC
@@ -287,13 +354,15 @@ msbasic:
   rom: basic.rp6502
   docs: https://picocomputer.github.io/basic.html
   footer: true
+  input: [keyboard]
 
-# Needs files that aren't there in a browser.
 musictime:
   title: MusicTime
   author: Jason Rowe
   github: jasonfrowe/RP6502_MusicTime
   rom: MusicTime.rp6502
+  input: [keyboard, gamepad]
+  filesystem: true
 
 oregontrail:
   title: The Oregon Trail
@@ -302,6 +371,8 @@ oregontrail:
   rom: oregon.rp6502
   footer: The Picocomputer 6502 was created by <a href="https://picocomputer.github.io/" target="_blank">Rumbledethumps</a>.
   autoplay: off
+  input: [keyboard]
+  arcade: true
 
 paint:
   title: Paint
@@ -310,6 +381,8 @@ paint:
   rom: https://picocomputer.github.io/examples/paint/paint.rp6502
   footer: Paint with the mouse, a pen or a finger.
   overlay: false
+  input: [mouse, phone]
+  arcade: true
 
 petsciirobots:
   title: Attack of the PETSCII Robots
@@ -318,6 +391,9 @@ petsciirobots:
   rom: https://rumbledethumps.github.io/PETSCII-Robots/robots/robots.rp6502
   footer: Gamepad or Keyboard. Walk:IJKL Fire:WASD Search:Z Move:M Use:Space Weapon/item:F1/F2 Map:Tab Pause:Esc
   aspect: 16:10
+  input: [keyboard, gamepad]
+  arcade: true
+  featured: true
 
 picomanor:
   title: Pico Manor
@@ -325,6 +401,8 @@ picomanor:
   link: https://happy-ferret.itch.io/pico-manor
   player: https://happy-ferret.itch.io/pico-manor
   image: https://img.itch.zone/aW1nLzMxNjExMzMwLnBuZw==/original/lc7MEo.png
+  input: [keyboard]
+  arcade: true
 
 picomines:
   title: Pico Mines
@@ -332,13 +410,17 @@ picomines:
   github: Mokona/rp6502-pico-mines
   link: https://mokona78.itch.io/pico-mines
   rom: pico-mines.rp6502
+  input: [keyboard, mouse, gamepad]
+  arcade: true
 
-# Needs files that aren't there in a browser.
 puzz:
   title: Sliding Block Puzzles
   author: ceptimus
   github: ceptimus/RP6502PUZZ
   rom: https://github.com/ceptimus/RP6502PUZZ/raw/HEAD/puzz.rp6502
+  zip: https://github.com/ceptimus/RP6502PUZZ/archive/HEAD.zip
+  input: [keyboard, mouse]
+  filesystem: true
 
 quarry:
   title: Quarry
@@ -347,12 +429,17 @@ quarry:
   link: https://rumbledethumps.itch.io/quarry
   rom: https://rumbledethumps.github.io/quarry/quarry/quarry.rp6502
   footer: Arrows or WASD to move. Space, Enter or Ctrl is the button. Esc or P for the menu.
+  input: [keyboard, gamepad]
+  arcade: true
+  featured: true
 
 raycasting:
   title: Raycasting
   author: Grzegorz Rakoczy
   github: grakoczy/RP6502-raycasting-llvm-mos
   rom: raycast.rp6502
+  input: [keyboard]
+  arcade: true
 
 raytracer:
   title: 3D Raytracer
@@ -360,13 +447,15 @@ raytracer:
   github: grakoczy/RP6502-3D-raytracer-llvm-mos
   rom: https://github.com/grakoczy/RP6502-3D-raytracer-llvm-mos/raw/HEAD/raytracer.rp6502
   delay: 240
+  input: [keyboard]
+  arcade: true
 
-# Needs files that aren't there in a browser.
 razemos:
   title: razemOS
   author: WojciechGw
   github: WojciechGw/cc65-rp6502os
   rom: razemos.rp6502
+  input: [keyboard, mouse]
 
 realtimestartrek:
   title: Real-Time Star Trek
@@ -375,30 +464,42 @@ realtimestartrek:
   rom: https://rumbledethumps.github.io/real-time-star-trek/trek/trek.rp6502
   delay: 9
   footer: true
+  input: [keyboard]
+  arcade: true
 
 riverraid:
   title: River Raid
   author: WojciechGw
   github: WojciechGw/port-River-Raid
   rom: riverraid.rp6502
+  input: [keyboard, gamepad]
+  arcade: true
 
 rpmegachopper:
   title: RP Mega Chopper
   author: Jason Rowe
   github: jasonfrowe/RPMegaChopper
   rom: RPMegaChopper.rp6502
+  input: [keyboard, gamepad]
+  arcade: true
 
 rpmegachopper2:
   title: "RP Mega Chopper II: Operation Northern Lights"
   author: Jason Rowe
   github: jasonfrowe/RPMegaChopperII
   rom: RPMegaChopperII.rp6502
+  input: [keyboard, gamepad]
+  arcade: true
+  featured: true
 
 rpmegafighter:
   title: Mega Super Fighter Challenge
   author: Jason Rowe
   github: jasonfrowe/RPMegaFighter
   rom: rpmegafighter.rp6502
+  input: [keyboard, gamepad]
+  arcade: true
+  featured: true
 
 rpmegaracer:
   title: RP Mega Racer
@@ -406,6 +507,9 @@ rpmegaracer:
   github: jasonfrowe/RPMegaRacer
   rom: RPMegaRacer.rp6502
   docs: RP_Mega_Racer_Manual_5x7.pdf
+  input: [keyboard, gamepad]
+  arcade: true
+  featured: true
 
 rpmegaraider:
   title: RP Mega Raider
@@ -413,6 +517,8 @@ rpmegaraider:
   github: jasonfrowe/RPMegaRaider
   link: https://jasonrowe.org/picocomputer/megaraider.html
   rom: https://jasonrowe.org/picocomputer/roms/RPMegaRaider.rp6502
+  input: [keyboard, gamepad]
+  arcade: true
 
 rpsopwith:
   title: Sopwith
@@ -420,18 +526,22 @@ rpsopwith:
   github: jasonfrowe/RPSopwith
   rom: RPSopwith.rp6502
   docs: https://github.com/jasonfrowe/RPSopwith/raw/HEAD/docs/manual/Sopwith_Manual_5x7.pdf
+  input: [keyboard, gamepad]
+  arcade: true
 
 rpstrudel:
   title: RP Strudel
   author: Jason Rowe
   github: jasonfrowe/RPStrudel
   rom: RPStrudel.rp6502
+  input: [keyboard]
 
 rptracker:
   title: RP Tracker
   author: Jason Rowe
   github: jasonfrowe/RPTracker
   rom: RPTracker.rp6502
+  input: [keyboard]
 
 sheepdog:
   title: Sheepdog
@@ -439,6 +549,8 @@ sheepdog:
   github: jasonfrowe/RP6502-SheepDog
   rom: https://jasonfrowe.github.io/RP6502-SheepDog/RP6502_SheepDog/RP6502_SheepDog.rp6502
   docs: https://github.com/jasonfrowe/RP6502-SheepDog/raw/HEAD/docs/manual/SheepDog_RP6502_Manual_5x7.pdf
+  input: [keyboard, gamepad]
+  arcade: true
 
 sidera:
   title: Sidera - The Celestial Observatory
@@ -447,12 +559,15 @@ sidera:
   rom: sidera.rp6502
   args: [/config, "SAVE:/sidera.cfg"]
   autoplay: muted
+  input: [keyboard]
+  arcade: true
 
 smon:
   title: SMON
   author: Jim Morris
   github: wolfmanjm/smon6502
   rom: https://github.com/wolfmanjm/smon6502/raw/HEAD/smon.rp6502
+  input: [keyboard]
 
 snake6502:
   title: Snake
@@ -460,6 +575,8 @@ snake6502:
   github: ulften/snake6502
   link: https://ulften.itch.io/a-snake-game-for-the-picocomputer-6502
   rom: snake.rp6502
+  input: [keyboard]
+  arcade: true
 
 sonar:
   title: Sonar
@@ -467,6 +584,8 @@ sonar:
   github: jasonfrowe/RP6502_Sonar
   rom: https://jasonfrowe.github.io/RP6502_Sonar/RP6502_Sonar/RP6502_Sonar.rp6502
   docs: https://github.com/jasonfrowe/RP6502_Sonar/raw/HEAD/docs/manual/Sonar_RP6502_Manual_5x7.pdf
+  input: [keyboard, gamepad]
+  arcade: true
 
 spaceinvaders:
   title: Space Invaders
@@ -474,6 +593,8 @@ spaceinvaders:
   github: ogodfrey/space-invaders-rp6502
   rom: space-invaders.rp6502
   delay: 2
+  input: [keyboard, gamepad]
+  arcade: true
 
 spookyracers:
   title: Spooky Racers
@@ -481,6 +602,8 @@ spookyracers:
   link: https://happy-ferret.itch.io/spooky-racers
   player: https://happy-ferret.itch.io/spooky-racers
   image: https://img.itch.zone/aW1nLzMxNTczOTk5LnBuZw==/original/aDYJqQ.png
+  input: [keyboard]
+  arcade: true
 
 spyvsspy:
   title: Spy vs Spy
@@ -490,6 +613,8 @@ spyvsspy:
   docs: https://wojciechgw.github.io/port-Spy-vs-Spy/spyvsspy/help.txt
   footer: "White spy: arrows + Space. Black spy: WASD + Left Shift. Enter: start. F4: menu. Esc: pause. M: music. Double fire: Trapulator."
   autoplay: off
+  input: [keyboard, gamepad]
+  arcade: true
 
 starhopper:
   title: Star Hopper
@@ -497,6 +622,9 @@ starhopper:
   github: jasonfrowe/RPDemo
   link: https://jfrowe.itch.io/star-hopper
   rom: RPStarHopper.rp6502
+  input: [keyboard, gamepad]
+  arcade: true
+  featured: true
 
 # The llvm-mos ROM in this repository fills the screen with noise.
 starswarms:
@@ -504,6 +632,8 @@ starswarms:
   author: tonyvr
   github: vruumllc/RP6502-Star-Swarms
   rom: https://github.com/vruumllc/RP6502-Star-Swarms/raw/HEAD/star_swarms_cc65/star_swarms.rp6502
+  input: [keyboard]
+  arcade: true
 
 startrader:
   title: Star Trader
@@ -514,6 +644,8 @@ startrader:
   footer: Type a command letter, then press Enter.
   border: 1em
   overlay: false
+  input: [keyboard]
+  arcade: true
 
 superstartrek:
   title: Super Star Trek
@@ -523,6 +655,8 @@ superstartrek:
   footer: Type a command, then press Enter. XXX resigns.
   border: 1em
   overlay: false
+  input: [keyboard]
+  arcade: true
 
 superstartrek64:
   title: Super Star Trek 64+
@@ -532,6 +666,8 @@ superstartrek64:
   delay: 8
   footer: Press 1 to 9 to give a command, or 0 for help.
   overlay: false
+  input: [keyboard]
+  arcade: true
 
 targetpractice:
   title: Target Practice
@@ -539,18 +675,23 @@ targetpractice:
   github: ecdhe42/TargetPracticePC6502
   link: https://ecdhe.itch.io/target-practice-picocomputer
   rom: https://ecdhe42.github.io/TargetPracticePC6502/target_practice/target_practice.rp6502
+  input: [keyboard, gamepad]
+  arcade: true
 
 te:
   title: TE Text Editor
   author: tonyvr
   github: vruumllc/RP6502-TextEditor
   rom: https://github.com/vruumllc/RP6502-TextEditor/raw/HEAD/te.rp6502
+  input: [keyboard, mouse]
 
 tetricks:
   title: Tetricks
   author: tonyvr
   github: vruumllc/RP6502-Tetricks
   rom: https://github.com/vruumllc/RP6502-Tetricks/raw/HEAD/tetricks_llvm-mos/tetricks.rp6502
+  input: [keyboard]
+  arcade: true
 
 # Every release is a pre-release, so there is no latest one to link to.
 tinybasic:
@@ -558,6 +699,7 @@ tinybasic:
   author: [Tom Pittman, netzerohero]
   github: netzerohero/TinyBasicRP6502
   rom: https://github.com/netzerohero/TinyBasicRP6502/releases/download/v20251111_2302/tbasic.rp6502
+  input: [keyboard]
 
 trenchstrike:
   title: Trench Strike
@@ -565,6 +707,8 @@ trenchstrike:
   link: https://arowx.itch.io/trench-strike
   player: https://arowx.itch.io/trench-strike
   image: https://img.itch.zone/aW1nLzMwODg3Mzc4LnBuZw==/original/gG7RT6.png
+  input: [keyboard, mouse]
+  arcade: true
 
 wick:
   title: WICK
@@ -572,9 +716,12 @@ wick:
   link: https://gtbx.itch.io/wick
   player: https://gtbx.itch.io/wick
   image: https://img.itch.zone/aW1nLzMxNTEwNTQwLnBuZw==/original/5ReSU8.png
+  input: [keyboard, gamepad]
+  arcade: true
 
 wozmon:
   title: Wozmon
   author: [Steve Wozniak, Kai Wells]
   github: quells/wozmon.rp6502
   rom: wozmon.rp6502
+  input: [keyboard]

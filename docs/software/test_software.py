@@ -1,4 +1,4 @@
-"""Tests of the arcade's scripts: python -m unittest discover docs/arcade
+"""Tests of the software scripts: python -m unittest discover docs/software
 
 They use a small web server of their own and nothing on the internet.
 """
@@ -223,7 +223,7 @@ GOOD = 'a:\n  title: A\n  author: B\n  github: u/r\n  rom: a.rp6502\n'
 class CatalogTest(unittest.TestCase):
     def load(self, text):
         with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / 'arcade.yml'
+            path = Path(folder) / 'software.yml'
             path.write_bytes(text if isinstance(text, bytes)
                              else text.encode())
             return catalog.load(path)
@@ -231,7 +231,8 @@ class CatalogTest(unittest.TestCase):
     def test_the_real_files(self):
         entries, problems = catalog.load()
         self.assertEqual(problems, [])
-        self.assertEqual(catalog.load_featured(entries)[1], [])
+        self.assertGreaterEqual(
+            sum(entry.flag('featured') for entry in entries.values()), 2)
 
     def test_values_are_text(self):
         entries, problems = self.load(
@@ -241,6 +242,13 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual([entries['a'].get(name) for name in
                           ('aspect', 'autoplay', 'bgcolor', 'args')],
                          ['16:9', 'off', '000000', ['1', 'off']])
+
+    def test_inputs_are_in_order(self):
+        for text, inputs in (('[phone, keyboard]', ['keyboard', 'phone']),
+                             ('mouse', ['mouse'])):
+            entries, problems = self.load(GOOD + f'  input: {text}\n')
+            self.assertEqual(problems, [])
+            self.assertEqual(entries['a'].inputs, inputs)
 
     def test_file_name_is_in_the_latest_release(self):
         self.assertEqual(
@@ -255,6 +263,9 @@ class CatalogTest(unittest.TestCase):
                 (GOOD + '  title: B\n', 6, 'twice'),
                 (GOOD + '  footer:\n', 6, 'blank'),
                 (GOOD + '  bgcolor: "#12"\n', 6, 'hex'),
+                (GOOD + '  input: [keybord]\n', 6, '`keyboard`'),
+                (GOOD + '  arcade: yes\n', 6, '`true`'),
+                (GOOD + '  zip: my files.zip\n', 6, 'space'),
                 (GOOD + '  delay: soon\n', 6, 'seconds'),
                 (GOOD + '  link: https://[foo\n', 6, 'full link'),
                 (GOOD + '  link: javascript:alert(1)\n', 6, 'full link'),
