@@ -85,7 +85,6 @@
   github: grakoczy/RP6502-3D-cube-llvm-mos
   rom: https://github.com/grakoczy/RP6502-3D-cube-llvm-mos/raw/HEAD/3dcube.rp6502
   input: [keyboard]
-  arcade: true
 
 6502driver:
   title: 6502 Driver
@@ -140,7 +139,6 @@ bitmapgraphics:
   rom: https://github.com/vruumllc/RP6502-Bitmap-Graphics/raw/HEAD/bitmap_graphics_llvm-mos/bitmap_graphics_demo.rp6502
   delay: 12
   input: [keyboard]
-  arcade: true
 
 blockout:
   title: Blockout
@@ -222,7 +220,6 @@ fanfare:
   github: vruumllc/RP6502-Fanfare
   rom: https://github.com/vruumllc/RP6502-Fanfare/raw/HEAD/fanfare.rp6502
   delay: 10
-  arcade: true
 
 flappycoo:
   title: Flappy Coo
@@ -249,7 +246,6 @@ foolonthehill:
   author: tonyvr
   github: vruumllc/RP6502-Fool-on-the-Hill
   rom: https://github.com/vruumllc/RP6502-Fool-on-the-Hill/raw/HEAD/fool.rp6502
-  arcade: true
 
 fortapocalypse:
   title: Fort Apocalypse
@@ -268,7 +264,6 @@ furelise:
   rom: https://picocomputer.github.io/examples/furelise/furelise.rp6502
   border: 1em
   autoplay: auto
-  arcade: true
 
 gameoflife:
   title: Game of Life
@@ -317,7 +312,6 @@ mandelbrot:
   delay: 240
   overlay: false
   input: [keyboard]
-  arcade: true
 
 megagammaforce:
   title: Mega Gamma Force
@@ -336,7 +330,6 @@ microchess:
   rom: microchess.rp6502
   docs: https://github.com/netzerohero/MicrochessRP6502/raw/HEAD/docs/Microchess_UserManual%20for%20KIM-1%20by%20Peter%20Jennings.pdf
   input: [keyboard]
-  arcade: true
 
 movietime:
   title: MovieTime
@@ -448,7 +441,6 @@ raytracer:
   rom: https://github.com/grakoczy/RP6502-3D-raytracer-llvm-mos/raw/HEAD/raytracer.rp6502
   delay: 240
   input: [keyboard]
-  arcade: true
 
 razemos:
   title: razemOS
