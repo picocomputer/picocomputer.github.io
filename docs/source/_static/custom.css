@@ -52,6 +52,17 @@ dl.c.function > dt.sig > span.pre {
     padding-bottom: 2.5rem;
 }
 
+/* The analytics note sits beside the copyright, from _templates/page.html. */
+.bottom-of-page .analytics-details {
+    margin-right: auto;
+    margin-left: 3rem;
+}
+@media (max-width: 46em) {
+    .bottom-of-page .analytics-details {
+        margin: 0;
+    }
+}
+
 /* The front page title is centered over the tiles. The page icons float at
    the right of the title and shift centered text to the left, so on this page
    they are positioned outside the flow instead. The heading link is taken out

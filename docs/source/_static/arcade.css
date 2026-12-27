@@ -185,9 +185,3 @@
     color: var(--color-foreground-secondary);
     font-size: var(--font-size--small);
 }
-
-.analytics-note {
-    margin-top: 0.5rem;
-    color: var(--color-foreground-secondary);
-    font-size: var(--font-size--small--2);
-}

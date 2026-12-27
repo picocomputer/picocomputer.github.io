@@ -1,11 +1,18 @@
 {% extends "!page.html" %}
 
-{% block footer %}
-{{ super() }}
-{% if builder == 'html' %}
-<div class="analytics-note">
-  This site uses cookies for Google Analytics.
-  <a class="muted-link" href="https://policies.google.com/technologies/partner-sites">How Google uses this data</a>
+{#- The analytics note is a second block of details in the theme's footer. #}
+{% set analytics %}
+<div class="left-details analytics-details">
+  <div>This site uses cookies for Google Analytics</div>
+  <a href="https://policies.google.com/technologies/partner-sites">How Google uses this data</a>
 </div>
-{% endif %}
+<div class="right-details">
+{%- endset %}
+
+{% block footer %}
+{%- if builder == 'html' -%}
+{{ super()|replace('<div class="right-details">', analytics) }}
+{%- else -%}
+{{ super() }}
+{%- endif -%}
 {% endblock footer %}
