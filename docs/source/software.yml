@@ -20,6 +20,11 @@
 # site, so choose one that never has to change. Use lowercase letters,
 # numbers and hyphens.
 #
+# Put quotes around text that has any of these characters in it. Links don't
+# need them.
+#
+#   : # [ ] { } & * ! | > % @
+#
 # ABOUT THE PROGRAM
 #
 #   title    Required. The name of the program.
@@ -61,8 +66,8 @@
 # PLAYER SETTINGS
 #
 # These are all optional, and are the settings of the same names at
-# https://picocomputer.github.io/web.html#the-page. An entry with player
-# can't use them.
+# https://picocomputer.github.io/web.html#the-page. If you provide your own
+# player, set them there, on its page or in your CMakeLists.txt, and not here.
 #
 #   args      Arguments for the program: [-c1, fast]
 #   db        The name for the saves. Default is the ID. Two programs with
@@ -75,8 +80,6 @@
 #   border    Space around the screen, such as 8px or 1em.
 #   autoplay  on, auto, off or muted
 #   overlay   false removes the play button.
-#
-# Put quotes around any text that has a colon followed by a space, or a #.
 
 3dcube:
   title: 3D Cube
@@ -123,7 +126,7 @@ azerfall:
   arcade: true
 
 badapple:
-  title: Bad Apple!!
+  title: "Bad Apple!!"
   author: Rumbledethumps
   github: rumbledethumps/badapple
   player: https://rumbledethumps.github.io/badapple/badapple/
@@ -361,7 +364,7 @@ oregontrail:
   author: Oliver Godfrey
   github: ogodfrey/OTrail-rp6502
   rom: oregon.rp6502
-  footer: The Picocomputer 6502 was created by <a href="https://picocomputer.github.io/" target="_blank">Rumbledethumps</a>.
+  footer: 'The Picocomputer 6502 was created by <a href="https://picocomputer.github.io/" target="_blank">Rumbledethumps</a>.'
   autoplay: off
   input: [keyboard]
   arcade: true
@@ -380,7 +383,7 @@ petsciirobots:
   author: David Murray
   github: rumbledethumps/PETSCII-Robots
   rom: https://rumbledethumps.github.io/PETSCII-Robots/robots/robots.rp6502
-  footer: Gamepad or Keyboard. Walk:IJKL Fire:WASD Search:Z Move:M Use:Space Weapon/item:F1/F2 Map:Tab Pause:Esc
+  footer: "Gamepad or Keyboard. Walk:IJKL Fire:WASD Search:Z Move:M Use:Space Weapon/item:F1/F2 Map:Tab Pause:Esc"
   aspect: 16:10
   input: [keyboard, gamepad]
   arcade: true

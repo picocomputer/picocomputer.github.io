@@ -36,6 +36,9 @@ LISTS = ('author', 'args', 'input')
 INPUTS = ('keyboard', 'mouse', 'gamepad', 'phone')
 FILES = ('rom', 'zip', 'docs', 'image')
 
+QUOTES = ('Put quotes around text that has punctuation in it, such as a `:` or '
+          'a `#`.')
+
 ID = re.compile(r'[a-z0-9]+(-[a-z0-9]+)*')
 GITHUB = re.compile(r'[A-Za-z0-9-]+/[A-Za-z0-9._-]+')
 DB = re.compile(r'[A-Za-z0-9._-]+')
@@ -120,8 +123,7 @@ def _value(node, name, problem):
             return [text(item) for item in node.value]
     problem(node, f'`{name}` should be '
             + ('text or a list, such as `[one, two]`.' if name in LISTS
-               else 'text. Put quotes around it if it has a colon followed '
-                    'by a space.'))
+               else f'text. {QUOTES}'))
     return None
 
 
@@ -165,8 +167,8 @@ def _check(entry, problem):
     if 'player' in values:
         for name in PLAYER:
             if name in values:
-                at(name, f'`{name}` has no effect with `player`, because '
-                   'your own page has its own settings.')
+                at(name, f'Set `{name}` in your own player, on its page or '
+                   'in your CMakeLists.txt, and remove it here.')
         if 'rom' not in values and 'delay' in values:
             at('delay', '`delay` has no effect without `rom`.')
 
@@ -226,12 +228,12 @@ def load(path=SOFTWARE):
         what = getattr(error, 'problem', None) or 'it is not valid YAML'
         return {}, [Problem(mark.line + 1 if mark else 1,
                             f'This line can\'t be read: {what}. Check the '
-                            'indentation, and put quotes around text that '
-                            'has a colon followed by a space.')]
+                            f'indentation. {QUOTES}')]
     if not isinstance(root, yaml.MappingNode):
         return {}, [Problem(1, 'The file should be a list of entries, each '
                                'starting with its ID.')]
 
+    lines = data.decode('utf-8').splitlines()
     entries = {}
     for key, node in root.value:
         entry = Entry(str(key.value), key.start_mark.line + 1, {})
@@ -257,6 +259,17 @@ def load(path=SOFTWARE):
             if name in entry.values:
                 problem(name_node, f'`{name}` is in this entry twice.')
                 continue
+            # YAML drops what follows a #, and a first word that starts with &
+            # or !, without an error.
+            mark = name_node.end_mark
+            if (isinstance(value_node, yaml.ScalarNode)
+                    and not value_node.style and not node.flow_style
+                    and value_node.end_mark.line == mark.line):
+                written = lines[mark.line][mark.column:].lstrip()[1:].strip()
+                if written != value_node.value:
+                    problem(name_node, f'YAML reads only part of `{name}`: '
+                            f'"{value_node.value}". {QUOTES}')
+                    continue
             value = _value(value_node, name, problem)
             if value is None:
                 continue

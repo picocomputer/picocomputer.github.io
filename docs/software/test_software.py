@@ -250,6 +250,12 @@ class CatalogTest(unittest.TestCase):
             self.assertEqual(problems, [])
             self.assertEqual(entries['a'].inputs, inputs)
 
+    def test_quoted_text_is_kept(self):
+        for text in ('"Fire: # & go"', "'It is \"on\"'", "Don't, stop - now"):
+            entries, problems = self.load(GOOD + f'  footer: {text}\n')
+            self.assertEqual(problems, [])
+            self.assertIn(entries['a'].get('footer'), text)
+
     def test_file_name_is_in_the_latest_release(self):
         self.assertEqual(
             self.load(GOOD)[0]['a'].url('rom'),
@@ -272,8 +278,12 @@ class CatalogTest(unittest.TestCase):
                 (GOOD + '  docs: my manual.pdf\n', 6, 'space'),
                 (GOOD + '  docs: ../m.pdf\n', 6, 'full link'),
                 (GOOD + '  player: https://a.b/\n  footer: x\n', 7,
-                 'no effect'),
+                 'your own player'),
                 (GOOD + '  footer: Fire: Space\n', 6, 'quotes'),
+                (GOOD + '  footer: Fire # Space\n', 6, 'quotes'),
+                (GOOD + '  footer: "Fire" now\n', 6, 'quotes'),
+                (GOOD + '  footer: !Fire now\n', 6, 'quotes'),
+                (GOOD + '  bgcolor: #202020\n', 6, 'quotes'),
                 (GOOD + '  args: ["\\ud83d"]\n', 6, 'character'),
                 ('A b: 1\n', 1, 'lowercase'), ('a:\n', 1, 'no settings'),
                 ('a:\n  title: A\n', 1, 'required'), ('- a\n', 1, 'list'),
