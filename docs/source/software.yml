@@ -375,7 +375,6 @@ paint:
   footer: Paint with the mouse, a pen or a finger.
   overlay: false
   input: [mouse, phone]
-  arcade: true
 
 petsciirobots:
   title: Attack of the PETSCII Robots
