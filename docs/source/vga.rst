@@ -678,7 +678,8 @@ Mode 0 draws the VGA terminal, which shows the text that a program
 prints. :doc:`term` describes its escape sequences. The VGA terminal can
 be composited with graphics and sprites. Its default background is
 transparent, as is ANSI color 0, so a picture on a plane behind it shows
-as the background of every character.
+as the background of every character. The terminal's ``rgba:`` colors
+make any other palette entry or default color transparent.
 
 .. list-table::
    :widths: 5 5 90

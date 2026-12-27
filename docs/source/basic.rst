@@ -6,7 +6,7 @@ BASIC
 
    <div class="showcase">
      <iframe id="basic-player" src="_static/basic/index.html"
-             title="Picocomputer 6502 BASIC"
+             title="Picocomputer BASIC"
              allow="fullscreen"
              allowfullscreen></iframe>
    </div>
@@ -22,19 +22,23 @@ Click the screen, type in a program, and try it out:
 from anywhere on the web, too. Ctrl-Shift-V pastes, and Ctrl-Shift-C copies
 what you select with the mouse.
 
-To run the original IBM PC BASIC samples and the Breakoff game, type
-``RUN "ROM:SAMPLES.BAS"``.
-
 Your browser keeps your saved programs between visits, but remember to save
 before you close this page. ``SAVE "MYPROG"`` saves your program, ``LOAD
 "MYPROG"`` brings it back, and ``FILES`` lists what you have saved.
 
-You can |basic-download|. Unpack ``basic.sav`` as described in
-:ref:`Opening a .sav <port-open-sav>`. Programs are saved as plain text, not
-tokens.
+You can |basic-download|. :ref:`Opening a .sav <port-open-sav>` shows how to
+copy the programs out of it. The programs are plain text files that any text
+editor can read. The save file may also be moved to any other Picocomputer.
 
-This manual is organized by what you want to do. The `Index of Keywords`_ at
-the end lists every statement and function by name.
+``RUN "ROM:SAMPLES.BAS"`` will launch a menu of games and samples from the
+original IBM PC BASIC along with the Breakoff game.
+
+The Picocomputer has a BASIC built just for it, with a brand new floating point
+library, a new garbage collector without the long pauses of the old BASICs, and
+nearly 64 KB for your programs.
+
+This page is organized by what you want to do. The `Index of Keywords`_ at the
+end lists every statement and function by name.
 
 .. |basic-download| raw:: html
 
@@ -58,50 +62,35 @@ the end lists every statement and function by name.
    </script>
 
 
-.. OUTLINE. Each comment below is a note between the owner and the writer. It
-   says what its section holds, and it goes away when the section is written.
-   Every statement, function, and operator is explained in the section where
-   it is used, and the index at the end links to it. Where the dialects
-   differ, the section says so. Nothing on the page says how BASIC works
-   inside.
-   The introduction is for trying things out, and people will skip it. All of
-   it is repeated in the sections, in full: RUN and Ctrl-C, copy and paste,
-   SAVE, LOAD, FILES, plain text. Only the download is not, because it is only
-   for the web player.
-   The page does not recommend a dialect for new programs.
-
-
 Two Dialects
 ============
 
-The Picocomputer has a BASIC built just for it, with a brand new floating point
-library, a new garbage collector without the long pauses of the old BASICs, and
-nearly 64 KB for your programs. It started from Microsoft's
-original 6502 BASIC and learned the rest from GW-BASIC, now that Microsoft has
-released the source code of both. Today, only 8% of its code is left from the
-original.
+Picocomputer BASIC speaks two dialects, so it can run programs from two eras.
+Dialect 4 is the BASIC of the first home computers, based on Microsoft's 6502
+BASIC. It's the language of *Creative Computing* magazine and of David Ahl's
+*BASIC Computer Games*, so you can type in those listings and play them.
+Dialect 5 is the more modern BASIC of the PC, based on GW-BASIC.
 
-It speaks two dialects, so it can run programs from two eras. Dialect 4 is the
-BASIC of the first home computers. It's the language of *Creative Computing*
-magazine and of David Ahl's *BASIC Computer Games*, so you can type in those
-listings and play them. Dialect 5 is the more modern BASIC of the PC, based on
-GW-BASIC.
-
-Choosing a Dialect
+Switching Dialects
 ------------------
 
-``NEW DIALECT 4`` and ``NEW DIALECT 5`` switch dialects. Like ``NEW``, they
-clear the program in memory, so save it first.
+BASIC starts in dialect 5. ``NEW DIALECT 4`` and ``NEW DIALECT 5`` switch
+dialects. Like ``NEW``, they erase the program in memory, so save it first.
 
-Saved programs remember their dialect, and ``LOAD`` switches to it for you. A
-program from somewhere else loads in the dialect you are in. To have it always
-load in dialect 4, make this the first line of the file, with no line number:
+Saving a program records its dialect in the file, so that when you load it
+later, it comes back in the correct dialect.
 
-.. code-block:: text
+A program that you wrote in a text editor, or that another BASIC saved as
+text, has no dialect recorded, so it loads in the dialect you are in. Switch to
+the dialect it needs before you load it. `Picking the Dialect`_ shows how to
+tell which dialect a listing needs, and `Saving and Loading`_ shows how to save
+a GW-BASIC program as text.
 
-   REM DIALECT 4
+To load the file without switching first, record the dialect in the file
+yourself. With a text editor, make ``REM DIALECT 4`` or ``REM DIALECT 5`` the
+first line of the file, with no line number.
 
-BASIC can start in either dialect. `Booting to BASIC`_ shows how.
+`Booting to BASIC`_ shows how to start BASIC in dialect 4.
 
 How They Differ
 ---------------
@@ -125,9 +114,9 @@ Most of BASIC is the same in both dialects. These are the differences:
      - A name can be 40 characters long, and all of them count. ``TOTAL`` and
        ``SCORE`` are fine.
    * - Capitals
-     - Everything you type is in capitals, including strings, file names, and
-       ``INPUT``.
-     - Strings, file names, and ``INPUT`` can be in upper and lower case.
+     - A letter you type becomes a capital, even in a string, a file name, or a
+       reply to ``INPUT``.
+     - Strings, file names, and replies to ``INPUT`` keep the case you type.
    * - Columns
      - ``TAB`` and ``POS`` count from 0. A ``TAB`` to a column already passed
        does nothing.
@@ -139,49 +128,56 @@ Most of BASIC is the same in both dialects. These are the differences:
    * - ``FOR I=5 TO 1``
      - Runs once.
      - Doesn't run at all.
-   * - ``NEXT``
-     - A loop can have a second ``NEXT``, in an ``IF`` for example.
-     - A loop has a single ``NEXT``, below its ``FOR``.
-   * - ``DATA abc``, with no quotes
-     - Reads as ``ABC``.
-     - Reads as ``abc``.
-   * - Division by zero, and overflow of a single or a double
+   * - ``FOR`` and ``NEXT``
+     - ``NEXT`` uses the stack. Any ``NEXT`` the program reaches continues the
+       loop that started last.
+     - ``NEXT`` uses the syntax. A loop has a single ``NEXT``, the one that
+       follows its ``FOR`` in the program.
+   * - Division by zero, and overflow of a single or a double, with no ``ON
+       ERROR`` handler
      - The program stops with an error.
-     - BASIC prints the message and goes on with the largest number of that
-       type. With ``ON ERROR``, it goes to the handler.
+     - BASIC prints the error message, and the program goes on with the
+       largest single or double as the result.
    * - Messages
      - ``?SYNTAX ERROR IN 10``, ``BREAK IN 20``
      - ``Syntax error in 10``, ``Break in 20``
 
-The rest of this manual shows messages the way dialect 5 prints them.
+The rest of this page shows messages the way dialect 5 prints them.
 
 
 The Swap File
 =============
 
-BASIC uses a swap file to give you nearly 64 KB for your programs. It's inside
-BASIC's :ref:`save file <port-sav>`.
+BASIC uses a swap file as memory, which is how it gives you nearly 64 KB for
+your programs. The swap file is inside BASIC's save file, ``basic.sav``, which
+BASIC makes when it starts. :ref:`Save Files <port-sav>` lists where each
+machine keeps it.
+
+On an :doc:`pico`, ``basic.sav`` is on the USB drive, so you need a USB drive
+to run BASIC. ``SAVE`` puts your programs on the same drive, as files of their
+own.
 
 .. warning::
 
-   Don't remove the drive with the save file while you're using BASIC. BASIC
-   will stop, and you'll lose everything you haven't saved.
-
-On an RP6502-PICO, the save file is on the USB drive, beside ``basic.rp6502``.
-If you installed BASIC, the save file goes in the directory you start BASIC
-from. Either way, BASIC needs a USB drive.
+   Don't remove the drive that holds ``basic.sav`` while you're using BASIC.
+   BASIC will stop, and you'll lose everything you haven't saved.
 
 
 Writing a Program
 =================
 
 A program is made of numbered lines. Type a line with a number in front, and it
-goes into your program. Type it without a number, and BASIC does it right away:
+goes into your program. Type it without a number, and BASIC does it right away.
+This is called direct mode:
 
 .. code-block:: text
 
    PRINT 2+2
     4
+
+What you enter in direct mode is kept in the command history. Press Up to bring
+it back, change it if you like, and press Enter to run it again. Numbered lines
+aren't kept there. `Changing a Line`_ shows how to bring those back.
 
 Entering and Running
 --------------------
@@ -255,8 +251,9 @@ Ctrl-C stops a running program, and BASIC tells you where it was:
 
    Break in 20
 
-The variables still have their values. ``PRINT`` a few to see what your program
-was up to, and then type ``CONT`` to go on from where it stopped.
+The variables still have their values. ``PRINT`` a few in direct mode to see
+what your program was up to, and then type ``CONT`` to go on from where it
+stopped.
 
 ``STOP`` in a program stops it just like Ctrl-C does.
 ``END`` ends the program and closes its files.
@@ -1124,681 +1121,6 @@ These can surprise you:
      - ``AND`` is first, so it's ``1 OR 0``
 
 
-Printing
-========
-
-PRINT
------
-
-``PRINT`` shows strings and numbers on the screen. ``?`` is a short way to
-type it. What goes between the items decides where the next one goes:
-
-.. list-table::
-   :widths: 25 75
-   :header-rows: 1
-
-   * - Between items
-     - What it does
-   * - ``;``
-     - The next item goes right after this one.
-   * - ``,``
-     - The next item goes to the next column. Columns are 14 characters
-       wide.
-   * - Nothing at the end
-     - The next ``PRINT`` starts a new line.
-   * - ``;`` or ``,`` at the end
-     - The next ``PRINT`` goes on the same line.
-
-.. code-block:: text
-
-   10 PRINT "HELLO";
-   20 PRINT " THERE"
-   30 PRINT "TOTAL:";42
-   40 PRINT
-   50 PRINT 3;-3;3.5
-   RUN
-   HELLO THERE
-   TOTAL: 42
-
-    3 -3  3.5
-
-A number always has a space after it, and a space before it in place of a plus
-sign. A string has no spaces of its own, so put them in the quotes, as in
-``" THERE"``. ``PRINT`` on its own ends the line. If the line is already
-ended, that prints an empty line.
-
-If the next string or number doesn't fit on the rest of the line, it starts on
-the next line. Only a string too long for a whole line wraps, where the screen
-ends. The screen is 80 characters
-wide, or 40 in the 320-pixel-wide video modes.
-
-Printing in Columns
--------------------
-
-Commas make quick columns:
-
-.. code-block:: text
-
-   10 PRINT "NAME","PRICE"
-   20 PRINT "APPLE",1.25
-   30 PRINT "BANANA",.5
-   RUN
-   NAME          PRICE
-   APPLE          1.25
-   BANANA         .5
-
-To line up the decimal points, as for money, use `PRINT USING`_. For other
-columns, use these:
-
-.. list-table::
-   :widths: 25 75
-   :header-rows: 1
-
-   * - Function
-     - What it does
-   * - ``TAB(N)``
-     - Moves to column N. If the line is already past it, dialect 4 does
-       nothing, and dialect 5 goes to column N of the next line.
-   * - ``SPC(N)``
-     - Prints N spaces.
-   * - ``POS(0)``
-     - Gives the column that the next character goes in.
-
-Dialect 4 counts columns from 0, and dialect 5 counts them from 1. So
-``TAB(12)`` moves one column further in dialect 4 than in dialect 5. In dialect
-5, a number past the width of the screen wraps around, so on an 80-column
-screen ``SPC(100)`` prints 20 spaces and ``TAB(100)`` goes to column 20.
-Dialect 4 prints all 100 spaces.
-
-.. tab:: Dialect 5
-
-   .. code-block:: text
-
-      10 PRINT "Name";TAB(12);"Price"
-      20 PRINT "Apple";TAB(12);1.25
-      RUN
-      Name       Price
-      Apple       1.25
-
-.. tab:: Dialect 4
-
-   .. code-block:: text
-
-      10 PRINT "NAME";TAB(12);"PRICE"
-      20 PRINT "APPLE";TAB(12);1.25
-      RUN
-      NAME        PRICE
-      APPLE        1.25
-
-How Numbers Are Printed
------------------------
-
-A single prints with up to 7 digits, and a double with up to 16. The last digit
-is rounded. There is no 0 before the point.
-
-A number prints with an exponent when it needs more digits than that, or when
-it is a fraction with too many zeros after the point. ``E+20`` means "times ten
-to the 20th", and a double uses ``D`` in place of ``E``. A whole number that
-its type holds exactly is the exception: it always prints all of its digits.
-
-.. list-table::
-   :widths: 35 40 25
-   :header-rows: 1
-
-   * - ``PRINT``
-     - You see
-     - Why
-   * - ``1/3``
-     - ``.3333333``
-     - 7 digits, no 0 before the point
-   * - ``1#/3``
-     - ``.3333333333333333``
-     - 16 digits for a double
-   * - ``2/3*1E10``
-     - ``6.666667E+09``
-     - Too many digits for a single
-   * - ``.000001``
-     - ``.000001``
-     - It fits in 7 places
-   * - ``1E-8``
-     - ``1E-08``
-     - Too many zeros after the point
-   * - ``16777215``
-     - ``16777215``
-     - A whole number a single holds exactly
-   * - ``1E16``
-     - ``1E+16``
-     - Too big for a single to hold exactly
-   * - ``1D16``
-     - ``10000000000000000``
-     - A whole number a double holds exactly
-   * - ``1.5D20``
-     - ``1.5D+20``
-     - Too big for a double to hold exactly
-
-``STR$`` turns a number into the same text that ``PRINT`` shows, without the
-space after it.
-
-PRINT USING
------------
-
-``PRINT USING`` prints with a format that you give it, which is the way to line
-up money and make tables:
-
-.. code-block:: text
-
-   PRINT USING "###.##";3.14159;10;-2.5
-     3.14 10.00 -2.50
-
-Each ``#`` is a place for a digit. Numbers line up on the right, and
-fractions are rounded to the places after the point. When the format runs out,
-it starts over for the next number, as in the example. Anything in the format
-that isn't a place prints as it is: ``PRINT USING "TOTAL: ###.##";4.5`` prints
-``TOTAL:   4.50``.
-
-These are the places for numbers:
-
-.. list-table::
-   :widths: 25 45 30
-   :header-rows: 1
-
-   * - Format
-     - What it does
-     - Example
-   * - ``#``
-     - A digit
-     - ``"###"`` with 42 is `` 42``
-   * - ``.``
-     - The point
-     - ``"#.##"`` with 2.5 is ``2.50``
-   * - ``,`` before the point
-     - A comma every three digits
-     - ``"#,###,###"`` with 1234567 is ``1,234,567``
-   * - ``+`` first or last
-     - The sign, + or -
-     - ``"+##"`` with 5 is `` +5``
-   * - ``-`` last
-     - A minus sign after the number
-     - ``"##.##-"`` with -5 is `` 5.00-``
-   * - ``**`` first
-     - Fills the space on the left with ``*``
-     - ``"**#.##"`` with 1.5 is ``**1.50``
-   * - ``$$`` first
-     - A ``$`` right before the digits
-     - ``"$$##.##"`` with 4.5 is ``  $4.50``
-   * - ``**$`` first
-     - Both of those
-     - ``"**$#.##"`` with 1.5 is ``**$1.50``
-   * - ``^^^^`` last
-     - An exponent
-     - ``"##.##^^^^"`` with 12345 is `` 1.23E+04``
-
-A number too big for its places prints whole, with a ``%`` in front: ``PRINT
-USING "##";123`` prints ``%123``. A minus sign always prints, so a negative
-number needs a place for it too, or it gets the ``%``. A format shows at most 7
-digits of a single, or 16 of a double. Any places past those print as 0.
-
-These are the places for strings:
-
-.. list-table::
-   :widths: 25 45 30
-   :header-rows: 1
-
-   * - Format
-     - What it does
-     - Example
-   * - ``!``
-     - The first character
-     - ``"!. !."`` with JOHN and SMITH is ``J. S.``
-   * - ``\  \``
-     - As many characters as the two ``\`` marks and the spaces between
-       them
-     - ``"\   \"`` with ABCDEFGH is ``ABCDE``
-   * - ``&``
-     - The whole string
-     - ``"&, &"`` with SMITH and JOHN is ``SMITH, JOHN``
-
-To print one of these characters as it is, put ``_`` before it. ``PRINT USING
-"_##";5`` prints ``#5``.
-
-WRITE
------
-
-``WRITE`` prints its items with commas between them and quotation marks around
-the strings, and no extra spaces:
-
-.. code-block:: text
-
-   WRITE "APPLE",1.25,-3
-   "APPLE",1.25,-3
-
-That's the form ``INPUT #`` reads back, so ``WRITE #`` is the way to save data
-in a file. `Files`_ shows how.
-
-Clearing the Screen, Text Colors, and the Cursor
-------------------------------------------------
-
-These handle the screen:
-
-.. list-table::
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Statement or function
-     - What it does
-   * - ``CLS``
-     - Clears the screen in the background color and puts the cursor at
-       the top left.
-   * - ``TCOLOR F,B``
-     - Sets the text color to F and the background color to B, each 0 to
-       255. Leave one out to keep it, as in ``TCOLOR ,4``. ``TCOLOR`` alone
-       goes back to the normal colors, and turns off bright text and
-       underlining too.
-   * - ``LOCATE R,C,V,S``
-     - Moves the cursor to row R, column C, counting from 1. V is 1 to
-       show the cursor and 0 to hide it. S is its shape, 0 to 6. Leave out
-       any of them, as in ``LOCATE ,,0``.
-   * - ``CSRLIN``
-     - Gives the row the cursor is on, counting from 1.
-   * - ``POS(0)``
-     - Gives the column the cursor is on. Dialect 5 counts from 1, and
-       dialect 4 counts from 0.
-
-.. code-block:: text
-
-   10 TCOLOR 15,4:CLS
-   20 LOCATE 10,30:PRINT "HELLO"
-
-The colors are the terminal's 256-color palette. 0 to 7 are black, red, green,
-yellow, blue, magenta, cyan, and white, and 8 to 15 are the bright ones.
-``TCOLOR`` is GW-BASIC's ``COLOR`` on the text screen, but GW-BASIC numbers its
-colors differently, so a ported program may need its colors changed. ``COLOR``
-is for the colors of a graphics mode, under `Colors`_. The cursor shapes are 0
-the normal cursor, 1 and 2 a block, 3 and 4 an underline, and 5 and 6 a bar,
-blinking or steady.
-
-Escape Sequences
-----------------
-
-The terminal can do much more, such as underlining and drawing boxes, through
-escape sequences. These are short strings that start with ``CHR$(27)``, and
-:doc:`term` lists them all. Print them along with your text. BASIC knows that
-they take no room on the line, so commas, ``TAB``, ``POS``, and the move to a
-new line when text doesn't fit all work as you'd expect.
-
-In dialect 4, everything you type is in capitals, but many sequences end in a
-lowercase letter. Type that letter with ``CHR$``. This underlines a word in
-dialect 4, with ``CHR$(109)`` for each ``m``:
-
-.. code-block:: text
-
-   PRINT CHR$(27);"[4";CHR$(109);"HELLO";CHR$(27);"[0";CHR$(109)
-
-
-Input
-=====
-
-Asking the User
----------------
-
-``INPUT`` waits for the user to type a reply and press Enter, and puts the
-reply in a variable. Give it a question to ask, and a ``?`` follows it:
-
-.. code-block:: text
-
-   10 INPUT "What's your name";N$
-   20 PRINT "Hello, ";N$
-   30 INPUT "Two numbers to add";A,B
-   40 PRINT A;"+";B;"=";A+B
-   RUN
-   What's your name? Ann
-   Hello, Ann
-   Two numbers to add? 3,4
-    3 + 4 = 7
-
-For several variables, the reply has the same number of items, with commas
-between them. When a reply doesn't fit, BASIC says ``?Redo from start`` and
-asks again: too few items or too many, text where a number belongs, or a
-number too big for its variable. Nothing is stored until a reply fits.
-
-Pressing Enter alone gives 0 or an empty string when there is one
-variable, and asks again when there are more.
-
-A reply is kept as the user typed it, so a program that asks for Y or N should
-check for both: ``IF K$="Y" OR K$="y" THEN 100``.
-
-A string in a reply needs quotation marks only if it has a comma, or
-spaces at the start or the end that should be kept.
-
-.. list-table::
-   :widths: 35 65
-   :header-rows: 1
-
-   * - Form
-     - What it does
-   * - ``INPUT "Age: ",A``
-     - Asks ``Age:``, with no ``?``.
-   * - ``INPUT;"Age";A``
-     - Keeps the cursor on the same line after Enter, so the next
-       ``PRINT`` goes after the reply.
-
-``LINE INPUT`` takes the whole line as it is typed, commas and quotation
-marks too, into one string variable. It adds no ``?`` to its question:
-
-.. code-block:: text
-
-   10 LINE INPUT "Say something: ";S$
-   20 PRINT "You said: ";S$
-   RUN
-   Say something: Well, "hi" there
-   You said: Well, "hi" there
-
-Reading Keys in a Game
-----------------------
-
-These functions read keys as they are typed. The keys don't show on the
-screen:
-
-.. list-table::
-   :widths: 30 70
-   :header-rows: 1
-
-   * - Function
-     - What it gives
-   * - ``INKEY$``
-     - The key the user pressed, or an empty string when no key is waiting.
-   * - ``INPUT$(N)``
-     - The next N characters typed, waiting for them.
-
-``INKEY$`` never waits, so a game can go on moving things while it watches the
-keyboard. This moves a star around the screen with the arrow keys, and Q
-quits:
-
-.. tab:: Dialect 5
-
-   .. code-block:: text
-
-      10 X=20:Y=10:CLS
-      20 LOCATE Y,X:PRINT "*";
-      30 K$=INKEY$:IF K$="" THEN 30
-      40 LOCATE Y,X:PRINT " ";
-      50 IF K$=CHR$(27)+"[A" AND Y>1 THEN Y=Y-1
-      60 IF K$=CHR$(27)+"[B" AND Y<20 THEN Y=Y+1
-      70 IF K$=CHR$(27)+"[C" AND X<40 THEN X=X+1
-      80 IF K$=CHR$(27)+"[D" AND X>1 THEN X=X-1
-      90 IF K$="Q" OR K$="q" THEN END
-      100 GOTO 20
-
-.. tab:: Dialect 4
-
-   .. code-block:: text
-
-      10 X=20:Y=10:CLS
-      20 LOCATE Y,X:PRINT "*";
-      30 K$=INKEY$:IF K$="" THEN 30
-      40 LOCATE Y,X:PRINT " ";
-      50 IF K$=CHR$(27)+"[A" AND Y>1 THEN Y=Y-1
-      60 IF K$=CHR$(27)+"[B" AND Y<20 THEN Y=Y+1
-      70 IF K$=CHR$(27)+"[C" AND X<40 THEN X=X+1
-      80 IF K$=CHR$(27)+"[D" AND X>1 THEN X=X-1
-      90 IF K$="Q" OR K$=CHR$(113) THEN END
-      100 GOTO 20
-
-In dialect 4, a ``"q"`` typed in a program line becomes ``"Q"``, so the
-dialect 4 version uses ``CHR$(113)`` for a lowercase q.
-
-Keys pressed while the program is busy are kept in order, and each ``INKEY$``
-gives the next one. To wait for a key, as in "Press any key", loop until
-``INKEY$`` gives one: ``100 IF INKEY$="" THEN 100``.
-``KEYBOARD``, under `Keyboard`_, tells which keys are held down.
-
-The arrow keys and the other special keys send an escape sequence, a string
-that starts with ``CHR$(27)``, the Escape character. ``INKEY$`` gives the
-whole sequence as one key:
-
-.. list-table::
-   :widths: 40 60
-   :header-rows: 1
-
-   * - Key
-     - ``INKEY$`` gives
-   * - Up, Down, Right, Left
-     - ``CHR$(27)+"[A"``, ``"[B"``, ``"[C"``, ``"[D"``
-   * - Home, End
-     - ``CHR$(27)+"[H"``, ``"[F"``
-   * - Insert, Delete
-     - ``CHR$(27)+"[2~"``, ``"[3~"``
-   * - Page Up, Page Down
-     - ``CHR$(27)+"[5~"``, ``"[6~"``
-   * - F1 to F4
-     - ``CHR$(27)+"OP"``, ``"OQ"``, ``"OR"``, ``"OS"``
-   * - Escape
-     - ``CHR$(27)``
-   * - Enter, Tab, Backspace
-     - ``CHR$(13)``, ``CHR$(9)``, ``CHR$(127)``
-
-The other function keys, and keys held with Shift, Ctrl, or Alt, are in
-:doc:`term`.
-
-Lists of Data in the Program
-----------------------------
-
-``DATA`` lines hold a list of numbers and strings. ``READ`` takes the next
-ones from the list, in order, into variables. ``RESTORE`` starts the list
-over, and ``RESTORE`` with a line number starts it at that line:
-
-.. code-block:: text
-
-   10 FOR I=1 TO 3
-   20 READ P$,D
-   30 PRINT P$;" is";D;"million km from the Sun"
-   40 NEXT
-   50 RESTORE 110
-   60 READ P$:PRINT "From line 110: ";P$
-   100 DATA Mercury,58,Venus,108
-   110 DATA "Earth, home",150
-   RUN
-   Mercury is 58 million km from the Sun
-   Venus is 108 million km from the Sun
-   Earth, home is 150 million km from the Sun
-   From line 110: Earth, home
-
-``DATA`` lines can go anywhere in the program. They don't do anything when
-the program gets to them, so they are often put at the end.
-
-Put a string in quotation marks if it has a comma, a colon, or spaces at the
-start or the end that should be kept. To put a remark after ``DATA``, start it
-with ``:'``, as in ``DATA 31,28,31:' JAN TO MAR``.
-
-A ``READ`` past the end of the list is ``Out of DATA``. A ``READ`` of text into
-a number variable is a ``Syntax error``, and the message gives the number of
-the ``DATA`` line, so you can find the item to fix.
-
-
-Decisions, Loops, and Subroutines
-=================================
-
-IF, THEN, and ELSE
-------------------
-
-``IF`` tests something, and ``THEN`` says what to do when it's true. After
-``THEN`` comes a line number to go to, or statements to run:
-
-.. code-block:: text
-
-   10 N=7
-   20 INPUT "Guess";G
-   30 IF G<N THEN PRINT "Too low":GOTO 20
-   40 IF G>N THEN PRINT "Too high":GOTO 20
-   50 PRINT "Right!"
-   RUN
-   Guess? 3
-   Too low
-   Guess? 9
-   Too high
-   Guess? 7
-   Right!
-
-When the test is false, BASIC skips the rest of the line, every statement
-after the ``THEN``, and goes on with the next line.
-
-``ELSE`` says what to do when the test is false. Everything after ``ELSE``, to
-the end of the line, belongs to it:
-
-.. code-block:: text
-
-   30 IF G=N THEN PRINT "Right!" ELSE PRINT "Wrong":GOTO 20
-
-In an ``IF`` inside another ``IF``, an ``ELSE`` goes with the nearest ``THEN``
-that doesn't have one yet.
-
-GOTO
-----
-
-``GOTO 100`` goes on at line 100. To pick a line with a variable, use `ON GOTO
-and ON GOSUB`_.
-
-FOR and NEXT
-------------
-
-``FOR`` and ``NEXT`` run the lines between them once for each value of a
-variable. ``STEP`` sets how much the variable changes each time, and a
-negative ``STEP`` counts down. The name after ``NEXT`` can be left off, and
-``NEXT J,I`` ends two loops at once.
-
-.. code-block:: text
-
-   10 FOR ROW=1 TO 4
-   20   FOR STAR=1 TO ROW
-   30     PRINT "*";
-   40   NEXT STAR
-   50   PRINT
-   60 NEXT ROW
-   70 FOR N=10 TO 0 STEP -2:PRINT N;:NEXT N
-   RUN
-   *
-   **
-   ***
-   ****
-    10  8  6  4  2  0
-
-After the loop, the variable is one ``STEP`` past the last value it ran with.
-To leave a loop early, ``GOTO`` a line past its ``NEXT``. To leave an inner
-loop and go on with the outer one, ``GOTO`` the outer ``NEXT``.
-
-An integer loop variable, as in ``FOR I%=1 TO 100``, runs more than twice as
-fast. A double can't be a loop variable: ``FOR X#=1 TO 3`` is a ``Type
-mismatch``.
-
-An old delay loop, such as ``FOR I=1 TO 1000:NEXT``, is over much sooner here
-than on the computers of the time. Use ``TIMER`` for a delay, as `Timing a
-Program`_ shows.
-
-In dialect 4, ``FOR`` puts the loop on a stack, and any ``NEXT`` with the
-loop's name takes it from there, wherever that ``NEXT`` is. The end is tested
-at the ``NEXT``, so a loop always runs at least once.
-
-In dialect 5, ``FOR`` and ``NEXT`` pair up like ``WHILE`` and ``WEND``: the
-``FOR`` finds its ``NEXT`` below it, and only that ``NEXT`` runs the loop. A
-loop whose start is already past its end, such as ``FOR I=5 TO 1``, goes
-straight past its ``NEXT`` without running.
-
-So to skip the rest of the loop for one value, dialect 5 goes to the
-``NEXT``, and dialect 4 can also use a second ``NEXT``. Both of these print 1,
-2, 4, and 5:
-
-.. tab:: Dialect 5
-
-   .. code-block:: text
-
-      10 FOR I=1 TO 5
-      20   IF I=3 THEN 40
-      30   PRINT I;
-      40 NEXT I
-
-.. tab:: Dialect 4
-
-   .. code-block:: text
-
-      10 FOR I=1 TO 5
-      20   IF I=3 THEN NEXT I
-      30   PRINT I;
-      40 NEXT I
-
-WHILE and WEND
---------------
-
-``WHILE`` runs the lines up to ``WEND`` for as long as its test is true. It
-tests first, so when the test starts out false, the lines don't run at all:
-
-.. code-block:: text
-
-   10 N=1
-   20 WHILE N<100
-   30   PRINT N;
-   40   N=N*2
-   50 WEND
-   RUN
-    1  2  4  8  16  32  64
-
-GOSUB and RETURN
-----------------
-
-``GOSUB`` runs a subroutine: it goes to a line, and the ``RETURN`` at the end
-of the subroutine comes back to the statement after the ``GOSUB``:
-
-.. code-block:: text
-
-   10 FOR I=1 TO 3
-   20   GOSUB 100
-   30 NEXT I
-   40 END
-   100 PRINT "Line";I
-   110 RETURN
-   RUN
-   Line 1
-   Line 2
-   Line 3
-
-The subroutine uses the same variables as the rest of the program. A loop in a
-subroutine needs its own variable, or it ends the loop that called it.
-
-``RETURN 200`` comes back to line 200 instead. A subroutine can call another,
-or itself, about 25 deep, and fewer when loops are open too. Leaving a
-subroutine with ``GOTO`` instead of ``RETURN`` uses up one of those each time,
-and ends in ``Out of memory``.
-
-ON GOTO and ON GOSUB
---------------------
-
-``ON N GOTO`` goes to the first line in the list when N is 1, the second when
-it's 2, and so on. ``ON N GOSUB`` does the same with subroutines, which makes
-a menu:
-
-.. code-block:: text
-
-   10 PRINT "1 Hello  2 Count  3 Quit"
-   20 INPUT "Choice";C
-   30 ON C GOSUB 100,200,300
-   40 GOTO 10
-   100 PRINT "Hello there":RETURN
-   200 FOR I=1 TO 3:PRINT I;:NEXT I:PRINT:RETURN
-   300 PRINT "Goodbye":END
-   RUN
-   1 Hello  2 Count  3 Quit
-   Choice? 1
-   Hello there
-   1 Hello  2 Count  3 Quit
-   Choice? 2
-    1  2  3
-   1 Hello  2 Count  3 Quit
-   Choice? 3
-   Goodbye
-
-When N is 0, or more than the lines in the list, BASIC goes on with the next
-statement.
-
-
 Math Functions
 ==============
 
@@ -2050,6 +1372,810 @@ This times a loop:
    20 PRINT "The loop took";TIMER(.001);"milliseconds"
 
 
+Decisions, Loops, and Subroutines
+=================================
+
+IF, THEN, and ELSE
+------------------
+
+``IF`` tests something, and ``THEN`` says what to do when it's true. After
+``THEN`` comes a line number to go to, or statements to run:
+
+.. code-block:: text
+
+   10 N=7
+   20 INPUT "Guess";G
+   30 IF G<N THEN PRINT "Too low":GOTO 20
+   40 IF G>N THEN PRINT "Too high":GOTO 20
+   50 PRINT "Right!"
+   RUN
+   Guess? 3
+   Too low
+   Guess? 9
+   Too high
+   Guess? 7
+   Right!
+
+When the test is false, BASIC skips the rest of the line, every statement
+after the ``THEN``, and goes on with the next line.
+
+``ELSE`` says what to do when the test is false. Everything after ``ELSE``, to
+the end of the line, belongs to it:
+
+.. code-block:: text
+
+   30 IF G=N THEN PRINT "Right!" ELSE PRINT "Wrong":GOTO 20
+
+In an ``IF`` inside another ``IF``, an ``ELSE`` goes with the nearest ``THEN``
+that doesn't have one yet.
+
+GOTO
+----
+
+``GOTO 100`` goes on at line 100. To pick a line with a variable, use `ON GOTO
+and ON GOSUB`_.
+
+FOR and NEXT
+------------
+
+``FOR`` and ``NEXT`` run the lines between them once for each value of a
+variable. ``STEP`` sets how much the variable changes each time, and a
+negative ``STEP`` counts down. The name after ``NEXT`` can be left off, and
+``NEXT J,I`` ends two loops at once.
+
+.. code-block:: text
+
+   10 FOR ROW=1 TO 4
+   20   FOR STAR=1 TO ROW
+   30     PRINT "*";
+   40   NEXT STAR
+   50   PRINT
+   60 NEXT ROW
+   70 FOR N=10 TO 0 STEP -2:PRINT N;:NEXT N
+   RUN
+   *
+   **
+   ***
+   ****
+    10  8  6  4  2  0
+
+After the loop, the variable is one ``STEP`` past the last value it ran with.
+To leave a loop early, ``GOTO`` a line past its ``NEXT``. To leave an inner
+loop and go on with the outer one, ``GOTO`` the outer ``NEXT``.
+
+An integer loop variable, as in ``FOR I%=1 TO 100``, runs more than twice as
+fast. A double can't be a loop variable: ``FOR X#=1 TO 3`` is a ``Type
+mismatch``.
+
+An old delay loop, such as ``FOR I=1 TO 1000:NEXT``, is over much sooner here
+than on the computers of the time. Use ``TIMER`` for a delay, as `Timing a
+Program`_ shows.
+
+In dialect 4, ``FOR`` puts the loop on a stack, and any ``NEXT`` with the
+loop's name takes it from there, wherever that ``NEXT`` is. The end is tested
+at the ``NEXT``, so a loop always runs at least once.
+
+In dialect 5, ``FOR`` and ``NEXT`` pair up like ``WHILE`` and ``WEND``: the
+``FOR`` finds its ``NEXT`` below it, and only that ``NEXT`` runs the loop. A
+loop whose start is already past its end, such as ``FOR I=5 TO 1``, goes
+straight past its ``NEXT`` without running.
+
+So to skip the rest of the loop for one value, dialect 5 goes to the
+``NEXT``, and dialect 4 can also use a second ``NEXT``. Both of these print 1,
+2, 4, and 5:
+
+.. tab:: Dialect 5
+
+   .. code-block:: text
+
+      10 FOR I=1 TO 5
+      20   IF I=3 THEN 40
+      30   PRINT I;
+      40 NEXT I
+
+.. tab:: Dialect 4
+
+   .. code-block:: text
+
+      10 FOR I=1 TO 5
+      20   IF I=3 THEN NEXT I
+      30   PRINT I;
+      40 NEXT I
+
+WHILE and WEND
+--------------
+
+``WHILE`` runs the lines up to ``WEND`` for as long as its test is true. It
+tests first, so when the test starts out false, the lines don't run at all:
+
+.. code-block:: text
+
+   10 N=1
+   20 WHILE N<100
+   30   PRINT N;
+   40   N=N*2
+   50 WEND
+   RUN
+    1  2  4  8  16  32  64
+
+GOSUB and RETURN
+----------------
+
+``GOSUB`` runs a subroutine: it goes to a line, and the ``RETURN`` at the end
+of the subroutine comes back to the statement after the ``GOSUB``:
+
+.. code-block:: text
+
+   10 FOR I=1 TO 3
+   20   GOSUB 100
+   30 NEXT I
+   40 END
+   100 PRINT "Line";I
+   110 RETURN
+   RUN
+   Line 1
+   Line 2
+   Line 3
+
+The subroutine uses the same variables as the rest of the program. A loop in a
+subroutine needs its own variable, or it ends the loop that called it.
+
+``RETURN 200`` comes back to line 200 instead. A subroutine can call another,
+or itself, about 25 deep, and fewer when loops are open too. Leaving a
+subroutine with ``GOTO`` instead of ``RETURN`` uses up one of those each time,
+and ends in ``Out of memory``.
+
+ON GOTO and ON GOSUB
+--------------------
+
+``ON N GOTO`` goes to the first line in the list when N is 1, the second when
+it's 2, and so on. ``ON N GOSUB`` does the same with subroutines, which makes
+a menu:
+
+.. code-block:: text
+
+   10 PRINT "1 Hello  2 Count  3 Quit"
+   20 INPUT "Choice";C
+   30 ON C GOSUB 100,200,300
+   40 GOTO 10
+   100 PRINT "Hello there":RETURN
+   200 FOR I=1 TO 3:PRINT I;:NEXT I:PRINT:RETURN
+   300 PRINT "Goodbye":END
+   RUN
+   1 Hello  2 Count  3 Quit
+   Choice? 1
+   Hello there
+   1 Hello  2 Count  3 Quit
+   Choice? 2
+    1  2  3
+   1 Hello  2 Count  3 Quit
+   Choice? 3
+   Goodbye
+
+When N is 0, or more than the lines in the list, BASIC goes on with the next
+statement.
+
+
+Colors and Palettes
+===================
+
+The terminal prints text from a palette of 256 colors, and a graphics mode
+draws a picture from a palette of 2, 4, or 16 colors. `Printing`_ and
+`Graphics`_ explain how to print and draw in those colors.
+
+A palette is a list of colors, numbered from 0. A palette entry is a place in
+that list, and its number is the palette index. You pick a color by its
+palette index. A program can change a palette entry to any of 32,768 possible
+colors, and everything already on the screen with that palette index changes
+color too.
+
+The text and the picture have their own palettes and their own current colors.
+The current color is the palette index that the next text is printed in, or
+that the next shape is drawn in.
+
+.. list-table::
+   :widths: 40 30 30
+   :header-rows: 1
+
+   * - To
+     - Text
+     - Picture
+   * - Pick the current color
+     - ``PRINT COLOR(1)``
+     - ``COLOR 1``
+   * - Change a palette entry
+     - ``PRINT PALETTE(1,C)``
+     - ``PALETTE 1,C``
+
+The first number is a palette index. C is a color, which `Making a Color`_
+explains.
+
+The Built-In Colors
+-------------------
+
+The palettes start with built-in colors, which the VGA page shows in a chart
+under :ref:`Colors and Palettes <vga-colors>`:
+
+- Colors 0 to 7 are black, red, green, yellow, blue, magenta, cyan, and white.
+- Colors 8 to 15 are the same eight colors, brighter.
+- Colors 16 to 231 are a color cube, with six levels each of red, green, and
+  blue.
+- Colors 232 to 255 are grays, from dark to light.
+
+A 16-color graphics mode starts with colors 0 to 15 in its palette, and a
+4-color mode with colors 0 to 3. A 2-color mode starts with black and white.
+
+Making a Color
+--------------
+
+``PALETTE N,C`` and ``PRINT PALETTE(N,C)`` change palette entry N to the
+color C. A color is made from red, green, and blue, each 0 to 31. Put this
+function in your program to make colors:
+
+.. code-block:: text
+
+   10 DEF FNRGB(R,G,B)=32+R+64*G+2048*B
+
+``FNRGB(31,0,0)`` is bright red, and ``FNRGB(31,31,31)`` is bright white.
+
+The 32 in the function is the alpha bit, which makes the color solid. Without
+it, as in ``FNRGB(31,0,0)-32``, the color is see-through, and shows what is
+behind it. That is useful for text over a picture, which `Text With the
+Picture`_ explains.
+
+Coloring Text
+-------------
+
+``COLOR(N)`` in a ``PRINT`` picks the color of the text after it, and
+``COLOR()`` goes back to normal text. This prints in bright blue:
+
+.. code-block:: text
+
+   PRINT COLOR(12);"HELLO WORLD";COLOR()
+
+Put these functions in your program to pick colors from the color cube and
+the grays. ``FNCUBE`` takes red, green, and blue, each 0 to 5. ``FNGRAY``
+takes 0 to 23, from dark to light. Both give a palette index. Line 30 prints
+in orange, and line 40 in gray:
+
+.. code-block:: text
+
+   10 DEF FNCUBE(R,G,B)=16+36*R+6*G+B
+   20 DEF FNGRAY(K)=232+K
+   30 PRINT COLOR(FNCUBE(5,2,0));"HELLO WORLD"
+   40 PRINT COLOR(FNGRAY(12));"HELLO WORLD";COLOR()
+
+The functions pick from the built-in colors. If a program changes those
+palette entries with ``PRINT PALETTE(N,C)``, they pick its colors instead.
+
+`Clearing the Screen, Text Colors, and the Cursor`_ explains ``PRINT
+COLOR(N)`` and ``PRINT PALETTE(N,C)`` in full.
+
+Coloring a Picture
+------------------
+
+This changes palette entry 1 to orange, makes it the current color, and draws
+a circle:
+
+.. code-block:: text
+
+   10 DEF FNRGB(R,G,B)=32+R+64*G+2048*B
+   20 SCREEN 2
+   30 PALETTE 1,FNRGB(31,16,0)
+   40 COLOR 1
+   50 CIRCLE (160,120),50
+
+`Drawing Colors`_ explains ``COLOR`` and ``PALETTE`` in full.
+
+
+Printing
+========
+
+PRINT
+-----
+
+``PRINT`` shows strings and numbers on the screen. ``?`` is a short way to
+type it. What goes between the items decides where the next one goes:
+
+.. list-table::
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Between items
+     - What it does
+   * - ``;``
+     - The next item goes right after this one.
+   * - ``,``
+     - The next item goes to the next column. Columns are 14 characters
+       wide.
+   * - Nothing at the end
+     - The next ``PRINT`` starts a new line.
+   * - ``;`` or ``,`` at the end
+     - The next ``PRINT`` goes on the same line.
+
+.. code-block:: text
+
+   10 PRINT "HELLO";
+   20 PRINT " THERE"
+   30 PRINT "TOTAL:";42
+   40 PRINT
+   50 PRINT 3;-3;3.5
+   RUN
+   HELLO THERE
+   TOTAL: 42
+
+    3 -3  3.5
+
+A number always has a space after it, and a space before it in place of a plus
+sign. A string has no spaces of its own, so put them in the quotes, as in
+``" THERE"``. ``PRINT`` on its own ends the line. If the line is already
+ended, that prints an empty line.
+
+If the next string or number doesn't fit on the rest of the line, it starts on
+the next line. Only a string too long for a whole line wraps, where the screen
+ends. The screen is 80 characters
+wide, or 40 in the 320-pixel-wide video modes.
+
+Printing in Columns
+-------------------
+
+Commas make quick columns:
+
+.. code-block:: text
+
+   10 PRINT "NAME","PRICE"
+   20 PRINT "APPLE",1.25
+   30 PRINT "BANANA",.5
+   RUN
+   NAME          PRICE
+   APPLE          1.25
+   BANANA         .5
+
+To line up the decimal points, as for money, use `PRINT USING`_. For other
+columns, use these:
+
+.. list-table::
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Function
+     - What it does
+   * - ``TAB(N)``
+     - Moves to column N. If the line is already past it, dialect 4 does
+       nothing, and dialect 5 goes to column N of the next line.
+   * - ``SPC(N)``
+     - Prints N spaces.
+   * - ``POS(0)``
+     - Gives the column that the next character goes in.
+
+Dialect 4 counts columns from 0, and dialect 5 counts them from 1. So
+``TAB(12)`` moves one column further in dialect 4 than in dialect 5. In dialect
+5, a number past the width of the screen wraps around, so on an 80-column
+screen ``SPC(100)`` prints 20 spaces and ``TAB(100)`` goes to column 20.
+Dialect 4 prints all 100 spaces.
+
+.. tab:: Dialect 5
+
+   .. code-block:: text
+
+      10 PRINT "Name";TAB(12);"Price"
+      20 PRINT "Apple";TAB(12);1.25
+      RUN
+      Name       Price
+      Apple       1.25
+
+.. tab:: Dialect 4
+
+   .. code-block:: text
+
+      10 PRINT "NAME";TAB(12);"PRICE"
+      20 PRINT "APPLE";TAB(12);1.25
+      RUN
+      NAME        PRICE
+      APPLE        1.25
+
+How Numbers Are Printed
+-----------------------
+
+A single prints with up to 7 digits, and a double with up to 16. The last digit
+is rounded. There is no 0 before the point.
+
+A number prints with an exponent when it needs more digits than that, or when
+it is a fraction with too many zeros after the point. ``E+20`` means "times ten
+to the 20th", and a double uses ``D`` in place of ``E``. A whole number that
+its type holds exactly is the exception: it always prints all of its digits.
+
+.. list-table::
+   :widths: 35 40 25
+   :header-rows: 1
+
+   * - ``PRINT``
+     - You see
+     - Why
+   * - ``1/3``
+     - ``.3333333``
+     - 7 digits, no 0 before the point
+   * - ``1#/3``
+     - ``.3333333333333333``
+     - 16 digits for a double
+   * - ``2/3*1E10``
+     - ``6.666667E+09``
+     - Too many digits for a single
+   * - ``.000001``
+     - ``.000001``
+     - It fits in 7 places
+   * - ``1E-8``
+     - ``1E-08``
+     - Too many zeros after the point
+   * - ``16777215``
+     - ``16777215``
+     - A whole number a single holds exactly
+   * - ``1E16``
+     - ``1E+16``
+     - Too big for a single to hold exactly
+   * - ``1D16``
+     - ``10000000000000000``
+     - A whole number a double holds exactly
+   * - ``1.5D20``
+     - ``1.5D+20``
+     - Too big for a double to hold exactly
+
+``STR$`` turns a number into the same text that ``PRINT`` shows, without the
+space after it.
+
+PRINT USING
+-----------
+
+``PRINT USING`` prints with a format that you give it, which is the way to line
+up money and make tables:
+
+.. code-block:: text
+
+   PRINT USING "###.##";3.14159;10;-2.5
+     3.14 10.00 -2.50
+
+Each ``#`` is a place for a digit. Numbers line up on the right, and
+fractions are rounded to the places after the point. When the format runs out,
+it starts over for the next number, as in the example. Anything in the format
+that isn't a place prints as it is: ``PRINT USING "TOTAL: ###.##";4.5`` prints
+``TOTAL:   4.50``.
+
+These are the places for numbers:
+
+.. list-table::
+   :widths: 25 45 30
+   :header-rows: 1
+
+   * - Format
+     - What it does
+     - Example
+   * - ``#``
+     - A digit
+     - ``"###"`` with 42 is `` 42``
+   * - ``.``
+     - The point
+     - ``"#.##"`` with 2.5 is ``2.50``
+   * - ``,`` before the point
+     - A comma every three digits
+     - ``"#,###,###"`` with 1234567 is ``1,234,567``
+   * - ``+`` first or last
+     - The sign, + or -
+     - ``"+##"`` with 5 is `` +5``
+   * - ``-`` last
+     - A minus sign after the number
+     - ``"##.##-"`` with -5 is `` 5.00-``
+   * - ``**`` first
+     - Fills the space on the left with ``*``
+     - ``"**#.##"`` with 1.5 is ``**1.50``
+   * - ``$$`` first
+     - A ``$`` right before the digits
+     - ``"$$##.##"`` with 4.5 is ``  $4.50``
+   * - ``**$`` first
+     - Both of those
+     - ``"**$#.##"`` with 1.5 is ``**$1.50``
+   * - ``^^^^`` last
+     - An exponent
+     - ``"##.##^^^^"`` with 12345 is `` 1.23E+04``
+
+A number too big for its places prints whole, with a ``%`` in front: ``PRINT
+USING "##";123`` prints ``%123``. A minus sign always prints, so a negative
+number needs a place for it too, or it gets the ``%``. A format shows at most 7
+digits of a single, or 16 of a double. Any places past those print as 0.
+
+These are the places for strings:
+
+.. list-table::
+   :widths: 25 45 30
+   :header-rows: 1
+
+   * - Format
+     - What it does
+     - Example
+   * - ``!``
+     - The first character
+     - ``"!. !."`` with JOHN and SMITH is ``J. S.``
+   * - ``\  \``
+     - As many characters as the two ``\`` marks and the spaces between
+       them
+     - ``"\   \"`` with ABCDEFGH is ``ABCDE``
+   * - ``&``
+     - The whole string
+     - ``"&, &"`` with SMITH and JOHN is ``SMITH, JOHN``
+
+To print one of these characters as it is, put ``_`` before it. ``PRINT USING
+"_##";5`` prints ``#5``.
+
+In a ``PRINT USING``, ``COLOR(N)`` goes before ``USING``, as in ``PRINT
+COLOR(10);USING "###.##";X``. It can't go after ``USING``.
+
+WRITE
+-----
+
+``WRITE`` prints its items with commas between them and quotation marks around
+the strings, and no extra spaces:
+
+.. code-block:: text
+
+   WRITE "APPLE",1.25,-3
+   "APPLE",1.25,-3
+
+That's the form ``INPUT #`` reads back, so ``WRITE #`` is the way to save data
+in a file. `Files`_ shows how.
+
+Clearing the Screen, Text Colors, and the Cursor
+------------------------------------------------
+
+These handle the screen:
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Statement or function
+     - What it does
+   * - ``CLS``
+     - Clears the screen in the background color and puts the cursor at
+       the top left.
+   * - ``PRINT COLOR(F,B);``
+     - Prints in color F on a background of color B, both 0 to 255. Leave
+       either out to keep it as it is, as in ``PRINT COLOR(,4);``.
+       ``PRINT COLOR();`` goes back to normal text, and turns off bright
+       text and underlining too.
+   * - ``PRINT PALETTE(N,C);``
+     - Changes what color N looks like, 0 to 255, to the color C. ``PRINT
+       PALETTE();`` puts all 256 back to normal.
+   * - ``LOCATE R,C,V,S``
+     - Moves the cursor to row R, column C, counting from 1. V is 1 to
+       show the cursor and 0 to hide it. S is its shape, 0 to 6. Leave out
+       any of them, as in ``LOCATE ,,0``.
+   * - ``CSRLIN``
+     - Gives the row the cursor is on, counting from 1.
+   * - ``POS(0)``
+     - Gives the column the cursor is on. Dialect 5 counts from 1, and
+       dialect 4 counts from 0.
+
+.. code-block:: text
+
+   10 PRINT COLOR(15,4);:CLS
+   20 LOCATE 10,30:PRINT "HELLO"
+
+That clears the screen to blue, and prints HELLO in bright white.
+
+``COLOR(F,B)`` and ``PALETTE(N,C)`` go in a ``PRINT``, between the things to
+print, and color the text after them:
+
+.. code-block:: text
+
+   10 PRINT COLOR(9);"ERROR: ";COLOR();"DISK FULL"
+
+That prints ``ERROR:`` in bright red and ``DISK FULL`` in the normal color.
+The ``(`` comes right after the word, with no space.
+
+Normal text is color 7 on a background of color 0. `Colors and Palettes`_
+lists the colors, and shows how to make the color C for ``PALETTE(N,C)``.
+
+``NEW``, ``LOAD``, and ``SCREEN`` with no number put the text back in its
+normal colors, as ``PRINT COLOR();PALETTE();`` does.
+
+The cursor shapes are 0 the normal cursor, 1 and 2 a block, 3 and 4 an
+underline, and 5 and 6 a bar, blinking or steady.
+
+Escape Sequences
+----------------
+
+The terminal can do much more, such as underlining and drawing boxes, through
+escape sequences. These are short strings that start with ``CHR$(27)``, and
+:doc:`term` lists them all. Print them along with your text.
+
+In dialect 4, everything you type is in capitals, but many sequences end in a
+lowercase letter. Type that letter with ``CHR$``. This underlines a word in
+dialect 4, with ``CHR$(109)`` for each ``m``:
+
+.. code-block:: text
+
+   PRINT CHR$(27);"[4";CHR$(109);"HELLO";CHR$(27);"[0";CHR$(109)
+
+
+Input
+=====
+
+Asking the User
+---------------
+
+``INPUT`` waits for the user to type a reply and press Enter, and puts the
+reply in a variable. Give it a question to ask, and a ``?`` follows it:
+
+.. code-block:: text
+
+   10 INPUT "What's your name";N$
+   20 PRINT "Hello, ";N$
+   30 INPUT "Two numbers to add";A,B
+   40 PRINT A;"+";B;"=";A+B
+   RUN
+   What's your name? Ann
+   Hello, Ann
+   Two numbers to add? 3,4
+    3 + 4 = 7
+
+For several variables, the reply has the same number of items, with commas
+between them. When a reply doesn't fit, BASIC says ``?Redo from start`` and
+asks again: too few items or too many, text where a number belongs, or a
+number too big for its variable. Nothing is stored until a reply fits.
+
+Pressing Enter alone gives 0 or an empty string when there is one
+variable, and asks again when there are more.
+
+A reply is kept as the user typed it, so a program that asks for Y or N should
+check for both: ``IF K$="Y" OR K$="y" THEN 100``.
+
+A string in a reply needs quotation marks only if it has a comma, or
+spaces at the start or the end that should be kept.
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Form
+     - What it does
+   * - ``INPUT "Age: ",A``
+     - Asks ``Age:``, with no ``?``.
+   * - ``INPUT;"Age";A``
+     - Keeps the cursor on the same line after Enter, so the next
+       ``PRINT`` goes after the reply.
+
+``LINE INPUT`` takes the whole line as it is typed, commas and quotation
+marks too, into one string variable. It adds no ``?`` to its question:
+
+.. code-block:: text
+
+   10 LINE INPUT "Say something: ";S$
+   20 PRINT "You said: ";S$
+   RUN
+   Say something: Well, "hi" there
+   You said: Well, "hi" there
+
+Reading Keys in a Game
+----------------------
+
+These functions read keys as they are typed. The keys don't show on the
+screen:
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Function
+     - What it gives
+   * - ``INKEY$``
+     - The key the user pressed, or an empty string when no key is waiting.
+   * - ``INPUT$(N)``
+     - The next N characters typed, waiting for them.
+
+``INKEY$`` never waits, so a game can go on moving things while it watches the
+keyboard. This moves a star around the screen with the arrow keys, and Q
+quits:
+
+.. tab:: Dialect 5
+
+   .. code-block:: text
+
+      10 X=20:Y=10:CLS
+      20 LOCATE Y,X:PRINT "*";
+      30 K$=INKEY$:IF K$="" THEN 30
+      40 LOCATE Y,X:PRINT " ";
+      50 IF K$=CHR$(27)+"[A" AND Y>1 THEN Y=Y-1
+      60 IF K$=CHR$(27)+"[B" AND Y<20 THEN Y=Y+1
+      70 IF K$=CHR$(27)+"[C" AND X<40 THEN X=X+1
+      80 IF K$=CHR$(27)+"[D" AND X>1 THEN X=X-1
+      90 IF K$="Q" OR K$="q" THEN END
+      100 GOTO 20
+
+.. tab:: Dialect 4
+
+   .. code-block:: text
+
+      10 X=20:Y=10:CLS
+      20 LOCATE Y,X:PRINT "*";
+      30 K$=INKEY$:IF K$="" THEN 30
+      40 LOCATE Y,X:PRINT " ";
+      50 IF K$=CHR$(27)+"[A" AND Y>1 THEN Y=Y-1
+      60 IF K$=CHR$(27)+"[B" AND Y<20 THEN Y=Y+1
+      70 IF K$=CHR$(27)+"[C" AND X<40 THEN X=X+1
+      80 IF K$=CHR$(27)+"[D" AND X>1 THEN X=X-1
+      90 IF K$="Q" OR K$=CHR$(113) THEN END
+      100 GOTO 20
+
+In dialect 4, a ``"q"`` typed in a program line becomes ``"Q"``, so the
+dialect 4 version uses ``CHR$(113)`` for a lowercase q.
+
+Keys pressed while the program is busy are kept in order, and each ``INKEY$``
+gives the next one. To wait for a key, as in "Press any key", loop until
+``INKEY$`` gives one: ``100 IF INKEY$="" THEN 100``.
+``KEYBOARD``, under `Keyboard`_, tells which keys are held down.
+
+The arrow keys and the other special keys send an escape sequence, a string
+that starts with ``CHR$(27)``, the Escape character. ``INKEY$`` gives the
+whole sequence as one key:
+
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
+
+   * - Key
+     - ``INKEY$`` gives
+   * - Up, Down, Right, Left
+     - ``CHR$(27)+"[A"``, ``"[B"``, ``"[C"``, ``"[D"``
+   * - Home, End
+     - ``CHR$(27)+"[H"``, ``"[F"``
+   * - Insert, Delete
+     - ``CHR$(27)+"[2~"``, ``"[3~"``
+   * - Page Up, Page Down
+     - ``CHR$(27)+"[5~"``, ``"[6~"``
+   * - F1 to F4
+     - ``CHR$(27)+"OP"``, ``"OQ"``, ``"OR"``, ``"OS"``
+   * - Escape
+     - ``CHR$(27)``
+   * - Enter, Tab, Backspace
+     - ``CHR$(13)``, ``CHR$(9)``, ``CHR$(127)``
+
+The other function keys, and keys held with Shift, Ctrl, or Alt, are in
+:doc:`term`.
+
+Lists of Data in the Program
+----------------------------
+
+``DATA`` lines hold a list of numbers and strings. ``READ`` takes the next
+ones from the list, in order, into variables. ``RESTORE`` starts the list
+over, and ``RESTORE`` with a line number starts it at that line:
+
+.. code-block:: text
+
+   10 FOR I=1 TO 3
+   20 READ P$,D
+   30 PRINT P$;" is";D;"million km from the Sun"
+   40 NEXT
+   50 RESTORE 110
+   60 READ P$:PRINT "From line 110: ";P$
+   100 DATA Mercury,58,Venus,108
+   110 DATA "Earth, home",150
+   RUN
+   Mercury is 58 million km from the Sun
+   Venus is 108 million km from the Sun
+   Earth, home is 150 million km from the Sun
+   From line 110: Earth, home
+
+``DATA`` lines can go anywhere in the program. They don't do anything when
+the program gets to them, so they are often put at the end.
+
+Put a string in quotation marks if it has a comma, a colon, or spaces at the
+start or the end that should be kept. To put a remark after ``DATA``, start it
+with ``:'``, as in ``DATA 31,28,31:' JAN TO MAR``.
+
+A ``READ`` past the end of the list is ``Out of DATA``. A ``READ`` of text into
+a number variable is a ``Syntax error``, and the message gives the number of
+the ``DATA`` line, so you can find the item to fix.
+
+
 Graphics
 ========
 
@@ -2061,15 +2187,20 @@ Graphics Modes
 --------------
 
 ``SCREEN`` turns on a graphics mode, and ``SCREEN`` alone goes back to the
-text screen. This draws a circle in the middle of the screen, waits for a
-key, and goes back to the text screen:
+text screen. This draws a circle in the middle of the screen:
 
 .. code-block:: text
 
    10 SCREEN 2
    20 CIRCLE (160,120),50
-   30 IF INKEY$="" THEN 30
-   40 SCREEN
+
+The picture stays when your program stops, and ``Ok`` shows over it. You can
+keep drawing in direct mode, or change your program and ``RUN`` it again. What
+the program printed shows too, even when its mode has no text.
+
+``RUN`` keeps the picture, so start your program with ``CLS`` if you want a
+clean one. ``NEW`` and ``LOAD`` go back to the text screen. If you ever can't
+read what's on the screen, type ``SCREEN``.
 
 The mode sets the size of the picture, in pixels, and how many colors it can
 show:
@@ -2082,7 +2213,7 @@ show:
      - Size
      - Colors
      - Pages
-     - Text under the picture
+     - Text below the picture
    * - 1
      - 320x240
      - 2
@@ -2146,7 +2277,7 @@ show:
 
 A page is a whole picture, and a mode with more than one page can hold more
 than one picture at a time. `Pages and Animation`_ shows what they're for.
-When the picture is shorter than the screen, a few rows of text fit under it,
+When the picture is shorter than the screen, a few rows of text fit below it,
 and the last column says how many. `Text With the Picture`_ shows how to put
 your text there.
 
@@ -2154,7 +2285,7 @@ your text there.
 
 .. code-block:: text
 
-   SCREEN mode,console,apage,vpage
+   SCREEN mode,text,apage,vpage
 
 .. list-table::
    :widths: 20 80
@@ -2164,9 +2295,9 @@ your text there.
      - What it sets
    * - mode
      - The graphics mode, 1 to 12.
-   * - console
-     - Where the text goes: 0 for no text, 1 over the picture, or 2 in the
-       rows under it.
+   * - text
+     - Where the text goes: 0 for no text, 1 for over the picture, or 2 for
+       the rows below it.
    * - apage
      - The active page, the one your drawing goes on.
    * - vpage
@@ -2182,9 +2313,10 @@ numbers you give, so that BASIC can tell which is which:
    * - Statement
      - What it does
    * - ``SCREEN 2``
-     - Turns on mode 2, with no text, drawing on page 0 and showing it.
+     - Turns on mode 2, with no text while your program runs, drawing on
+       page 0 and showing it.
    * - ``SCREEN 8,2``
-     - Turns on mode 8, with 7 rows of text under the picture.
+     - Turns on mode 8, with 7 rows of text below the picture.
    * - ``SCREEN 5,,1,0``
      - Turns on mode 5, drawing on page 1 while page 0 shows.
    * - ``SCREEN ,,0,1``
@@ -2193,13 +2325,13 @@ numbers you give, so that BASIC can tell which is which:
      - Keeps the mode, and draws on page 1 and shows it.
    * - ``SCREEN ,1``
      - Keeps the mode and the pages, and puts the text over the picture.
-   * - ``SCREEN``
-     - Goes back to the text screen.
+   * - ``SCREEN 0`` or ``SCREEN``
+     - Goes back to the text screen, cleared, in its normal colors.
 
-A new mode clears every page and starts every graphics setting over. Giving
-the mode that is already on changes only the console and the pages you give,
-just as leaving the mode out does. Console 2 needs a mode with rows of text
-under the picture.
+A new mode clears the text and every page, and resets the drawing colors, the
+palette, and the other graphics settings. When the mode is left out, or is the
+mode that is already on, ``SCREEN`` only changes where the text goes and which
+pages are used.
 
 Coordinates
 -----------
@@ -2227,30 +2359,20 @@ corner, so ``PSET STEP (2,0)`` sets the pixel 2 to the right of the last
 one. A new mode puts the last point in the middle of the screen, and
 ``POINT``, under `Points`_, tells you where it is.
 
-Colors
-------
+Drawing Colors
+--------------
 
-The palette is the list of colors that a mode can show. A pixel holds a
-palette index, the number of a color in the palette: 0 and 1 in a mode with 2
-colors, 0 to 3 with 4 colors, or 0 to 15 with 16 colors. So the highest
-palette index is 1, 3, or 15. ``COLOR`` and the drawing statements take a
-palette index, and ``PALETTE`` sets the color that a palette index shows.
-Change that color, and everything already drawn with that palette index
-changes with it.
+A pixel holds a palette index, the number of a color in the palette of the
+mode: 0 and 1 in a mode with 2 colors, 0 to 3 with 4 colors, or 0 to 15 with
+16 colors. `Colors and Palettes`_ explains palettes, and ``FNRGB``, which
+makes a color.
 
-A color for ``PALETTE`` mixes red, green, and blue, each 0 to 31, like this:
+``COLOR`` sets the palette index that you draw in, and the background.
+``PALETTE`` sets the color that a palette index shows:
 
 .. code-block:: text
 
-   color = red + 32 + 64*green + 2048*blue
-
-Always add the 32. It makes the color solid. Without it, the color is
-see-through. The VGA page explains the colors in full under :ref:`Colors and
-Palettes <vga-colors>`.
-
-.. code-block:: text
-
-   COLOR drawing,background
+   COLOR foreground,background
    PALETTE index,color
 
 .. list-table::
@@ -2260,41 +2382,33 @@ Palettes <vga-colors>`.
    * - Statement
      - What it does
    * - ``COLOR 2``
-     - Draws in palette index 2 when a drawing statement leaves out its
-       color.
+     - Makes palette index 2 the drawing color.
    * - ``COLOR ,1``
-     - Makes palette index 1 the background, which ``CLS`` clears to and
-       ``PRESET`` draws in.
+     - Makes palette index 1 the background, for ``CLS`` and ``PRESET``.
    * - ``COLOR``
-     - Puts the colors back as they start: drawing in the highest palette
-       index, on a background of 0.
-   * - ``PALETTE 0,32+2048*31``
+     - Goes back to the highest palette index, on a background of 0.
+   * - ``PALETTE 0,FNRGB(0,0,31)``
      - Makes palette index 0 show bright blue.
    * - ``PALETTE``
-     - Resets the palette to the colors that every mode starts with.
+     - Puts the palette back to the colors that the mode starts with.
 
-A new mode draws in the highest palette index, on a background of 0. Its
-palette starts with the first colors of the text: black and white with 2
-colors; black, red, green, and yellow with 4; and the 16 text colors with 16.
-Every color you give, in ``COLOR``, ``PALETTE``, and the drawing statements,
-must be a palette index of the mode: a higher one is an ``Illegal function
-call``. ``COLOR`` and ``PALETTE`` work only in a graphics mode.
+A new mode draws in the highest palette index, on a background of 0.
 
 This draws a disc once, and then makes it flash red and blue by changing the
 color of palette index 1:
 
 .. code-block:: text
 
-   10 SCREEN 2
-   20 CIRCLE (160,120),50,1:PAINT (160,120),1
-   30 PALETTE 1,32+31:GOSUB 100
-   40 PALETTE 1,32+2048*31:GOSUB 100
-   50 GOTO 30
+   10 DEF FNRGB(R,G,B)=32+R+64*G+2048*B
+   20 SCREEN 2
+   30 CIRCLE (160,120),50,1:PAINT (160,120),1
+   40 PALETTE 1,FNRGB(31,0,0):GOSUB 100
+   50 PALETTE 1,FNRGB(0,0,31):GOSUB 100
+   60 GOTO 40
    100 T#=TIMER(.001):WHILE TIMER(.001)-T#<300:WEND:RETURN
 
-``COLOR`` doesn't change the color of your text. ``TCOLOR`` does, as
-`Clearing the Screen, Text Colors, and the Cursor`_ shows, so a program can
-draw in palette index 3 and print in yellow: ``COLOR 3:TCOLOR 11``.
+In a loop that draws in many colors, give the color in the drawing statement,
+as in ``PSET (X,Y),C``. It's faster than a ``COLOR`` each time.
 
 Points
 ------
@@ -2651,9 +2765,11 @@ In a graphics mode, ``CLS`` clears the picture and the text:
    * - ``CLS 2``
      - Only the text.
 
-The picture is cleared to the background color, on the active page. Clearing
-the picture puts the last point in the middle of the view, or after ``VIEW
-SCREEN`` in the middle of the screen.
+The picture is cleared to the background of ``COLOR``, on the active page.
+The text is cleared to the background color of the text. When that color is
+solid, as after ``PRINT COLOR(,4);``, cleared text over the picture covers it.
+Clearing the picture puts the last point in the middle of the view, or after
+``VIEW SCREEN`` in the middle of the screen.
 
 Drawing With Strings
 --------------------
@@ -2722,11 +2838,6 @@ screen:
 The turn and the scale stay set from one ``DRAW`` to the next, until you
 change them or start a new mode. Where the pen stops is the last point.
 
-``DRAW`` keeps the color of the last thing you drew, not ``COLOR``'s drawing
-color. A ``C``, or a ``P``, changes it, and so does clearing the picture with
-``CLS``. To be sure of the color, start the string with a ``C``, as in
-``"C2 U10 R10"``.
-
 Copying Images
 --------------
 
@@ -2751,9 +2862,9 @@ This moves a circle across the screen:
 
 Line 40 copies the 10 by 12 pixel box round the circle into ``A%``, and line
 50 moves the circle across the screen. Each ``PUT`` draws the circle with XOR,
-which flips the bits of the pixels under it. The second ``PUT`` at the same
-place flips them back, so the circle is gone and the picture under it is as
-it was. To move a shape this way:
+which flips the bits of the pixels it covers. The second ``PUT`` at the same
+place flips them back, so the circle is gone and the picture is as it was.
+To move a shape this way:
 
 1. ``PUT`` it at its place.
 2. Work out its next place.
@@ -2861,20 +2972,28 @@ under `Every Few Frames`_.
 Text With the Picture
 ---------------------
 
-``SCREEN``'s console number says where the text goes while a graphics mode is
-on. With console 0, there is no text. With console 1, the text is over the
-picture. Text on a background of color 0 lets the picture show through, and
-other background colors, which ``TCOLOR`` sets, cover it. With console 2, the
-text goes in the rows under the picture, in a mode that has them. This shows a
-320x180 picture with 7 rows of text under it:
+The second number of ``SCREEN`` says where the text goes while a graphics
+mode is on. With 0, there is no text while your program runs. With 1, the text
+is over the picture. With 2, the text is in the rows below the picture, in a
+mode that has them. This shows a 320x180 picture with 7 rows of text below it:
 
 .. code-block:: text
 
    10 SCREEN 8,2
    20 LINE (0,0)-(319,179),3,B
-   30 PRINT "This text is under the box."
+   30 PRINT "This text is below the box."
 
-The text is 40 columns wide in a 320-wide mode, and 80 in a 640-wide mode.
+Text over the picture is 40 columns wide in a 320-wide mode, and 80 in a
+640-wide mode. Text below the picture is always 80 columns wide.
+
+The background of normal text, color 0, is see-through, so text over the
+picture shows the picture behind its letters. For a solid black background,
+use color 16, as in ``PRINT COLOR(,16);``.
+
+To make a color of the text see-through, take the 32 out of the color you
+give it, as `Making a Color`_ shows. ``PRINT PALETTE(9,FNRGB(31,0,0)-32);``
+makes color 9 see-through. Letters printed in color 9 then show the picture
+through their background.
 
 ``VIEW PRINT`` sets a text window, the lines that ``PRINT`` writes in and
 scrolls, while the rest of the text stays put. It has nothing to do with
@@ -2895,7 +3014,7 @@ scrolls, while the rest of the text stays put. It has nothing to do with
      - Makes the whole text area the window again.
 
 Lines and columns count from 1 at the top left. On the text screen, this
-keeps the score on the top line while the lines under it scroll:
+keeps the score on the top line while the lines below it scroll:
 
 .. code-block:: text
 
@@ -2911,6 +3030,9 @@ This keeps the text in a box at the bottom of the picture, as a message log:
    20 LINE (7,135)-(312,200),3,B
    30 VIEW PRINT (2,18)-(39,25)
    40 FOR I=1 TO 20:PRINT "Message";I:NEXT
+
+Text that scrolls fills its new lines with its background color. If that color
+is solid, it covers the picture, but only inside the window.
 
 ``PRINT``, ``INPUT``, and ``CLS`` stay inside the window. ``LOCATE`` and
 ``CSRLIN`` count from the top left of the screen, and a ``LOCATE`` outside
@@ -3457,10 +3579,11 @@ button is down:
    30 PSET (TABLET(0,1),TABLET(0,2)),3
    40 GOTO 20
 
-With console 0 or 1, the tablet's x and y are the picture's coordinates, so
-you can give them straight to ``PSET``. With console 2, the picture is lower
-on the screen by 2 pixels in modes 7 to 9, and by 4 in mode 12, so take that
-from y. In modes 4 to 6 and 11, it isn't lower.
+The tablet's x and y are the picture's coordinates, so you can give them
+straight to ``PSET``. When the text is below the picture, they count the
+640x480 pixels of the whole screen. To get the picture's coordinates then,
+take 4 from y in modes 7 to 9 and 12, where the picture starts 4 pixels down,
+and halve both x and y in modes 4 to 9.
 
 
 Event Traps
@@ -3636,7 +3759,7 @@ program with ``RESUME``. It can check ``ERR`` to see which error it was.
    * - ``ERR``
      - The number of the error. `Error Messages`_ lists them.
    * - ``ERL``
-     - The line the error was in, or 65535 for a line typed at the prompt.
+     - The line the error was in, or 65535 in direct mode.
    * - ``ERROR N``
      - Makes error N happen. Without a handler, it stops the program.
 
@@ -4158,7 +4281,7 @@ What to Change
    * - ``INVERSE``, ``FLASH``
      - An escape sequence, as `Escape Sequences`_ shows.
    * - ``NORMAL``
-     - ``TCOLOR``
+     - ``PRINT COLOR();``
    * - ``GET A$`` that waits for a key (Apple)
      - ``A$=INPUT$(1)``
    * - ``GET A$`` that doesn't wait (Commodore)
@@ -4204,33 +4327,48 @@ GW-BASIC programs draw the same pictures here, with a few changes:
    * - In the listing
      - Write here
    * - ``SCREEN 1``, 320x200 with 4 colors
-     - ``SCREEN 5``, or ``SCREEN 2`` for 320x240.
+     - ``SCREEN 5,1``, or ``SCREEN 2,1`` for 320x240. The 1 shows the
+       program's text over the picture.
    * - ``SCREEN 7``, 320x200 with 16 colors
-     - ``SCREEN 6``.
+     - ``SCREEN 6,1``.
    * - ``SCREEN 2``, 640x200 with 2 colors
-     - ``SCREEN 11``, which is 640x400, then ``WINDOW SCREEN
+     - ``SCREEN 11,1``, which is 640x400, then ``WINDOW SCREEN
        (0,0)-(639,199)`` to keep the program's coordinates.
    * - ``CIRCLE`` with an aspect of 5/6, for round circles
      - Leave the aspect out. The pixels are square.
    * - ``COLOR b,p`` in ``SCREEN 1``, which picks the background and a
        set of colors
-     - Set the colors of the palette indexes with ``PALETTE``, as `Colors`_
-       shows.
+     - Set the colors of the palette indexes with ``PALETTE``, as `Drawing
+       Colors`_ shows.
    * - ``PALETTE`` colors
-     - Turn them into colors with the formula in `Colors`_.
-   * - ``SCREEN 0``
-     - ``SCREEN``.
-   * - ``COLOR`` on the text screen, for the text's colors
-     - ``TCOLOR``, as `Clearing the Screen, Text Colors, and the Cursor`_
-       shows.
+     - Make the colors with ``FNRGB``, from `Making a Color`_.
+   * - ``COLOR f,b`` in ``SCREEN 7``, where b changes what color 0 looks
+       like
+     - ``COLOR f:PALETTE 0,FNRGB(r,g,b)``. ``FNRGB`` is in `Making a
+       Color`_.
+   * - ``COLOR f,b`` on the text screen
+     - ``PRINT COLOR(f,b);``, with the colors numbered as `The Built-In
+       Colors`_ shows.
+   * - ``COLOR f`` before a ``PRINT`` in a graphics mode, to color the text
+     - ``PRINT COLOR(f);``. Keep the ``COLOR f`` too if the program draws
+       after it.
+   * - ``COLOR f,b,border``
+     - ``COLOR f,b``. There is no border color.
+   * - ``SCREEN n`` again, with mode n already on, to get the normal
+       colors back
+     - ``SCREEN n:PALETTE``. ``SCREEN`` leaves the palette as it is.
    * - ``DRAW "X"+VARPTR$(A$)``
      - ``DRAW "XA$;"``.
 
-A few things work differently. ``COLOR`` sets only the drawing colors, and
-``TCOLOR`` the text's. A color past the highest palette index is an ``Illegal
-function call``, where GW-BASIC draws in the highest one, so a program whose
-colors need changing for its new mode tells you where. ``CLS`` clears to the
-background color that ``COLOR`` sets, and ``CLS 1`` leaves the text.
+A few things work differently. Text is over the picture, not part of it, so
+drawing doesn't erase text, and ``GET``, ``POINT``, and ``PAINT`` don't see it.
+``CLS 1`` leaves the text. A color past the highest palette index is an
+``Illegal function call``, where GW-BASIC draws in the highest one, so a
+program whose colors need changing for its new mode tells you where.
+
+GW-BASIC's ``COLOR`` colors the text and the drawing together. Here ``COLOR``
+colors the drawing, and ``PRINT COLOR(N)`` colors the text. The picture and
+the text have their own colors and their own palettes.
 
 Porting Music
 -------------
@@ -4374,7 +4512,7 @@ prints the message in capitals, between ``?`` and ``ERROR``, as in
      - A division by 0.
    * - 12
      - ``Illegal direct``
-     - A statement typed at the prompt that works only in a program, such as
+     - A statement in direct mode that works only in a program, such as
        ``DEF FN``.
    * - 13
      - ``Type mismatch``
@@ -4531,7 +4669,8 @@ Index of Keywords
    * - ``CLS``
      - `Clearing the Screen, Text Colors, and the Cursor`_, `Clearing the Screen`_
    * - ``COLOR``
-     - `Colors`_
+     - `Colors and Palettes`_, `Clearing the Screen, Text Colors, and the
+       Cursor`_, `Drawing Colors`_
    * - ``COMMON``
      - `Programs That Run Programs`_
    * - ``CONT``
@@ -4697,7 +4836,8 @@ Index of Keywords
    * - ``PAINT``
      - `Filling`_
    * - ``PALETTE``
-     - `Colors`_
+     - `Colors and Palettes`_, `Clearing the Screen, Text Colors, and the
+       Cursor`_, `Drawing Colors`_
    * - ``PCOPY``
      - `Pages and Animation`_
    * - ``PEEK``
@@ -4780,8 +4920,6 @@ Index of Keywords
      - `Tablet`_, `When a Key or Button Goes Down`_
    * - ``TAN``
      - `Math Functions`_
-   * - ``TCOLOR``
-     - `Clearing the Screen, Text Colors, and the Cursor`_
    * - ``THEN``
      - `IF, THEN, and ELSE`_
    * - ``TIME$``

@@ -1094,7 +1094,8 @@ of a traceback.
 If you suspect uninitialized memory, you can run the test again with the
 same values in memory. ``MEMSEED`` is the seed that filled memory in the
 failed run. Add ``--memseed`` and the ``MEMSEED`` value to the arguments
-of the test. Then build the project and run the test again.
+of the test. If the program draws random numbers, also add ``--seed`` and
+the ``SEED`` value. Then build the project and run the test again.
 
 Putting it all together, these are typical tests in ``CMakeLists.txt``:
 
@@ -1554,7 +1555,8 @@ With ``--debug``, the emulator draws the :ref:`debug overlay
 With ``--headless``, the emulator opens no window. The ROM's console is
 the host's stdin and stdout. The ROM's exit code becomes the exit code of
 the emulator, so a ROM can run as a step in a shell script or a test.
-``--phi2 0`` removes the speed limit.
+``--phi2 0`` removes the speed limit. ``--frames 500`` stops a ROM that is
+still running after 500 frames, and the emulator then exits with code 124.
 
 With ``--script``, the :ref:`emulator script <emu-scripting>`
 ``tests/play.txt`` drives the machine and checks the results, as it does
@@ -1919,8 +1921,8 @@ This table lists the changes that break an older project:
        An old call stops configure with ``Unknown CMake command``. See
        `Multiple Linker Outputs`_.
    * - Emulator option ``--seed <n>``
-     - ``--memseed <n>`` for the fill of RAM and XRAM, and the script
-       command ``seed <n>`` for the random numbers of the program.
+     - ``--memseed <n>`` for the fill of RAM and XRAM. ``--seed <n>`` now
+       sets only the random numbers of the program.
    * - Emulator option ``--fill <byte>``, ``--fill random``
      - ``--memfill <byte>``. Without an option, the fill is random.
    * - Script command ``expect-exit <code> [frames]``
