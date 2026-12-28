@@ -21,7 +21,7 @@ from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
 
 import catalog
-from fetch import CACHE, STATE, read_state
+from fetch import CACHE, STATE, WEB, WEB_FILES, read_state
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +63,7 @@ PAGE = '''<!doctype html>
 <body>
 <noscript>Turn on JavaScript to play this.</noscript>
 <div id="game"></div>
-<script src="../../_static/emu/rp6502.js" onerror="document.body.textContent = 'Could not load rp6502.js'"></script>
+<script src="../{emulator}/rp6502.js" onerror="document.body.textContent = 'Could not load rp6502.js'"></script>
 <script>
   rp6502('game', {rom}, {options});
 </script>
@@ -207,7 +207,7 @@ class Tile:
   </div>
 </div>'''
 
-    def page(self):
+    def page(self, emulator):
         entry = self.entry
         options = {'title': entry.get('title'), 'db': 'play-' + entry.db}
         for name in ('github', 'args', 'footer', 'aspect', 'filter',
@@ -227,6 +227,7 @@ class Tile:
 
         image = self.file('image')
         return PAGE.format(
+            emulator=esc(emulator),
             title=esc(entry.get('title')), url=f'{SITE}play/{entry.id}/',
             authors=esc(', '.join(entry.authors)),
             image=(f'<meta property="og:image" content="{esc(SITE + image)}">\n'
@@ -242,7 +243,7 @@ def load_tiles():
         # Better to keep the site as it is than to publish it with no software.
         raise ExtensionError(f'software.yml:{problems[0].line}: '
                              + problems[0].text)
-    state, _ = read_state(CACHE)
+    state = read_state(CACHE)['programs']
     return {name: Tile(entry, state.get(name))
             for name, entry in entries.items()}, problems
 
@@ -309,6 +310,14 @@ def write_pages(app, exception):
     for problem in problems:
         logger.warning(problem.text, location=(str(catalog.SOFTWARE),
                                                problem.line))
+    # The version is in the address, so that a browser never pairs the script
+    # of one version with the program of another.
+    version = read_state(CACHE)['emulator'].get('version')
+    emulator = f'{WEB}/{version}'
+    if version:
+        (out / emulator).mkdir(parents=True)
+        for file in WEB_FILES:
+            shutil.copy(CACHE / WEB / file, out / emulator)
     for name, tile in tiles.items():
         if tile.broken:
             logger.warning('%s is left out, because its ROM can\'t be '
@@ -320,7 +329,7 @@ def write_pages(app, exception):
         for file in filter(None, files):
             shutil.copy(CACHE / name / Path(file).name, out / name)
         if tile.hosted and tile.playable and tile.file('rom'):
-            (out / name / 'index.html').write_text(tile.page(),
+            (out / name / 'index.html').write_text(tile.page(emulator),
                                                    encoding='utf-8')
     missing = sum(not tile.fetched for tile in tiles.values())
     if missing:

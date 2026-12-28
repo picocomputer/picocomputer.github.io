@@ -12,6 +12,9 @@ Only what changed is downloaded again. A file that can't be downloaded keeps
 its last good copy, so a program stays on the site when its author's site
 is down or gone. That makes the cache worth keeping: the site's workflow
 stores it in the "Software cache" release between runs.
+
+The emulator that plays the programs is downloaded too, from its latest
+release. A new one is only used if two programs still look right on it.
 """
 
 import argparse
@@ -34,6 +37,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -43,13 +47,20 @@ import catalog  # noqa: E402
 
 CACHE = Path(__file__).resolve().parent / 'cache'
 STATE = 'state.json'
+WEB = '_emulator'       # its folder in the cache, which can't be an ID
+WEB_FILES = ('rp6502.js', 'rp6502.wasm')
 MB = 1000 * 1000
 LIMIT = 10 * MB         # for a ROM or a manual that the site serves
 IMAGE_LIMIT = 2 * MB    # for a picture, which loads without a click
 ROM_LIMIT = 100 * MB    # for a ROM that is only used for the screenshot
 DEADLINE = 300          # seconds, for one download
+WAITS = (20, 60)        # seconds, before asking a busy site again
 AGENT = 'Mozilla/5.0 (compatible; picocomputer-docs)'
 RELEASES = 'https://github.com/picocomputer/rp6502/releases/latest/download/'
+
+# A new emulator has to show these exactly like the last one did: one in text,
+# and one in graphics.
+SMOKE_TEST = ('adventure', 'flappycoo')
 
 # A program that behaves the same on every run gives the same screenshot.
 SEEDS = ('--seed', '1', '--memseed', '1')
@@ -68,11 +79,26 @@ class Trouble(Exception):
         self.big = big
 
 
+class Busy(Trouble):
+    """The site says to ask again later."""
+
+
 def today():
     return datetime.datetime.now(datetime.timezone.utc).date().isoformat()
 
 
 def request(url, headers=None, limit=LIMIT):
+    """As ask(), but waits for a site that says there were too many requests,
+    which is how GitHub answers a busy night."""
+    for wait in WAITS:
+        try:
+            return ask(url, headers, limit)
+        except Busy:
+            time.sleep(wait)
+    return ask(url, headers, limit)
+
+
+def ask(url, headers=None, limit=LIMIT):
     """Returns (headers, body), or (headers, None) when it hasn't changed."""
     req = urllib.request.Request(url,
                                  headers={'User-Agent': AGENT,
@@ -98,8 +124,9 @@ def request(url, headers=None, limit=LIMIT):
     except urllib.error.HTTPError as error:
         if error.code == 304:
             return error.headers, None
-        raise Trouble(f'the site answered {error.code} {error.reason}',
-                      gone=error.code in (404, 410)) from None
+        kind = Busy if error.code == 429 else Trouble
+        raise kind(f'the site answered {error.code} {error.reason}',
+                   gone=error.code in (404, 410)) from None
     except urllib.error.URLError as error:
         raise Trouble(f'the site can\'t be reached ({error.reason})',
                       gone=True) from None
@@ -150,12 +177,32 @@ class Emulator:
         self.path = path and str(Path(path).resolve())
         self.lock = threading.Lock()
         self.folder = None
+        self.sums = None
 
     def get(self):
         with self.lock:
             if not self.path:
                 self.path = self.download()
             return self.path
+
+    def release(self, pattern):
+        """Downloads a file of the latest release, unless it is one that the
+        caller has. Returns its checksum, the match, and a function that
+        gets it."""
+        if self.sums is None:
+            self.sums = request(RELEASES + 'SHA256SUMS')[1].decode()
+        match = re.search(r'([0-9a-f]{64})\s+\*?(%s)\s' % pattern,
+                          self.sums + '\n')
+        if not match:
+            raise Trouble('the latest release of the emulator has no '
+                          + pattern.replace('\\', ''))
+
+        def get():
+            _, body = request(RELEASES + match[2], limit=ROM_LIMIT)
+            if hashlib.sha256(body).hexdigest() != match[1]:
+                raise Trouble(f'{match[2]} does not match its checksum')
+            return body
+        return match[1], match, get
 
     def download(self):
         machine = {'x86_64': 'x86_64', 'amd64': 'x86_64',
@@ -164,17 +211,9 @@ class Emulator:
         if platform.system() != 'Linux' or not machine:
             raise Trouble('there is no emulator to take it with. Give the '
                           'path of rp6502-emu with --emulator')
-        _, sums = request(RELEASES + 'SHA256SUMS')
-        match = re.search(r'([0-9a-f]{64})\s+\*?(\S+-linux-%s\.tar\.gz)'
-                          % machine, sums.decode())
-        if not match:
-            raise Trouble('the latest release of the emulator has no '
-                          f'download for {machine}')
-        _, body = request(RELEASES + match[2], limit=ROM_LIMIT)
-        if hashlib.sha256(body).hexdigest() != match[1]:
-            raise Trouble('the emulator does not match its checksum')
+        _, _, get = self.release(r'\S+-linux-%s\.tar\.gz' % machine)
         self.folder = tempfile.TemporaryDirectory()
-        with tarfile.open(fileobj=io.BytesIO(body)) as tar:
+        with tarfile.open(fileobj=io.BytesIO(get())) as tar:
             tar.extractall(self.folder.name, filter='data')
         return str(next(Path(self.folder.name).rglob('rp6502-emu')))
 
@@ -239,6 +278,12 @@ def squeeze(rows):
             if best is None or len(data) < len(best):
                 best = data
     return best
+
+
+def shot_key(rom, entry):
+    """Changes when the screenshot has to be taken again."""
+    return ' '.join(('3', rom.get('sha256', ''), str(entry.delay),
+                     str(entry.get('args', '')), entry.get('aspect', '')))
 
 
 def repack(png):
@@ -353,6 +398,7 @@ class Program:
         self.first = first          # the first run ever, with no history
         self.new = {'added': self.old.get('added', today())}
         self.suffix = None
+        self.reached = []           # the links that answered
         self.messages = []          # (field, text, is it an error)
 
     def say(self, name, text, error=True):
@@ -379,6 +425,7 @@ class Program:
         elif kept and old.get('modified'):
             headers['If-Modified-Since'] = old['modified']
         answer, body = request(url, headers, limit)
+        self.reached.append(url)
         if body is None:
             return {k: v for k, v in old.items() if k != 'gone'}, None
         suffix = inspect(answer, body)
@@ -432,10 +479,7 @@ class Program:
         return body
 
     def shot_key(self, rom):
-        """Changes when the screenshot has to be taken again."""
-        return ' '.join(('3', rom.get('sha256', ''), str(self.entry.delay),
-                         str(self.entry.get('args', '')),
-                         self.entry.get('aspect', '')))
+        return shot_key(rom, self.entry)
 
     def image(self, body):
         """The image link, or a screenshot of the ROM, or the screenshot that
@@ -535,7 +579,7 @@ class Program:
                 elif copied:
                     raise Trouble('it isn\'t a PDF or a text file anymore')
                 else:
-                    record.pop('file')
+                    record = {'url': url}
             self.new['docs'] = record
         except Trouble as trouble:
             if trouble.big or not (copied or trouble.gone):
@@ -555,6 +599,9 @@ class Program:
             url = self.entry.url(name)
             if name == 'github':
                 url = 'https://github.com/' + self.entry.get(name)
+                # A file from the repository says enough.
+                if any(link.startswith(url + '/') for link in self.reached):
+                    continue
             try:
                 request(url, limit=ROM_LIMIT)
             except Trouble as trouble:
@@ -563,10 +610,9 @@ class Program:
                     self.new['links'][url] = gone.get(url, today())
 
     def run(self):
-        self.links()
-        body = self.rom()
-        self.image(body)
+        self.image(self.rom())
         self.docs()
+        self.links()
         if 'updated' not in self.new:
             # The first run dates each program by its file, so they don't all
             # look new. One that is added later is new.
@@ -587,26 +633,74 @@ class Program:
         return self
 
 
+# -- The emulator of the site ------------------------------------------------
+
+def smoke_test(entries, programs, cache, emulator):
+    """Runs two programs on a new emulator, and compares their screenshots
+    with the ones that the last emulator took. This is before any ROM is
+    updated, so only the emulator can make a difference. A program is skipped
+    when its screenshot isn't from the settings that it has now."""
+    for name in SMOKE_TEST:
+        entry, old = entries.get(name), programs.get(name) or {}
+        rom, image = old.get('rom') or {}, old.get('image') or {}
+        if not entry or image.get('key') != shot_key(rom, entry):
+            continue
+        files = [cache / name / file.get('file', '') for file in (rom, image)]
+        if all(file.is_file() for file in files) and (
+                emulator.screenshot(files[0], entry)[0]
+                != files[1].read_bytes()):
+            raise Trouble(f'{name} looks different on it')
+
+
+def update_web(old, entries, programs, cache, emulator, accept=False):
+    """Brings the emulator that plays the programs up to date."""
+    folder = cache / WEB
+    checksum, match, get = emulator.release(r'rp6502-(\S+)-web\.zip')
+    if old.get('sha256') == checksum and all((folder / name).is_file()
+                                             for name in WEB_FILES):
+        return old
+    body = get()
+    if old and not accept:
+        smoke_test(entries, programs, cache, emulator)
+    with zipfile.ZipFile(io.BytesIO(body)) as archive:
+        files = {name: archive.read(name) for name in WEB_FILES}
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, data in files.items():
+        (folder / name).write_bytes(data)
+    return {'version': re.sub(r'[^A-Za-z0-9.-]', '_', match[3]),
+            'sha256': checksum}
+
+
 # -- All of them -------------------------------------------------------------
 
 def read_state(cache):
-    """Returns what is known of each program by ID, and whether there was
-    ever a run for all of them."""
+    """Returns what is known of each program by ID, whether there was ever a
+    run for all of them, and which emulator plays them."""
+    state = {'programs': {}, 'complete': False, 'emulator': {}}
     try:
-        state = json.loads((cache / STATE).read_text(encoding='utf-8'))
-        return state['programs'], state['complete']
+        state.update(json.loads((cache / STATE).read_text(encoding='utf-8')))
     except FileNotFoundError:
-        return {}, False
+        pass
+    return state
 
 
 def update(entries, cache=CACHE, only=None, emulator=None, prune=True,
-           report=None):
+           report=None, accept=False):
     """Updates the cache, and returns whether anything in it changed."""
     cache.mkdir(parents=True, exist_ok=True)
-    state, complete = read_state(cache)
-    before = json.dumps(state, sort_keys=True)
-    first = not complete
+    everything = read_state(cache)
+    before = json.dumps(everything, sort_keys=True)
+    state, first = everything['programs'], not everything['complete']
     emulator = emulator or Emulator()
+
+    # This is first, while the screenshots are still from the last emulator.
+    if not only or accept:
+        try:
+            everything['emulator'] = update_web(
+                everything['emulator'], entries, state, cache, emulator,
+                accept)
+        except (Trouble, OSError, KeyError, zipfile.BadZipFile) as trouble:
+            print(f'error: the new emulator is not used: {trouble}')
 
     def work(entry):
         program = Program(entry, state.get(entry.id), cache / entry.id,
@@ -619,7 +713,7 @@ def update(entries, cache=CACHE, only=None, emulator=None, prune=True,
             return program
 
     chosen = [e for e in entries.values() if not only or e.id in only]
-    with ThreadPoolExecutor(min(8, (os.cpu_count() or 2) + 2)) as pool:
+    with ThreadPoolExecutor(min(6, (os.cpu_count() or 2) + 2)) as pool:
         for program in pool.map(work, chosen):
             state[program.entry.id] = program.new
             for message in program.messages:
@@ -628,10 +722,10 @@ def update(entries, cache=CACHE, only=None, emulator=None, prune=True,
         for name in set(state) - set(entries):
             del state[name]
             shutil.rmtree(cache / name, ignore_errors=True)
-    text = json.dumps({'complete': complete or not only, 'programs': state},
-                      indent=1, sort_keys=True) + '\n'
+    everything['complete'] = not first or not only
+    text = json.dumps(everything, indent=1, sort_keys=True) + '\n'
     (cache / STATE).write_text(text, encoding='utf-8')
-    return json.dumps(state, sort_keys=True) != before
+    return json.dumps(everything, sort_keys=True) != before
 
 
 def print_message(entry, name, text, error):
@@ -644,6 +738,9 @@ def main():
     parser.add_argument('--cache', type=Path, default=CACHE)
     parser.add_argument('--emulator', help='path of rp6502-emu, in place of '
                         'its latest release')
+    parser.add_argument('--accept-emulator', action='store_true',
+                        help='use the latest emulator even if a program '
+                        'looks different on it')
     options = parser.parse_args()
     entries, problems = catalog.load()
     for problem in problems:
@@ -654,7 +751,8 @@ def main():
     # An entry that can't be read isn't gone, so its files stay.
     changed = update(entries, options.cache, set(options.id),
                      Emulator(options.emulator),
-                     prune=not options.id and not problems)
+                     prune=not options.id and not problems,
+                     accept=options.accept_emulator)
     print('The cache has changed.' if changed else 'Nothing has changed.')
 
 

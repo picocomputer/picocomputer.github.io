@@ -3,12 +3,17 @@
 They use a small web server of their own and nothing on the internet.
 """
 
+import contextlib
 import http.server
+import io
+import re
 import struct
 import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
+import zipfile
 import zlib
 from pathlib import Path
 
@@ -38,29 +43,29 @@ def png(width=4, height=4, pixel=b'\1\2\3', pixels=None):
             + chunk(b'IDAT', zlib.compress(rows, 0)) + chunk(b'IEND', b''))
 
 
-def read_png(data):
-    """The colors of each row of a PNG from repack()."""
+def unpack(data):
+    """The red, green and blue of every pixel of a PNG from repack()."""
     at, chunks = 8, {}
     while at < len(data):
         size, kind = struct.unpack('>I4s', data[at:at + 8])
         chunks[kind] = data[at + 8:at + 8 + size]
         at += size + 12
     width, height, bits, color = struct.unpack('>IIBB', chunks[b'IHDR'][:10])
-    raw = zlib.decompress(chunks[b'IDAT'])
+    lines = zlib.decompress(chunks[b'IDAT'])
     stride = (width * bits * (1 if color == 3 else 3) + 7) // 8
-    rows, above = [], bytes(stride)
+    rows, row = [], bytes(stride)
     for y in range(height):
-        line = raw[y * (stride + 1):(y + 1) * (stride + 1)]
-        above = (bytes((a + b) & 255 for a, b in zip(line[1:], above))
-                 if line[0] == 2 else line[1:])
+        line = lines[y * (stride + 1):(y + 1) * (stride + 1)]
+        row = (bytes((a + b) & 255 for a, b in zip(line[1:], row))
+               if line[0] == 2 else line[1:])
         if color == 3:
-            plte = chunks[b'PLTE']
-            numbers = [byte >> shift & (1 << bits) - 1 for byte in above
+            table, mask = chunks[b'PLTE'], (1 << bits) - 1
+            numbers = [byte >> shift & mask for byte in row
                        for shift in range(8 - bits, -1, -bits)][:width]
-            rows.append([plte[n * 3:n * 3 + 3] for n in numbers])
+            rows.append(b''.join(table[n * 3:n * 3 + 3] for n in numbers))
         else:
-            rows.append([above[x:x + 3] for x in range(0, width * 3, 3)])
-    return rows
+            rows.append(row)
+    return b''.join(rows)
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -92,10 +97,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
 class FakeEmulator:
     def __init__(self):
         self.runs = 0
+        self.pixel = b'\1\2\3'
+        self.version = '1.0'
+
+    def release(self, pattern):
+        name = f'rp6502-{self.version}-web.zip'
+        body = io.BytesIO()
+        with zipfile.ZipFile(body, 'w') as archive:
+            for file in fetch.WEB_FILES:
+                archive.writestr(file, file + self.version)
+        return (self.version, re.search(r'()(%s)' % pattern, name),
+                body.getvalue)
 
     def screenshot(self, rom, entry):
         self.runs += 1
-        return fetch.repack(png(320, 240))
+        return fetch.repack(png(320, 240, self.pixel))
 
 
 class FetchTest(unittest.TestCase):
@@ -125,7 +141,7 @@ class FetchTest(unittest.TestCase):
         self.changed = fetch.update(
             {name: catalog.Entry(name, 1, values)}, self.cache, only,
             self.emulator, report=lambda *args: self.said.append(args[1:]))
-        self.state = fetch.read_state(self.cache)[0][name]
+        self.state = fetch.read_state(self.cache)['programs'][name]
         return self.state
 
     def data(self, kind):
@@ -179,7 +195,7 @@ class FetchTest(unittest.TestCase):
 
     def test_partial_first_run_is_not_the_first(self):
         self.run_fetch(only={'a'})
-        self.assertFalse(fetch.read_state(self.cache)[1])
+        self.assertFalse(fetch.read_state(self.cache)['complete'])
         self.assertEqual(self.state['updated'], '2024-06-05')
 
     def test_player_does_not_keep_the_rom_until_it_is_served(self):
@@ -230,6 +246,61 @@ class FetchTest(unittest.TestCase):
         self.run_fetch(docs=self.site + 'no')
         self.assertEqual(self.state['docs'], {'url': self.site + 'no'})
 
+    def test_new_emulator(self):
+        def version():
+            text = (self.cache / fetch.WEB / 'rp6502.js').read_text()
+            self.assertEqual(text, 'rp6502.js' + fetch.read_state(
+                self.cache)['emulator']['version'])
+            return text.removeprefix('rp6502.js')
+
+        self.run_fetch(name='flappycoo')
+        self.assertEqual(version(), '1.0')
+        self.emulator.version = '1.1'
+        self.run_fetch(name='flappycoo')
+        self.assertEqual(version(), '1.1')
+        self.emulator.version, self.emulator.pixel = '1.2', b'\1\2\4'
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            self.run_fetch(name='flappycoo')
+        self.assertIn('flappycoo looks different', said.getvalue())
+        self.assertEqual(version(), '1.1')
+
+    def test_new_emulator_and_a_new_test_program(self):
+        shots = []
+
+        def screenshot(rom, entry):
+            data = Path(rom).read_bytes()
+            shots.append(data)
+            return fetch.repack(png(320, 240, bytes([len(data) % 251, 1, 2])))
+
+        self.emulator.screenshot = screenshot
+        self.run_fetch(name='flappycoo')
+        # The ROM and the emulator are both new. The old ROM is the test.
+        self.server.pages['/a.rp6502'] = {'body': ROM2}
+        self.emulator.version = '1.1'
+        self.run_fetch(name='flappycoo')
+        self.assertEqual(shots, [ROM, ROM, ROM2])
+        # So is a delay, which leaves nothing to compare with.
+        self.emulator.version = '1.2'
+        self.run_fetch(name='flappycoo', delay='9')
+        self.assertEqual(shots, [ROM, ROM, ROM2, ROM2])
+        state = fetch.read_state(self.cache)
+        self.assertEqual(state['emulator']['version'], '1.2')
+
+    def test_busy_site(self):
+        self.run_fetch()
+        self.server.pages['/a.rp6502'] = 429
+        with unittest.mock.patch.object(fetch, 'WAITS', (0, 0)):
+            self.server.seen.clear()
+            self.assertNotIn('gone', self.run_fetch()['rom'])
+        self.assertEqual(self.server.seen.count('/a.rp6502'), 3)
+        self.assertEqual(self.data('rom'), ROM)
+
+    def test_linked_page_that_always_differs(self):
+        for body in (b'<html>1', b'<html>2'):
+            self.server.pages['/page'] = {'body': body, 'type': 'text/html'}
+            self.run_fetch(docs=self.site + 'page')
+        self.assertFalse(self.changed)
+
     def test_removed_entry(self):
         self.run_fetch()
         self.run_fetch(name='b')
@@ -254,9 +325,10 @@ class FetchTest(unittest.TestCase):
                                           for p in pixels])
             data, width, height, blank = fetch.repack(plain)
             self.assertFalse(blank)
-            got, scale = read_png(data), width // size
-            self.assertEqual([got[y * scale][x * scale] for y in range(20)
-                              for x in range(size)],
+            got, scale = unpack(data), width // size
+            starts = [(y * width + x) * scale * 3 for y in range(20)
+                      for x in range(size)]
+            self.assertEqual([got[at:at + 3] for at in starts],
                              [struct.pack('>I', p * 999)[1:] for p in pixels])
 
     def test_a_picture_has_its_own_limit(self):
