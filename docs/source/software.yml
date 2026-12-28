@@ -32,16 +32,17 @@
 #   github   The GitHub repository, as username/repository.
 #   link     Any other home page, such as itch.io. An entry needs github or
 #            link, and can have both.
-#   rom      The .rp6502 file, up to 5 MB.
-#   player   Your own web page that plays the program, for a ROM over 5 MB or
+#   rom      The .rp6502 file, up to 10 MB.
+#   player   Your own web page that plays the program, for a ROM over 10 MB or
 #            a page with its own design. An entry needs rom or player. With
 #            both, the site opens your page, and the ROM is for the
 #            screenshot and for people who want to download it.
 #   docs     A manual, a video or a web page.
 #   zip      A ZIP to download in place of the ROM, for software that comes
 #            with more files. It has the ROM in it too.
-#   image    A picture to show, up to 5 MB. Without it, the site runs the ROM
-#            and takes a screenshot.
+#   image    A picture to show, up to 2 MB. Without it, the site runs the ROM
+#            and takes a screenshot. Animations are welcome. We recommend a
+#            lossy WebP to get one under the limit.
 #   input    The input devices it supports: [keyboard, mouse, gamepad, phone]
 #            Use phone if it can be played on a touchscreen.
 #   delay    How many seconds the ROM runs before the screenshot. Default 5.

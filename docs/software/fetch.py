@@ -44,7 +44,8 @@ import catalog  # noqa: E402
 CACHE = Path(__file__).resolve().parent / 'cache'
 STATE = 'state.json'
 MB = 1000 * 1000
-LIMIT = 5 * MB          # for a file that the site serves
+LIMIT = 10 * MB         # for a ROM or a manual that the site serves
+IMAGE_LIMIT = 2 * MB    # for a picture, which loads without a click
 ROM_LIMIT = 100 * MB    # for a ROM that is only used for the screenshot
 DEADLINE = 300          # seconds, for one download
 AGENT = 'Mozilla/5.0 (compatible; picocomputer-docs)'
@@ -208,9 +209,42 @@ class Emulator:
             return repack(shot.read_bytes())
 
 
+def pack(rows, bits):
+    """Joins the pixels of a row, one byte each, at fewer bits each."""
+    count = 8 // bits
+    for row in rows:
+        row += bytes(-len(row) % count)
+        out = row[::count]
+        for at in range(1, count):
+            out = bytes(a << bits | b for a, b in zip(out, row[at::count]))
+        yield out
+
+
+def squeeze(rows):
+    """Compresses the rows of a PNG in every way that suits pictures of flat
+    color, and returns the smallest. Filter 2 stores the difference from the
+    row above, which is nothing in the doubled rows of a small canvas."""
+    above, up = bytes(len(rows[0])), []
+    for row in rows:
+        up.append(b'\2' + bytes((a - b) & 255 for a, b in zip(row, above)))
+        above = row
+    # A row that repeats is smaller with filter 2, whatever the others use.
+    mixed = [diff if not any(diff[1:]) else b'\0' + row
+             for row, diff in zip(rows, up)]
+    best = None
+    for lines in ([b'\0' + row for row in rows], up, mixed):
+        for strategy in (zlib.Z_DEFAULT_STRATEGY, zlib.Z_FILTERED, zlib.Z_RLE):
+            packer = zlib.compressobj(9, zlib.DEFLATED, 15, 9, strategy)
+            data = packer.compress(b''.join(lines)) + packer.flush()
+            if best is None or len(data) < len(best):
+                best = data
+    return best
+
+
 def repack(png):
-    """The emulator writes a PNG with no compression. This compresses it, and
-    doubles a small canvas so that it stays sharp when a page enlarges it.
+    """The emulator writes a PNG with no compression. This makes it as small
+    as it gets without losing anything, and doubles a small canvas so that it
+    stays sharp when a page enlarges it.
     Returns (png, width, height, blank)."""
     chunks, at = [], 8
     while at < len(png):
@@ -219,36 +253,52 @@ def repack(png):
         at += size + 12
     width, height, depth, color = struct.unpack('>IIBB', chunks[0][1][:10])
     pixels = zlib.decompress(b''.join(d for k, d in chunks if k == b'IDAT'))
-    bytes_per = {2: 3, 6: 4}.get(color)
-    stride = width * (bytes_per or 0) + 1
-    if depth != 8 or not bytes_per or any(pixels[::stride]):
-        return png, width, height, False    # not as the emulator writes them
+    size = {2: 3, 6: 4}.get(color, 0)       # RGB, or RGB and transparency
+    stride = width * size + 1
     rows = [pixels[y * stride + 1:(y + 1) * stride] for y in range(height)]
-    first = rows[0][:bytes_per]
-    blank = all(row == first * width for row in rows)
-    if width <= 320:
-        rows = [b''.join(row[x:x + bytes_per] * 2
-                         for x in range(0, len(row), bytes_per))
-                for row in rows for _ in (0, 1)]
-        width, height = width * 2, height * 2
+    if (depth != 8 or not size or any(pixels[::stride]) or size == 4
+            and any(row[3::4] != b'\xff' * width for row in rows)):
+        raise Trouble('the emulator wrote a kind of PNG that is new here')
+    if size == 4:
+        color = 2
+        for y, row in enumerate(rows):
+            solid = bytearray(width * 3)
+            for at in range(3):
+                solid[at::3] = row[at::4]
+            rows[y] = bytes(solid)
+    double = 2 if width <= 320 else 1
+    # Every color of the picture, if there are few enough to number them.
+    number = {}
+    for row in dict.fromkeys(rows):
+        for at in range(0, len(row), 3):
+            number.setdefault(row[at:at + 3], len(number))
+        if len(number) > 256:
+            break
+    extra = b''
+    if len(number) <= 256:
+        color = 3
+        depth = next(bits for bits in (1, 2, 4, 8)
+                     if len(number) <= 1 << bits)
+        rows = [bytes(number[row[at:at + 3]] for at in range(0, len(row), 3)
+                      for _ in range(double)) for row in rows]
+        if depth < 8:
+            rows = list(pack(rows, depth))
+        extra = b''.join(number)
+    elif double > 1:
+        rows = [b''.join(row[at:at + 3] * double
+                         for at in range(0, len(row), 3)) for row in rows]
+    rows = [row for row in rows for _ in range(double)]
+    width, height = width * double, height * double
 
     def chunk(kind, data):
         return (struct.pack('>I', len(data)) + kind + data
                 + struct.pack('>I', zlib.crc32(kind + data)))
 
-    # Filter 2 stores the difference from the row above, which is nothing in
-    # the doubled rows and the flat areas of these pictures.
-    lines, above = [], bytes(len(rows[0]))
-    for row in rows:
-        lines.append(b'\x02' + bytes((a - b) & 255
-                                     for a, b in zip(row, above)))
-        above = row
-    plain = zlib.compress(b''.join(b'\0' + row for row in rows), 9)
-    up = zlib.compress(b''.join(lines), 9)
-    header = struct.pack('>IIBBBBB', width, height, 8, color, 0, 0, 0)
+    header = struct.pack('>IIBBBBB', width, height, depth, color, 0, 0, 0)
     return (png[:8] + chunk(b'IHDR', header)
-            + chunk(b'IDAT', min(plain, up, key=len))
-            + chunk(b'IEND', b''), width, height, blank)
+            + (chunk(b'PLTE', extra) if extra else b'')
+            + chunk(b'IDAT', squeeze(rows)) + chunk(b'IEND', b''),
+            width, height, len(number) == 1)
 
 
 def image_size(data):
@@ -383,7 +433,7 @@ class Program:
 
     def shot_key(self, rom):
         """Changes when the screenshot has to be taken again."""
-        return ' '.join((rom.get('sha256', ''), str(self.entry.delay),
+        return ' '.join(('3', rom.get('sha256', ''), str(self.entry.delay),
                          str(self.entry.get('args', '')),
                          self.entry.get('aspect', '')))
 
@@ -401,7 +451,7 @@ class Program:
             raise Trouble('it is not a PNG, JPEG, GIF or WebP picture')
 
         def download(url):
-            record, data = self.fetch('image', LIMIT, inspect, url)
+            record, data = self.fetch('image', IMAGE_LIMIT, inspect, url)
             if data is not None:
                 record['width'], record['height'] = image_size(data)
                 record['file'] = 'image' + Path(record['file']).suffix

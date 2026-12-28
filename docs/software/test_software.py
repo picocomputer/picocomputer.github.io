@@ -22,15 +22,45 @@ PDF = b'%PDF-1.4 a manual'
 OLD = 'Wed, 05 Jun 2024 10:00:00 GMT'
 
 
-def png(width=4, height=4, pixel=b'\1\2\3'):
+def png(width=4, height=4, pixel=b'\1\2\3', pixels=None):
+    """A picture as the emulator writes it: uncompressed, with an opaque
+    transparency channel."""
     def chunk(kind, data):
         return (struct.pack('>I', len(data)) + kind + data
                 + struct.pack('>I', zlib.crc32(kind + data)))
-    rows = b''.join(b'\0' + pixel * width for _ in range(height))
+    pixels = pixels or [pixel] * width * height
+    rows = b''.join(b'\0' + b''.join(
+        pixel + b'\xff' for pixel in pixels[y * width:(y + 1) * width])
+                    for y in range(height))
     return (b'\x89PNG\r\n\x1a\n'
-            + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 2,
+            + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 6,
                                          0, 0, 0))
             + chunk(b'IDAT', zlib.compress(rows, 0)) + chunk(b'IEND', b''))
+
+
+def read_png(data):
+    """The colors of each row of a PNG from repack()."""
+    at, chunks = 8, {}
+    while at < len(data):
+        size, kind = struct.unpack('>I4s', data[at:at + 8])
+        chunks[kind] = data[at + 8:at + 8 + size]
+        at += size + 12
+    width, height, bits, color = struct.unpack('>IIBB', chunks[b'IHDR'][:10])
+    raw = zlib.decompress(chunks[b'IDAT'])
+    stride = (width * bits * (1 if color == 3 else 3) + 7) // 8
+    rows, above = [], bytes(stride)
+    for y in range(height):
+        line = raw[y * (stride + 1):(y + 1) * (stride + 1)]
+        above = (bytes((a + b) & 255 for a, b in zip(line[1:], above))
+                 if line[0] == 2 else line[1:])
+        if color == 3:
+            plte = chunks[b'PLTE']
+            numbers = [byte >> shift & (1 << bits) - 1 for byte in above
+                       for shift in range(8 - bits, -1, -bits)][:width]
+            rows.append([plte[n * 3:n * 3 + 3] for n in numbers])
+        else:
+            rows.append([above[x:x + 3] for x in range(0, width * 3, 3)])
+    return rows
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -215,6 +245,26 @@ class FetchTest(unittest.TestCase):
         data, width, height, blank = fetch.repack(png(320, 200))
         self.assertEqual((width, height, blank), (640, 400, True))
         self.assertEqual(fetch.image_size(data), (640, 400))
+
+    def test_repack_loses_nothing(self):
+        for size, colors in ((8, 2), (8, 3), (24, 16), (24, 200), (640, 300)):
+            pixels = [(x * 7 + y * 5) % colors for y in range(20)
+                      for x in range(size)]
+            plain = png(size, 20, pixels=[struct.pack('>I', p * 999)[1:]
+                                          for p in pixels])
+            data, width, height, blank = fetch.repack(plain)
+            self.assertFalse(blank)
+            got, scale = read_png(data), width // size
+            self.assertEqual([got[y * scale][x * scale] for y in range(20)
+                              for x in range(size)],
+                             [struct.pack('>I', p * 999)[1:] for p in pixels])
+
+    def test_a_picture_has_its_own_limit(self):
+        self.server.pages['/i.gif'] = {
+            'body': b'GIF89a\4\0\4\0' + bytes(fetch.IMAGE_LIMIT)}
+        self.run_fetch(image=self.site + 'i.gif')
+        self.assertEqual(self.state['image']['file'], 'screenshot.png')
+        self.assertIn('2 MB', self.said[0][1])
 
 
 GOOD = 'a:\n  title: A\n  author: B\n  github: u/r\n  rom: a.rp6502\n'
