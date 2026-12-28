@@ -691,6 +691,7 @@ targetpractice:
   github: ecdhe42/TargetPracticePC6502
   link: https://ecdhe.itch.io/target-practice-picocomputer
   rom: https://ecdhe42.github.io/TargetPracticePC6502/target_practice/target_practice.rp6502
+  overlay: false
   input: [keyboard, gamepad]
   arcade: true
 
