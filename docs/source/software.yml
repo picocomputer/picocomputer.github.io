@@ -187,6 +187,7 @@ cpm65:
   author: Jasper Johnson
   github: jasperhax0r/cpm65-rp6502
   rom: https://github.com/jasperhax0r/cpm65-rp6502/raw/HEAD/CPM.rp6502
+  docs: https://github.com/davidgiven/cpm65
   zip: https://github.com/jasperhax0r/cpm65-rp6502/archive/HEAD.zip
   input: [keyboard]
   filesystem: true
@@ -217,6 +218,7 @@ ehbasic:
   author: Lee Davison
   github: picocomputer/ehbasic
   rom: basic.rp6502
+  docs: https://6502.org/users/mycorner/6502/ehbasic/index.html
   overlay: false
   input: [keyboard]
 
@@ -302,6 +304,7 @@ hass:
   author: WojciechGw
   github: WojciechGw/cc65-rp6502os
   rom: hass.rp6502
+  docs: https://github.com/WojciechGw/cc65-rp6502os/raw/HEAD/docs/hass-manual-en.txt
   overlay: false
   input: [keyboard]
 
@@ -373,6 +376,7 @@ oregontrail:
   author: Oliver Godfrey
   github: ogodfrey/OTrail-rp6502
   rom: oregon.rp6502
+  docs: https://archive.org/details/MECC_A157_The_Oregon_Trail_Manual
   footer: 'The Picocomputer 6502 was created by <a href="https://picocomputer.github.io/" target="_blank">Rumbledethumps</a>.'
   autoplay: off
   input: [keyboard]
@@ -477,6 +481,7 @@ riverraid:
   author: WojciechGw
   github: WojciechGw/port-River-Raid
   rom: riverraid.rp6502
+  docs: https://atariage.com/manual_html_page.php?SoftwareID=2101
   input: [keyboard, gamepad]
   arcade: true
 
@@ -539,6 +544,7 @@ rpstrudel:
   author: Jason Rowe
   github: jasonfrowe/RPStrudel
   rom: RPStrudel.rp6502
+  docs: https://strudel.cc/workshop/getting-started/
   input: [keyboard]
 
 rptracker:
@@ -562,6 +568,7 @@ sidera:
   author: WojciechGw
   github: WojciechGw/sidera
   rom: sidera.rp6502
+  docs: https://github.com/WojciechGw/sidera/raw/HEAD/src/rom/sidera-manual-en.txt
   args: [/config, "SAVE:/sidera.cfg"]
   overlay: false
   input: [keyboard]
@@ -572,6 +579,7 @@ smon:
   author: Jim Morris
   github: wolfmanjm/smon6502
   rom: https://github.com/wolfmanjm/smon6502/raw/HEAD/smon.rp6502
+  docs: https://www.c64-wiki.com/wiki/SMON
   overlay: false
   input: [keyboard]
 
@@ -647,6 +655,7 @@ startrader:
   author: Dave Kaufman
   github: rumbledethumps/star-trader
   rom: https://rumbledethumps.github.io/star-trader/startrader/startrader.rp6502
+  docs: https://github.com/rumbledethumps/star-trader/blob/HEAD/docs/instructions.md
   delay: 16
   footer: Type a command letter, then press Enter.
   border: 1em
@@ -708,6 +717,7 @@ tinybasic:
   author: [Tom Pittman, netzerohero]
   github: netzerohero/TinyBasicRP6502
   rom: https://github.com/netzerohero/TinyBasicRP6502/releases/download/v20251111_2302/tbasic.rp6502
+  docs: http://www.ittybittycomputers.com/IttyBitty/TinyBasic/TBuserMan.htm
   overlay: false
   input: [keyboard]
 
@@ -734,5 +744,6 @@ wozmon:
   author: [Steve Wozniak, Kai Wells]
   github: quells/wozmon.rp6502
   rom: wozmon.rp6502
+  docs: https://www.sbprojects.net/projects/apple1/wozmon.php
   overlay: false
   input: [keyboard]
