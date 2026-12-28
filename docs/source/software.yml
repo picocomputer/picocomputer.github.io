@@ -238,7 +238,6 @@ flappycoo:
   overlay: false
   input: [keyboard, mouse, gamepad, phone]
   arcade: true
-  featured: true
 
 flood:
   title: Flood
@@ -572,7 +571,6 @@ sidera:
   args: [/config, "SAVE:/sidera.cfg"]
   overlay: false
   input: [keyboard]
-  arcade: true
 
 smon:
   title: SMON
@@ -600,6 +598,7 @@ sonar:
   docs: https://github.com/jasonfrowe/RP6502_Sonar/raw/HEAD/docs/manual/Sonar_RP6502_Manual_5x7.pdf
   input: [keyboard, gamepad]
   arcade: true
+  featured: true
 
 spaceinvaders:
   title: Space Invaders
@@ -638,7 +637,6 @@ starhopper:
   rom: RPStarHopper.rp6502
   input: [keyboard, gamepad]
   arcade: true
-  featured: true
 
 # The llvm-mos ROM in this repository fills the screen with noise.
 starswarms:
