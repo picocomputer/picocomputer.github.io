@@ -117,6 +117,9 @@ class FakeEmulator:
 
 class FetchTest(unittest.TestCase):
     def setUp(self):
+        waits = unittest.mock.patch.object(fetch, 'WAITS', (0, 0))
+        waits.start()
+        self.addCleanup(waits.stop)
         self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0),
                                                       Handler)
         self.server.pages = {'/': {'body': b'home'},
@@ -291,9 +294,8 @@ class FetchTest(unittest.TestCase):
     def test_busy_site(self):
         self.run_fetch()
         self.server.pages['/a.rp6502'] = 429
-        with unittest.mock.patch.object(fetch, 'WAITS', (0, 0)):
-            self.server.seen.clear()
-            self.assertNotIn('gone', self.run_fetch()['rom'])
+        self.server.seen.clear()
+        self.assertNotIn('gone', self.run_fetch()['rom'])
         self.assertEqual(self.server.seen.count('/a.rp6502'), 3)
         self.assertEqual(self.data('rom'), ROM)
 

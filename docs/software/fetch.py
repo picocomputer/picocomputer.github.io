@@ -88,8 +88,8 @@ def today():
 
 
 def request(url, headers=None, limit=LIMIT):
-    """As ask(), but waits for a site that says there were too many requests,
-    which is how GitHub answers a busy night."""
+    """As ask(), but waits for a site that says it is busy or that there were
+    too many requests."""
     for wait in WAITS:
         try:
             return hurry(url, headers, limit)
@@ -121,6 +121,10 @@ def hurry(*args):
 
 def ask(url, headers=None, limit=LIMIT):
     """Returns (headers, body), or (headers, None) when it hasn't changed."""
+    # github.com sends the files of a repository on to this address, and is
+    # often too busy to do even that for a computer of its own workflows.
+    url = re.sub(r'^https://github\.com/([^/]+/[^/]+)/raw/',
+                 r'https://raw.githubusercontent.com/\1/', url)
     req = urllib.request.Request(url,
                                  headers={'User-Agent': AGENT,
                                           **(headers or {})})
@@ -144,7 +148,7 @@ def ask(url, headers=None, limit=LIMIT):
         error.close()
         if error.code == 304:
             return error.headers, None
-        kind = Busy if error.code == 429 else Trouble
+        kind = Busy if error.code in (429, 503) else Trouble
         # Not the words of the site, which can be anything.
         words = http.client.responses.get(error.code, '')
         raise kind(f'the site answered {error.code} {words}'.strip(),
