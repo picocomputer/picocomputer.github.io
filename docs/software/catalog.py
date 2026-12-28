@@ -117,6 +117,12 @@ def _value(node, name, problem):
         return item.value.strip()
 
     if isinstance(node, yaml.ScalarNode):
+        # An open quote takes the lines after it, and the next entries.
+        if (node.style in ('"', "'")
+                and node.start_mark.line != node.end_mark.line):
+            problem(node, f'`{name}` has a quote that doesn\'t close on the '
+                    'same line.')
+            return None
         return text(node)
     if isinstance(node, yaml.SequenceNode) and name in LISTS:
         if all(isinstance(item, yaml.ScalarNode) for item in node.value):
@@ -215,6 +221,12 @@ def load(path=SOFTWARE):
         problems.append(Problem(line, text))
 
     data = Path(path).read_bytes()
+    # YAML ends a line at these, and nothing else shows that it does.
+    hidden = re.search('[\x85\u2028\u2029]', data.decode('utf-8', 'replace'))
+    if hidden:
+        before = hidden.string[:hidden.start()]
+        return {}, [Problem(before.count('\n') + 1, 'This line has a hidden '
+                            'line break in it. Type the line again.')]
     try:
         root = yaml.compose(data.decode('utf-8'), yaml.SafeLoader)
     except UnicodeDecodeError as error:

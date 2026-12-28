@@ -1,0 +1,36 @@
+name: Set update dates
+
+# Overrides the dates behind "Recently updated". Each stays until the ROM
+# changes again.
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: 'IDs and dates, such as: wick 2026-10-31 flood 2026-10-31'
+        required: true
+
+concurrency:
+  group: publish
+  queue: max
+
+jobs:
+  dates:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - run: pip install -r docs/requirements.txt
+      - name: Change the cache
+        run: |
+          python docs/software/archive.py restore
+          python docs/software/archive.py dates "$DATES"
+          python docs/software/archive.py save
+          gh workflow run publish.yml --ref main
+        env:
+          DATES: ${{ inputs.dates }}
+          GH_TOKEN: ${{ github.token }}

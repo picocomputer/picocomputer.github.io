@@ -1,0 +1,68 @@
+name: Check
+
+# Tries what a pull request does to software.yml. It has no permissions and no
+# secrets, because the ROM can be anything. reply.yml posts the result.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+    branches: [main]
+
+concurrency:
+  group: check-${{ github.event.pull_request.number }}-${{ github.event.action == 'edited' && !github.event.changes.base }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Of the edits, only a change of the branch that it goes to matters.
+    if: github.event.action != 'edited' || github.event.changes.base
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # The pull request, merged. Only software.yml is taken from it.
+      - uses: actions/checkout@v7
+        with:
+          path: pull
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Compare
+        id: compare
+        run: |
+          file=docs/source/software.yml
+          git -C pull show HEAD^1:$file > before.yml || exit 0
+          git -C pull show HEAD:$file > after.yml || touch after.yml
+          cmp -s before.yml after.yml || echo changed=true >> "$GITHUB_OUTPUT"
+      # The scripts are the ones of the site.
+      - uses: actions/checkout@v7
+        if: steps.compare.outputs.changed
+        with:
+          ref: main
+          path: site
+          persist-credentials: false
+      - name: Install
+        if: steps.compare.outputs.changed
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap libpulse0 libegl1 libgles2 libxi6 libxcursor1
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          pip install -r site/docs/requirements.txt
+      - name: Check
+        if: steps.compare.outputs.changed
+        run: python site/docs/software/check.py --sandbox before.yml after.yml output
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.compare.outputs.changed }}
+        with:
+          name: result
+          path: output/result.json
+          retention-days: 30
+          overwrite: true
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.compare.outputs.changed }}
+        with:
+          path: output/preview.html
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true

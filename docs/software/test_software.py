@@ -11,6 +11,7 @@ import struct
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import unittest.mock
 import zipfile
@@ -216,6 +217,7 @@ class FetchTest(unittest.TestCase):
                           self.state['image']['height']), (30, 20))
         self.assertEqual(self.emulator.runs, 0)
         # A picture that can't be read, and then none: the ROM still counts.
+        self.cache = self.cache.with_name('other')
         self.server.pages['/bad.png'] = {'body': b'\x89PNG\r\n\x1a\n1234'}
         self.run_fetch(name='b', image=self.site + 'bad.png')
         self.assertEqual(self.state['image']['file'], 'screenshot.png')
@@ -302,9 +304,25 @@ class FetchTest(unittest.TestCase):
         self.assertFalse(self.changed)
 
     def test_removed_entry(self):
+        self.server.pages['/b.rp6502'] = {'body': ROM2}
         self.run_fetch()
+        self.run_fetch(name='b', rom=self.site + 'b.rp6502')
+        self.assertFalse((self.cache / 'a').exists())
+
+    def test_another_id_keeps_the_files(self):
+        self.run_fetch()
+        self.server.pages['/a.rp6502'] = 404
         self.run_fetch(name='b')
         self.assertFalse((self.cache / 'a').exists())
+        self.assertEqual((self.cache / 'b' / 'a.rp6502').read_bytes(), ROM)
+        self.assertEqual(self.state['updated'], '2024-06-05')
+
+    def test_slow_site(self):
+        with (unittest.mock.patch.object(fetch, 'DEADLINE', 0.2),
+              unittest.mock.patch.object(fetch, 'ask',
+                                         lambda *_: time.sleep(5)),
+              self.assertRaisesRegex(fetch.Trouble, 'slow')):
+            fetch.request(self.site)
 
     def test_a_crash_leaves_the_program_out(self):
         self.emulator.screenshot = lambda *_: 1 / 0
@@ -411,7 +429,9 @@ class CatalogTest(unittest.TestCase):
                 ('a:\n  title: A\n', 1, 'required'), ('- a\n', 1, 'list'),
                 ('', 1, 'list'), (GOOD.encode() + b'  footer: \xe9\n', 6,
                                   'UTF-8'),
-                ('a: "\\UFFFFFFFF"\n', 1, 'read')):
+                ('a: "\\UFFFFFFFF"\n', 1, 'read'),
+                (GOOD + '  footer: "hi\n\nb:\n  title: B\n"\n', 6, 'close'),
+                (GOOD + '# note\u2028  docs: https://x.y/\n', 6, 'hidden')):
             with self.subTest(text):
                 _, problems = self.load(text)
                 self.assertTrue(problems)

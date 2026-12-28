@@ -188,15 +188,16 @@ class Tile:
             '</button>' for name in entry.authors)
         links = ' '.join(f'<a href="{esc(url)}"{extra}>{label}</a>'
                          for label, url, extra in self.links())
-        picture = f'''<span class="software-shot"{style}>{shot}%s</span>
+        note = '' if self.playable else (
+            f'<span class="software-needs" hidden>{NEEDS}</span>')
+        picture = f'''<span class="software-shot"{style}>{shot}{note}</span>
     <span class="software-title">{title}{star}</span>'''
         if self.playable:
             play = (f'<a class="software-play" href="{esc(self.play)}" '
-                    f'{self.window}>{picture % ""}</a>')
+                    f'{self.window}>{picture}</a>')
         else:
-            note = f'<span class="software-needs" hidden>{NEEDS}</span>'
             play = ('<button type="button" class="software-play">'
-                    f'{picture % note}</button>')
+                    f'{picture}</button>')
         return f'''
 <div class="software-tile" data-id="{esc(entry.id)}" data-title="{title}" data-authors="{esc(json.dumps(entry.authors))}" data-updated="{esc(self.state.get('updated') or '')}">
   {play}
@@ -207,7 +208,8 @@ class Tile:
   </div>
 </div>'''
 
-    def page(self, emulator):
+    def options(self):
+        """The settings for rp6502()."""
         entry = self.entry
         options = {'title': entry.get('title'), 'db': 'play-' + entry.db}
         for name in ('github', 'args', 'footer', 'aspect', 'filter',
@@ -220,6 +222,10 @@ class Tile:
             options['footer'] = True
         if 'overlay' in options:
             options['overlay'] = False
+        return options
+
+    def page(self, emulator):
+        entry = self.entry
 
         def script(value):
             return json.dumps(value, ensure_ascii=False,
@@ -233,7 +239,7 @@ class Tile:
             image=(f'<meta property="og:image" content="{esc(SITE + image)}">\n'
                    if image else ''),
             background=esc(entry.get('bgcolor', '000000').lstrip('#')),
-            rom=script(Path(self.file('rom')).name), options=script(options))
+            rom=script(Path(self.file('rom')).name), options=script(self.options()))
 
 
 def load_tiles():

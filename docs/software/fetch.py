@@ -53,7 +53,7 @@ MB = 1000 * 1000
 LIMIT = 10 * MB         # for a ROM or a manual that the site serves
 IMAGE_LIMIT = 2 * MB    # for a picture, which loads without a click
 ROM_LIMIT = 100 * MB    # for a ROM that is only used for the screenshot
-DEADLINE = 300          # seconds, for one download
+DEADLINE = 180          # seconds, for one download from start to end
 WAITS = (20, 60)        # seconds, before asking a busy site again
 AGENT = 'Mozilla/5.0 (compatible; picocomputer-docs)'
 RELEASES = 'https://github.com/picocomputer/rp6502/releases/latest/download/'
@@ -92,10 +92,31 @@ def request(url, headers=None, limit=LIMIT):
     which is how GitHub answers a busy night."""
     for wait in WAITS:
         try:
-            return ask(url, headers, limit)
+            return hurry(url, headers, limit)
         except Busy:
             time.sleep(wait)
-    return ask(url, headers, limit)
+    return hurry(url, headers, limit)
+
+
+def hurry(*args):
+    """Runs ask(), but not longer than DEADLINE. A timeout of the connection
+    isn't enough, because a site can send one byte a minute forever."""
+    answer = []
+
+    def work():
+        try:
+            answer.append(ask(*args))
+        except Exception as error:
+            answer.append(error)
+
+    thread = threading.Thread(target=work, daemon=True)
+    thread.start()
+    thread.join(DEADLINE)
+    if not answer:
+        raise Trouble('the site is too slow')
+    if isinstance(answer[0], Exception):
+        raise answer[0]
+    return answer[0]
 
 
 def ask(url, headers=None, limit=LIMIT):
@@ -109,23 +130,24 @@ def ask(url, headers=None, limit=LIMIT):
             if size and int(size) > limit:
                 raise Trouble(f'it is {int(size) / MB:.1f} MB, and the limit '
                               f'is {limit // MB} MB', big=True)
-            start, body = time.monotonic(), bytearray()
+            body = bytearray()
             while part := response.read1(1 << 16):
                 body += part
                 if len(body) > limit:
                     raise Trouble(f'it is over the limit of {limit // MB} MB',
                                   big=True)
-                if time.monotonic() - start > DEADLINE:
-                    raise Trouble('the download took too long')
             body = bytes(body)
             if size and len(body) != int(size):
                 raise Trouble('the download was cut short')
             return response.headers, body
     except urllib.error.HTTPError as error:
+        error.close()
         if error.code == 304:
             return error.headers, None
         kind = Busy if error.code == 429 else Trouble
-        raise kind(f'the site answered {error.code} {error.reason}',
+        # Not the words of the site, which can be anything.
+        words = http.client.responses.get(error.code, '')
+        raise kind(f'the site answered {error.code} {words}'.strip(),
                    gone=error.code in (404, 410)) from None
     except urllib.error.URLError as error:
         raise Trouble(f'the site can\'t be reached ({error.reason})',
@@ -173,8 +195,9 @@ def published(url, headers):
 class Emulator:
     """The emulator, from its latest release unless a path is given."""
 
-    def __init__(self, path=None):
+    def __init__(self, path=None, sandbox=False):
         self.path = path and str(Path(path).resolve())
+        self.sandbox = sandbox
         self.lock = threading.Lock()
         self.folder = None
         self.sums = None
@@ -218,15 +241,21 @@ class Emulator:
         return str(next(Path(self.folder.name).rglob('rp6502-emu')))
 
     def screenshot(self, rom, entry):
-        """Returns the PNG. The program runs in an empty folder, so there is
-        nothing there for it to read or change."""
+        """Returns what repack() does.
+
+        A program can reach every file that the emulator can. In the sandbox,
+        which the workflows use, that is only its own folder, which is in
+        memory and can't fill the disk. There is no network and no other
+        process to see."""
         emulator = self.get()
         with tempfile.TemporaryDirectory() as folder:
             shutil.copy(rom, Path(folder) / 'program.rp6502')
             shot = Path(folder) / 'screenshot.png'
-            command = [emulator, 'program.rp6502', '--screenshot', str(shot),
+            shot.touch()
+            command = [emulator, 'program.rp6502',
+                       '--screenshot', 'screenshot.png',
                        '--frames', str(max(1, round(entry.delay * 60))),
-                       '--save-file', str(Path(folder) / 'program.sav'),
+                       '--save-file', 'program.sav',
                        *SEEDS]
             if 'aspect' in entry.values:
                 command += ['--aspect', entry.get('aspect')]
@@ -234,14 +263,31 @@ class Emulator:
             if args:
                 command += ['--', *(args if isinstance(args, list)
                                     else [args])]
+            if self.sandbox:
+                bwrap = shutil.which('bwrap')
+                if not bwrap:
+                    raise Trouble('--sandbox needs bwrap')
+                command = [bwrap, '--unshare-all', '--die-with-parent',
+                           '--new-session', '--ro-bind', '/usr', '/usr',
+                           '--symlink', 'usr/lib', '/lib',
+                           '--symlink', 'usr/lib64', '/lib64',
+                           '--symlink', 'usr/bin', '/bin',
+                           '--ro-bind', '/etc/ld.so.cache',
+                           '/etc/ld.so.cache', '--proc', '/proc',
+                           '--dev', '/dev', '--ro-bind', emulator, emulator,
+                           '--size', str(200 * MB), '--tmpfs', '/work',
+                           '--ro-bind', f'{folder}/program.rp6502',
+                           '/work/program.rp6502', '--bind', str(shot),
+                           '/work/screenshot.png', '--chdir', '/work',
+                           *command]
             try:
                 done = subprocess.run(
                     command, cwd=folder, stdin=subprocess.DEVNULL,
-                    capture_output=True, timeout=600,
+                    capture_output=True, timeout=600, preexec_fn=limits,
                     env={'HOME': folder, 'PATH': '/usr/bin:/bin'})
             except subprocess.TimeoutExpired:
                 raise Trouble('the emulator took too long') from None
-            if done.returncode or not shot.exists():
+            if done.returncode or not shot.stat().st_size:
                 error = done.stderr.decode('utf-8', 'replace').strip()
                 raise Trouble('the emulator failed: '
                               + (error.splitlines() or ['no message'])[-1])
@@ -278,6 +324,15 @@ def squeeze(rows):
             if best is None or len(data) < len(best):
                 best = data
     return best
+
+
+def limits():
+    """No file that a program writes can be bigger than this."""
+    try:
+        import resource
+        resource.setrlimit(resource.RLIMIT_FSIZE, (100 * MB, 100 * MB))
+    except (ImportError, ValueError, OSError):
+        pass        # not on Windows
 
 
 def shot_key(rom, entry):
@@ -439,7 +494,10 @@ class Program:
 
     def store(self, record, body):
         self.folder.mkdir(parents=True, exist_ok=True)
-        (self.folder / record['file']).write_bytes(body)
+        # The old file is there until the new one is complete.
+        part = self.folder / 'part'
+        part.write_bytes(body)
+        part.replace(self.folder / record['file'])
 
     def rom(self):
         entry = self.entry
@@ -684,6 +742,19 @@ def read_state(cache):
     return state
 
 
+def rename(entries, state, cache):
+    """Moves the files of a program that has another ID now. They may be the
+    only copy."""
+    links = {(state[name].get('rom') or {}).get('url'): name
+             for name in set(state) - set(entries)}
+    for name in set(entries) - set(state):
+        old = links.pop(entries[name].url('rom') or '', None)
+        if old and not (cache / name).exists():
+            if (cache / old).exists():
+                (cache / old).rename(cache / name)
+            state[name] = state.pop(old)
+
+
 def update(entries, cache=CACHE, only=None, emulator=None, prune=True,
            report=None, accept=False):
     """Updates the cache, and returns whether anything in it changed."""
@@ -712,6 +783,8 @@ def update(entries, cache=CACHE, only=None, emulator=None, prune=True,
             program.new = state.get(entry.id) or {'added': today()}
             return program
 
+    if prune:
+        rename(entries, state, cache)
     chosen = [e for e in entries.values() if not only or e.id in only]
     with ThreadPoolExecutor(min(6, (os.cpu_count() or 2) + 2)) as pool:
         for program in pool.map(work, chosen):
@@ -729,6 +802,8 @@ def update(entries, cache=CACHE, only=None, emulator=None, prune=True,
 
 
 def print_message(entry, name, text, error):
+    # GitHub's runner obeys a ##[command] anywhere in what is printed.
+    text = ' '.join(text.split()).replace('##[', '## [')
     print(f'{"error" if error else "note"}: {entry.id}: {name}: {text}')
 
 
@@ -738,6 +813,9 @@ def main():
     parser.add_argument('--cache', type=Path, default=CACHE)
     parser.add_argument('--emulator', help='path of rp6502-emu, in place of '
                         'its latest release')
+    parser.add_argument('--sandbox', action='store_true',
+                        help='run the programs with bwrap, which keeps them '
+                        'from everything else on this computer')
     parser.add_argument('--accept-emulator', action='store_true',
                         help='use the latest emulator even if a program '
                         'looks different on it')
@@ -750,7 +828,7 @@ def main():
         parser.error('not in software.yml: ' + ', '.join(sorted(unknown)))
     # An entry that can't be read isn't gone, so its files stay.
     changed = update(entries, options.cache, set(options.id),
-                     Emulator(options.emulator),
+                     Emulator(options.emulator, options.sandbox),
                      prune=not options.id and not problems,
                      accept=options.accept_emulator)
     print('The cache has changed.' if changed else 'Nothing has changed.')
