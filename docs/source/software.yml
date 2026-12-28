@@ -357,6 +357,7 @@ msbasic:
   rom: basic.rp6502
   docs: https://picocomputer.github.io/basic.html
   footer: true
+  overlay: false
   input: [keyboard]
 
 musictime:
@@ -689,6 +690,7 @@ te:
   author: tonyvr
   github: vruumllc/RP6502-TextEditor
   rom: https://github.com/vruumllc/RP6502-TextEditor/raw/HEAD/te.rp6502
+  overlay: false
   input: [keyboard, mouse]
 
 tetricks:
