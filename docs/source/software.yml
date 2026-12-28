@@ -437,6 +437,17 @@ raycasting:
   input: [keyboard]
   arcade: true
 
+quarry:
+  title: Quarry
+  author: Rumbledethumps
+  github: rumbledethumps/quarry
+  link: https://rumbledethumps.itch.io/quarry
+  rom: https://rumbledethumps.github.io/quarry/quarry/quarry.rp6502
+  footer: Arrows or WASD to move. Space, Enter or Ctrl is the button. Esc or P for the menu.
+  input: [keyboard, gamepad]
+  arcade: true
+  featured: true
+  
 raytracer:
   title: 3D Raytracer
   author: Grzegorz Rakoczy
