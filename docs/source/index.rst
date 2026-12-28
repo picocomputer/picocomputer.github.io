@@ -49,7 +49,7 @@ Picocomputer 6502
 ==================
 
 Today's featured games from the :doc:`arcade <arcade>`.
-No quarters required.
+No quarters required. Play in your browser.
 
 .. software:: featured
 
