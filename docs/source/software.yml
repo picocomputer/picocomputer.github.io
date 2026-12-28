@@ -87,6 +87,7 @@
   author: Grzegorz Rakoczy
   github: grakoczy/RP6502-3D-cube-llvm-mos
   rom: https://github.com/grakoczy/RP6502-3D-cube-llvm-mos/raw/HEAD/3dcube.rp6502
+  overlay: false
   input: [keyboard]
 
 6502driver:
@@ -141,6 +142,7 @@ bitmapgraphics:
   github: vruumllc/RP6502-Bitmap-Graphics
   rom: https://github.com/vruumllc/RP6502-Bitmap-Graphics/raw/HEAD/bitmap_graphics_llvm-mos/bitmap_graphics_demo.rp6502
   delay: 12
+  overlay: false
   input: [keyboard]
 
 blockout:
@@ -215,6 +217,7 @@ ehbasic:
   author: Lee Davison
   github: picocomputer/ehbasic
   rom: basic.rp6502
+  overlay: false
   input: [keyboard]
 
 fanfare:
@@ -273,6 +276,7 @@ gameoflife:
   author: Grzegorz Rakoczy
   github: grakoczy/picocomputer-game-of-life
   rom: https://github.com/grakoczy/picocomputer-game-of-life/raw/HEAD/media/life.rp6502
+  overlay: false
   input: [keyboard, mouse]
   arcade: true
 
@@ -290,6 +294,7 @@ gamepadmapper:
   author: Jason Rowe
   github: jasonfrowe/RPDemo
   rom: GamepadMapper.rp6502
+  overlay: false
   input: [gamepad]
 
 hass:
@@ -297,6 +302,7 @@ hass:
   author: WojciechGw
   github: WojciechGw/cc65-rp6502os
   rom: hass.rp6502
+  overlay: false
   input: [keyboard]
 
 loderunner:
@@ -332,6 +338,7 @@ microchess:
   github: netzerohero/MicrochessRP6502
   rom: microchess.rp6502
   docs: https://github.com/netzerohero/MicrochessRP6502/raw/HEAD/docs/Microchess_UserManual%20for%20KIM-1%20by%20Peter%20Jennings.pdf
+  overlay: false
   input: [keyboard]
 
 movietime:
@@ -433,6 +440,7 @@ raycasting:
   author: Grzegorz Rakoczy
   github: grakoczy/RP6502-raycasting-llvm-mos
   rom: raycast.rp6502
+  overlay: false
   input: [keyboard]
   arcade: true
 
@@ -442,6 +450,7 @@ raytracer:
   github: grakoczy/RP6502-3D-raytracer-llvm-mos
   rom: https://github.com/grakoczy/RP6502-3D-raytracer-llvm-mos/raw/HEAD/raytracer.rp6502
   delay: 240
+  overlay: false
   input: [keyboard]
 
 razemos:
@@ -449,6 +458,7 @@ razemos:
   author: WojciechGw
   github: WojciechGw/cc65-rp6502os
   rom: razemos.rp6502
+  overlay: false
   input: [keyboard, mouse]
 
 realtimestartrek:
@@ -552,7 +562,7 @@ sidera:
   github: WojciechGw/sidera
   rom: sidera.rp6502
   args: [/config, "SAVE:/sidera.cfg"]
-  autoplay: muted
+  overlay: false
   input: [keyboard]
   arcade: true
 
@@ -561,6 +571,7 @@ smon:
   author: Jim Morris
   github: wolfmanjm/smon6502
   rom: https://github.com/wolfmanjm/smon6502/raw/HEAD/smon.rp6502
+  overlay: false
   input: [keyboard]
 
 snake6502:
@@ -626,6 +637,7 @@ starswarms:
   author: tonyvr
   github: vruumllc/RP6502-Star-Swarms
   rom: https://github.com/vruumllc/RP6502-Star-Swarms/raw/HEAD/star_swarms_cc65/star_swarms.rp6502
+  overlay: false
   input: [keyboard]
   arcade: true
 
@@ -684,6 +696,7 @@ tetricks:
   author: tonyvr
   github: vruumllc/RP6502-Tetricks
   rom: https://github.com/vruumllc/RP6502-Tetricks/raw/HEAD/tetricks_llvm-mos/tetricks.rp6502
+  overlay: false
   input: [keyboard]
   arcade: true
 
@@ -693,6 +706,7 @@ tinybasic:
   author: [Tom Pittman, netzerohero]
   github: netzerohero/TinyBasicRP6502
   rom: https://github.com/netzerohero/TinyBasicRP6502/releases/download/v20251111_2302/tbasic.rp6502
+  overlay: false
   input: [keyboard]
 
 trenchstrike:
@@ -718,4 +732,5 @@ wozmon:
   author: [Steve Wozniak, Kai Wells]
   github: quells/wozmon.rp6502
   rom: wozmon.rp6502
+  overlay: false
   input: [keyboard]
