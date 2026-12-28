@@ -108,8 +108,13 @@ improve:
   - id: starswarms
     todo: The llvm-mos ROM fills the screen with noise. The site uses the
       cc65 one.
-  - id: [spookyracers, picomanor, flood, wick, trenchstrike]
-    todo: There is no ROM to download, only the page on itch.io.
+  - id: [wick, flood]
+    todo: Not on GitHub as of 2026-12-27. Ask the authors to publish the ROM
+      or the source. The author of WICK is https://github.com/gtbX
+  - id: [spookyracers, picomanor]
+    todo: Not on GitHub as of 2026-12-27. The ROM of Spooky Racers can be
+      downloaded on itch.io, but not with a link that works from here. The
+      author is probably https://github.com/happy-ferret
   - id: gameoflife
     todo: The ROM in the repository is from 2024-10-09. The version with the
       start screen, by WojciechGw, was merged on 2024-10-28 but never built
