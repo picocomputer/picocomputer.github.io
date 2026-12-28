@@ -128,6 +128,72 @@ body:not([data-theme="light"]) .highlight {
     background: var(--color-code-background);
 }
 
+/* The colors of RP6ASM source, whose tokens docs/software/rp6asm_lexer.py
+   names. Opcodes, dot words, and Python words are three families, and macros
+   stand apart from opcodes. The rest of the code is plain. */
+.highlight-rp6asm {
+    --rp6asm-opcode: #0550ae;
+    --rp6asm-macro: #0b6b62;
+    --rp6asm-dot: #7a3fc4;
+    --rp6asm-python: #b8202b;
+    --rp6asm-comment: #4b6b4b;
+    --rp6asm-literal: #8a4b08;
+}
+body[data-theme="dark"] .highlight-rp6asm {
+    --rp6asm-opcode: #79c0ff;
+    --rp6asm-macro: #56d4c0;
+    --rp6asm-dot: #d2a8ff;
+    --rp6asm-python: #ff8a80;
+    --rp6asm-comment: #8fb58f;
+    --rp6asm-literal: #e3b778;
+}
+@media (prefers-color-scheme: dark) {
+    body:not([data-theme="light"]) .highlight-rp6asm {
+        --rp6asm-opcode: #79c0ff;
+        --rp6asm-macro: #56d4c0;
+        --rp6asm-dot: #d2a8ff;
+        --rp6asm-python: #ff8a80;
+        --rp6asm-comment: #8fb58f;
+        --rp6asm-literal: #e3b778;
+    }
+}
+.highlight-rp6asm .highlight pre span[class] {
+    color: inherit;
+    font-weight: inherit;
+    font-style: inherit;
+}
+.highlight-rp6asm .highlight pre span.k-Opcode {
+    color: var(--rp6asm-opcode);
+    font-weight: 700;
+}
+.highlight-rp6asm .highlight pre span.n-Macro {
+    color: var(--rp6asm-macro);
+    font-weight: 700;
+}
+.highlight-rp6asm .highlight pre span.k-Directive {
+    color: var(--rp6asm-dot);
+}
+.highlight-rp6asm .highlight pre span.k-Python,
+.highlight-rp6asm .highlight pre span.nd {
+    color: var(--rp6asm-python);
+}
+.highlight-rp6asm .highlight pre span.c1,
+.highlight-rp6asm .highlight pre span.sd {
+    color: var(--rp6asm-comment);
+}
+.highlight-rp6asm .highlight pre span.s,
+.highlight-rp6asm .highlight pre span.m,
+.highlight-rp6asm .highlight pre span.dl {
+    color: var(--rp6asm-literal);
+}
+.highlight-rp6asm .highlight pre span.nl,
+.highlight-rp6asm .highlight pre span.nf-Definition {
+    font-weight: 700;
+}
+.highlight-rp6asm .highlight pre span.nl-Local {
+    font-weight: 400;
+}
+
 /* Sphinx marks the types and keywords of a C signature with the classes of
    Pygments, but outside the .highlight that the code colors apply to. */
 .sig .k,

@@ -51,6 +51,8 @@ def icon(name):
 from pygments.lexers import CMakeLexer
 from pygments.token import String
 
+from rp6asm_lexer import Rp6AsmLexer    # docs/software/rp6asm_lexer.py
+
 
 # The stock lexer reads RAM(<x>) inside a call as a string that ends the call
 # at the inner ")", which breaks the highlighting of rp6502_asset() lines.
@@ -65,6 +67,7 @@ class RP6502CMakeLexer(CMakeLexer):
 
 def setup(app):
     app.add_lexer('cmake', RP6502CMakeLexer)
+    app.add_lexer('rp6asm', Rp6AsmLexer)
 
 
 html_css_files = ['custom.css']
