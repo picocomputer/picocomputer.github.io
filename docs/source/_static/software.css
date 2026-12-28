@@ -1,0 +1,252 @@
+/* The arcade and the software page take the whole window beside the
+   navigation. */
+.content:has(.software) {
+    box-sizing: border-box;
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    overflow: visible;      /* or the bar has nothing to stick to */
+}
+/* Furo's button would cover the bar. */
+.article-container:has(.software) .back-to-top {
+    display: none;
+}
+/* The text is as wide as on the other pages, and the page icons are at its
+   right edge. */
+article:has(.software) section > p {
+    max-width: 46rem;
+}
+.article-container:has(.software) > .content-icon-container {
+    margin-right: max(0px, 100% - 46rem);
+}
+
+/* The bar sticks to the top, under the header that Furo adds at 63em. On a
+   phone it scrolls away with the rest. */
+.software-bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.5rem;
+    margin: 1rem -0.5rem;
+    padding: 0.5rem;
+    background: var(--color-background-primary);
+    border-bottom: 1px solid var(--color-background-border);
+    font-size: var(--font-size--small);
+}
+@media (max-width: 63em) { .software-bar { top: var(--header-height); } }
+@media (max-width: 48em) { .software-bar { position: static; } }
+.software {
+    scroll-margin-top: var(--header-height);
+}
+.software-bar label {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    color: var(--color-foreground-secondary);
+}
+.software-bar select {
+    max-width: 14em;
+    padding: 0.3em 0.5em;
+    border: 1px solid var(--color-background-border);
+    border-radius: 0.25rem;
+    background: var(--color-background-secondary);
+    color: var(--color-foreground-primary);
+    font: inherit;
+}
+
+/* As many tiles across as fit at 260px, which then share what is left over.
+   In a window too narrow for two, they shrink to 140px before there is only
+   one. */
+.software-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(clamp(140px, 50% - 10px, 260px), 1fr));
+    gap: 28px 20px;
+}
+
+/* The two tiles of the home page, side by side or stacked. */
+.software-featured {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 28px 20px;
+    margin: 1.5rem 0;
+}
+.software-featured .software-tile:nth-child(n + 3) {
+    display: none;
+}
+
+.software-tile {
+    min-width: 0;
+    font-size: var(--font-size--small);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+.software-tile[hidden] {
+    display: none;
+}
+.software-tile .software-play,
+.software-tile .software-play:visited {
+    display: block;
+    color: var(--color-foreground-primary);
+    text-decoration: none;
+}
+button.software-play {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.software-shot {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 3;
+}
+.software-shot img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.software-empty {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    height: 100%;
+    padding: 1em;
+    border: 1px dashed var(--color-background-border);
+    background: var(--color-background-secondary);
+    color: var(--color-foreground-muted);
+    text-align: center;
+}
+
+/* Corner markers, just outside the picture so that nothing covers it. Each
+   corner is two bars. */
+.software-shot::after {
+    --bar: linear-gradient(var(--color-brand-primary) 0 0);
+    content: "";
+    position: absolute;
+    inset: -7px;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(1.02);
+    transition: opacity 0.12s, transform 0.12s;
+    background:
+        var(--bar) 0 0 / 22px 3px, var(--bar) 0 0 / 3px 22px,
+        var(--bar) 100% 0 / 22px 3px, var(--bar) 100% 0 / 3px 22px,
+        var(--bar) 0 100% / 22px 3px, var(--bar) 0 100% / 3px 22px,
+        var(--bar) 100% 100% / 22px 3px, var(--bar) 100% 100% / 3px 22px;
+    background-repeat: no-repeat;
+}
+.software-play:focus-visible {
+    outline: none;
+}
+.software-play:focus-visible .software-shot::after {
+    opacity: 1;
+    transform: none;
+}
+@media (hover: hover) {
+    .software-play:hover .software-shot::after {
+        opacity: 1;
+        transform: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .software-shot::after { transition: none; }
+}
+
+.software-title {
+    display: block;
+    margin-top: 0.7em;
+    font-size: 1.15em;
+    font-weight: 600;
+}
+.software-gone {
+    color: var(--color-problematic);
+}
+.software-authors {
+    color: var(--color-foreground-secondary);
+}
+.software-authors button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.software-authors button:hover {
+    text-decoration: underline;
+}
+/* The links are at the left and the icons at the right, or under them when
+   there is no room. */
+.software-details {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0 0.9em;
+}
+.software-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.9em;
+}
+.software-icons {
+    display: flex;
+    gap: 0.4em;
+    color: var(--color-foreground-secondary);
+}
+.software-icon {
+    width: 1.5em;
+    height: 1.5em;
+}
+.software-icon-keyboard,
+.software-icon-mouse,
+.software-icon-gamepad,
+.software-icon-phone {
+    background-color: currentColor;
+    mask: no-repeat center / contain;
+}
+.software-icon-keyboard { mask-image: url("icons/keyboard.svg"); }
+.software-icon-mouse { mask-image: url("icons/mouse.svg"); }
+.software-icon-gamepad { mask-image: url("icons/gamepad.svg"); }
+.software-icon-phone { mask-image: url("icons/phone.svg"); }
+.software-icon svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* Over the picture, after a click on something that can't run here. */
+.software-needs {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 1em;
+    background: rgba(0, 0, 0, 0.8);
+    color: #fff;
+    font-size: 1.15em;
+    font-weight: 600;
+    text-align: center;
+}
+.software-needs[hidden] {
+    display: none;
+}
+.software-note {
+    margin-top: 2rem;
+    color: var(--color-foreground-secondary);
+    font-size: var(--font-size--small);
+}
+
+/* The icon in the text of the software page. */
+article:has(.software) section > p > svg {
+    width: 1.5em;
+    height: 1.5em;
+    vertical-align: -0.4em;
+}

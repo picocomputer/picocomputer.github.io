@@ -1,0 +1,145 @@
+name: Publish
+
+# Every change of the site, and every night for new versions of the software.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+    inputs:
+      accept-emulator:
+        description: Use the latest emulator even if the test programs look different on it
+        type: boolean
+        default: false
+
+# One at a time, because each run starts from the cache that the last one
+# saved. dates.yml is in the same group.
+concurrency:
+  group: publish
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Another branch has another list, and would throw out the rest.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      changed: ${{ steps.cache.outputs.changed }}
+      archive: ${{ steps.pack.outputs.archive }}
+      pages: github-pages-${{ github.run_attempt }}
+      published: ${{ steps.commit.outputs.published }}
+    steps:
+      # Not the commit of the event, so that running an old one again doesn't
+      # bring back an old site.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - id: commit
+        run: echo "published=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Install
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap libpulse0 libegl1 libgles2 libxi6 libxcursor1
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          pip install -r docs/requirements.txt
+      - name: Restore the cache
+        run: python docs/software/archive.py restore
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Update the software
+        id: cache
+        run: |
+          mkdir -p docs/software/cache
+          before=$(cat docs/software/cache/state.json 2>/dev/null | sha256sum)
+          python docs/software/fetch.py --sandbox $ACCEPT
+          after=$(sha256sum < docs/software/cache/state.json)
+          [ "$before" = "$after" ] || echo changed=true >> "$GITHUB_OUTPUT"
+        env:
+          ACCEPT: ${{ inputs.accept-emulator && '--accept-emulator' || '' }}
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Build HTML
+        run: sphinx-build docs/source docs/build/html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: docs/build/html
+      - name: Pack the cache
+        id: pack
+        if: steps.cache.outputs.changed
+        run: |
+          tar -cf cache.tar -C docs/software/cache .
+          echo "archive=$(python docs/software/archive.py name)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: steps.cache.outputs.changed
+        with:
+          name: cache
+          path: cache.tar
+          retention-days: 3
+          compression-level: 0
+          overwrite: true
+
+  # Apart from the build, so that nothing that ran a ROM can write here.
+  save:
+    needs: build
+    if: needs.build.outputs.changed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: cache
+          path: ${{ runner.temp }}/cache
+      - name: Save the cache
+        run: |
+          pip install -r docs/requirements.txt
+          python docs/software/archive.py save "$RUNNER_TEMP/cache/cache.tar" "$ARCHIVE"
+        env:
+          ARCHIVE: ${{ needs.build.outputs.archive }}
+          GH_TOKEN: ${{ github.token }}
+
+  deploy:
+    needs: [build, save]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.save.result != 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment
+        with:
+          artifact_name: ${{ needs.build.outputs.pages }}
+
+  announce:
+    needs: [build, deploy]
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Say what is live
+        run: |
+          pip install -r docs/requirements.txt
+          python docs/software/reply.py live
+        env:
+          PUBLISHED: ${{ needs.build.outputs.published }}
+          GH_TOKEN: ${{ github.token }}

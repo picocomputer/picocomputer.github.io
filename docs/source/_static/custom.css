@@ -46,59 +46,27 @@ dl.c.function > dt.sig > span.pre {
     mask-image: url("icons/youtube.svg");
 }
 
-/* The front page title is centered over the game. The page icons float at
-   the right of the title and shift centered text to the left, so on this page
-   they are positioned outside the flow instead. The heading link is taken out
-   of the flow too, so its space does not move the title off center. */
-.article-container:has(#picocomputer-6502) {
-    position: relative;
-}
-.article-container:has(#picocomputer-6502) > .content-icon-container {
-    position: absolute;
-    right: 0;
-}
-#picocomputer-6502 > h1 {
-    text-align: center;
-}
-#picocomputer-6502 > h1 > .headerlink {
-    position: absolute;
+/* Room under the last link, which the browser otherwise covers with the
+   address of the link under the mouse. */
+.sidebar-tree {
+    padding-bottom: 2.5rem;
 }
 
-/* The game on the front page, with its caption bar underneath. Both stay
-   dark in the light theme too, to sit with the game. */
-.showcase {
-    max-width: min(640px, 75vh * 4 / 3);
-    margin: 0 auto 1em;
-    border: 1px solid #303335;
-    background: #000;
-    color: #9ca0a5;
-    font-size: var(--font-size--small);
-    text-align: center;
+/* The analytics note sits beside the copyright, from _templates/page.html. */
+.bottom-of-page .analytics-details {
+    margin-right: auto;
+    margin-left: 3rem;
 }
-.showcase iframe {
-    display: block;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    border: 0;
-}
-.showcase > div {
-    padding: 0.5em 1em;
-    border-top: 1px solid #303335;
-}
-.showcase p {
-    margin: 0;
-}
-.showcase a,
-.showcase a:visited {
-    color: #5ca5ff;
-    text-decoration-color: #303335;
-}
-.showcase a:hover {
-    text-decoration-color: #878787;
+@media (max-width: 46em) {
+    .bottom-of-page .analytics-details {
+        margin: 0;
+    }
 }
 
-/* The BASIC page has its title centered over the player, as the front page
-   does. */
+/* The BASIC page has its title centered over the player. The page icons float
+   at the right of the title and shift centered text to the left, so on this
+   page they are positioned outside the flow instead. The heading link is taken
+   out of the flow too, so its space does not move the title off center. */
 .article-container:has(#basic) {
     position: relative;
 }
@@ -113,13 +81,19 @@ dl.c.function > dt.sig > span.pre {
     position: absolute;
 }
 
-/* The 640x480 screen and the 5px border around it, which is set in
-   _static/basic/index.html. */
-#basic > .showcase {
+/* The player on the BASIC page: a 640x480 screen and the 5px border around
+   it, which is set in _static/basic/index.html. */
+.showcase {
     max-width: min(650px, 75vh * 650 / 490);
+    margin: 0 auto 1em;
+    border: 1px solid #303335;
+    background: #000;
 }
-#basic > .showcase iframe {
+.showcase iframe {
+    display: block;
+    width: 100%;
     aspect-ratio: 650 / 490;
+    border: 0;
 }
 
 /* A long example collapses to its first 20 lines, from custom.js. The copy

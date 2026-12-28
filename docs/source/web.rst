@@ -591,5 +591,4 @@ A web player can be shown inside another page with an ``<iframe>``:
   <iframe src="game/index.html" width="640" height="480"
           allow="autoplay; fullscreen; gamepad"></iframe>
 
-The game on the :doc:`home page <index>` of this site is a web player in
-an ``<iframe>``.
+The player on the :doc:`basic` page of this site is in an ``<iframe>``.

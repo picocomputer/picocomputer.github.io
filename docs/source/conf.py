@@ -4,6 +4,9 @@
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
 import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'software'))
 
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
@@ -20,8 +23,10 @@ extensions = [
     'sphinx_copybutton',
     'sphinx_inline_tabs',
     'sphinxext.opengraph',
+    'ext',      # docs/software/ext.py
 ]
 exclude_patterns = []
+templates_path = ['_templates']
 
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
@@ -63,7 +68,7 @@ def setup(app):
 
 
 html_css_files = ['custom.css']
-html_js_files = ['custom.js']
+html_js_files = ['analytics.js', 'custom.js']
 html_theme_options = {
     # 'announcement': '',
     'source_repository': 'https://github.com/picocomputer/picocomputer.github.io/',

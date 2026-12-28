@@ -1,0 +1,54 @@
+name: Reply
+
+# Labels pull requests and answers in them. This can write to the repository,
+# so it only ever runs the scripts of main, and nothing from a pull request.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+    branches: [main]
+  workflow_run:
+    workflows: [Check]
+    types: [completed]
+  issue_comment:
+    types: [created]
+
+# In order for each pull request, which is known by its branch in some events
+# and by its number in others.
+concurrency:
+  group: >-
+    reply-${{ github.event.issue.number ||
+    format('{0}:{1}',
+    github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name,
+    github.event.pull_request.head.ref || github.event.workflow_run.head_branch) }}
+  queue: max
+
+permissions:
+  actions: write
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  reply:
+    if: >-
+      (github.event_name == 'pull_request_target' &&
+        (github.event.action != 'edited' || github.event.changes.base)) ||
+      github.event_name == 'workflow_run' ||
+      github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Reply
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request_target) python3 docs/software/reply.py opened "$NUMBER" ;;
+            workflow_run) python3 docs/software/reply.py checked "$GITHUB_EVENT_PATH" ;;
+            issue_comment) python3 docs/software/reply.py comment "$GITHUB_EVENT_PATH" ;;
+          esac
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}

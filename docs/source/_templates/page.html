@@ -1,0 +1,18 @@
+{% extends "!page.html" %}
+
+{#- The analytics note is a second block of details in the theme's footer. #}
+{% set analytics %}
+<div class="left-details analytics-details">
+  <div>This site uses cookies for Google Analytics</div>
+  <a href="https://policies.google.com/technologies/partner-sites">How Google uses this data</a>
+</div>
+<div class="right-details">
+{%- endset %}
+
+{% block footer %}
+{%- if builder == 'html' -%}
+{{ super()|replace('<div class="right-details">', analytics) }}
+{%- else -%}
+{{ super() }}
+{%- endif -%}
+{% endblock footer %}

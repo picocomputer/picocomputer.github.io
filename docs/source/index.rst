@@ -2,6 +2,12 @@
 
 .. toctree::
    :hidden:
+
+   ARCADE <arcade>
+   SOFTWARE <software>
+
+.. toctree::
+   :hidden:
    :caption: Manual
 
    BASIC <basic>
@@ -42,18 +48,10 @@
 Picocomputer 6502
 ==================
 
-.. raw:: html
+Today's featured games from the :doc:`arcade <arcade>`.
+No quarters required. Play in your browser.
 
-   <div class="showcase">
-     <iframe src="_static/emu/index.html"
-             title="Star Hopper on the Picocomputer 6502"
-             allow="gamepad; fullscreen; autoplay"
-             allowfullscreen></iframe>
-     <div>
-       <p>WASD, arrows, or numpad to move, any other key to fire. Gamepads work too.</p>
-       <p><a href="https://jasonrowe.org/picocomputer/index.html">See more games by Dr. Jason Rowe</a></p>
-     </div>
-   </div>
+.. software:: featured
 
 
 Why a Picocomputer
@@ -88,8 +86,8 @@ You write in C or 6502 assembly, with either compiler, cc65 or llvm-mos,
 or in Microsoft BASIC. The template comes with a hello world in each.
 
 When it's good, publish it as a web page, where anyone can play it in a
-browser. The steps are in :doc:`web`. For the ultimate flex, build an
-:doc:`pico`.
+browser. The steps are in :doc:`web`. Then add it to the :doc:`arcade`. For
+the ultimate flex, build an :doc:`pico`.
 
 The :doc:`sdk` has the details, from installing a compiler to running a
 program on the RP6502-PICO.
