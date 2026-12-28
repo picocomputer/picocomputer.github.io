@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Answers pull requests that change software.yml, with labels and comments.
 
-    reply.py opened 12          # a new pull request, or a new push to one
-    reply.py checked event.json # check.py is done
+    reply.py check event.json   # check.yml started or ended
     reply.py comment event.json # someone wrote a comment
-    reply.py live               # the site was published
+    reply.py published          # the site was published
 
 This has permission to write, so it never runs or parses anything from a pull
 request. What it says about one comes from GitHub, and from the result of
@@ -253,25 +252,15 @@ def say(number, mark, text):
         api(f'issues/comments/{old["id"]}', 'PATCH', {'body': body})
 
 
-def opened(number):
+def started(pull):
+    """A pull request is new, or there was a push to it."""
+    number = pull['number']
     # First, so that nothing that goes wrong leaves the labels of what the
     # pull request was before.
     label(number, remove=STATUS | KIND)
-    pull = api(f'pulls/{number}')
     files, before, after = look(pull)
     label(number, kinds(files, before, after))
-    if FILE not in files:
-        return
-    for _ in range(25):     # GitHub works this out after the event
-        if pull['mergeable'] is not None:
-            break
-        time.sleep(3)
-        pull = api(f'pulls/{number}')
-    if pull['mergeable'] is False:
-        # The check doesn't run then, so this is the only answer.
-        say(number, CHECK, CONFLICT)
-        label(number, {'needs work'})
-    elif not find_comment(number, CHECK):
+    if FILE in files and not find_comment(number, CHECK):
         say(number, CHECK, CHECKING)
 
 
@@ -288,10 +277,14 @@ def checked(event):
     if not found:
         return
     pull = found[0]
+    if event['action'] == 'requested':
+        started(pull)
+        return
     number = pull['number']
-    files = {file['filename'] for file in pages(f'pulls/{number}/files')}
+    files, before, after = look(pull)
     if FILE not in files:
         return
+    kind = kinds(files, before, after)
     if any(name.startswith('.github/') for name in files):
         # The check that ran is the one in the pull request.
         say(number, CHECK, OWN_CHECK)
@@ -323,9 +316,9 @@ def checked(event):
         return      # there was a push in the meantime
     say(number, CHECK, text)
     # This comes from reading the YAML, which kinds() doesn't do.
-    changed = result and (result.get('edited') or result.get('removed'))
-    label(number, {status} | ({'changed entry'} if changed else set()),
-          STATUS)
+    if result and (result.get('edited') or result.get('removed')):
+        kind.add('changed entry')
+    label(number, {status} | kind, STATUS | KIND)
 
 
 def newest(artifacts, since):
@@ -408,12 +401,11 @@ def live():
     recent = api('pulls?state=closed&base=main&sort=updated&direction=desc'
                  '&per_page=50')
     for pull in recent:
-        if (pull['merged_at'] or '') < since or not (
-                {'new entry', 'changed entry'}
-                & {item['name'] for item in pull['labels']}):
+        if (pull['merged_at'] or '') < since:
             continue
         done = api(f'compare/{pull["merge_commit_sha"]}...{head}')['status']
         if (done not in ('ahead', 'identical')
+                or not find_comment(pull['number'], CHECK)
                 or find_comment(pull['number'], LIVE)):
             continue
         _, before, after = look(pull)
@@ -437,15 +429,29 @@ def live():
         say(pull['number'], LIVE, text)
 
 
+def conflicts():
+    """Tells everyone whose pull request has a conflict now. Merging one is
+    what gives another a conflict, and then nothing checks it."""
+    for pull in pages('pulls?state=open&base=main'):
+        number = pull['number']
+        for _ in range(5):      # GitHub works this out after a merge
+            pull = api(f'pulls/{number}')
+            if pull['mergeable'] is not None:
+                break
+            time.sleep(5)
+        if pull['mergeable'] is False and FILE in look(pull)[0]:
+            say(number, CHECK, CONFLICT)
+            label(number, {'needs work'}, STATUS)
+
+
 def main():
     what, *rest = sys.argv[1:]
-    if what == 'opened':
-        opened(int(rest[0]))
-    elif what == 'live':
+    if what == 'published':
         live()
+        conflicts()
     else:
         event = json.loads(Path(rest[0]).read_text(encoding='utf-8'))
-        {'checked': checked, 'comment': commented}[what](event)
+        {'check': checked, 'comment': commented}[what](event)
 
 
 if __name__ == '__main__':

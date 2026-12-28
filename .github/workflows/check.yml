@@ -4,11 +4,10 @@ name: Check
 # secrets, because the ROM can be anything. reply.yml posts the result.
 on:
   pull_request:
-    types: [opened, reopened, synchronize, edited]
     branches: [main]
 
 concurrency:
-  group: check-${{ github.event.pull_request.number }}-${{ github.event.action == 'edited' && !github.event.changes.base }}
+  group: check-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
@@ -16,8 +15,6 @@ permissions:
 
 jobs:
   check:
-    # Of the edits, only a change of the branch that it goes to matters.
-    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -50,7 +47,9 @@ jobs:
           pip install -r site/docs/requirements.txt
       - name: Check
         if: steps.compare.outputs.changed
-        run: python site/docs/software/check.py --sandbox before.yml after.yml output
+        run: python site/docs/software/check.py --sandbox --pull "$PULL" before.yml after.yml output
+        env:
+          PULL: ${{ github.event.pull_request.html_url }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.compare.outputs.changed }}
         with:

@@ -10,6 +10,7 @@ permissions, because the ROM in a pull request can be anything.
 
 import argparse
 import base64
+import html
 import json
 import mimetypes
 import re
@@ -33,18 +34,17 @@ PAGE = '''<!doctype html>
 %s
 body { margin: 0; font-family: system-ui, sans-serif; }
 .theme { padding: 24px; background: var(--color-background-primary); color: var(--color-foreground-primary); }
+nav { padding: 12px 24px; background: #1a1c1e; }
+nav a { color: #5ca5ff; }
+h2 { margin: 0 0 16px; font-size: 1.1em; }
 .theme a { color: var(--color-brand-content); }
 .light { --color-brand-primary: #0a4bff; --color-brand-content: #2757dd; --color-foreground-primary: #000; --color-foreground-secondary: #5a5c63; --color-foreground-muted: #6b6f76; --color-background-primary: #fff; --color-background-secondary: #f8f9fb; --color-background-border: #eeebee; --color-problematic: #b30000; }
 .dark { --color-brand-primary: #3d94ff; --color-brand-content: #5ca5ff; --color-foreground-primary: #cfd0d0; --color-foreground-secondary: #9ca0a5; --color-foreground-muted: #81868d; --color-background-primary: #131416; --color-background-secondary: #1a1c1e; --color-background-border: #303335; --color-problematic: #ee5151; }
 .theme .software-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 340px)); }
-#player { position: fixed; inset: 0; z-index: 9; background: #000; color: #888; }
-#player[hidden] { display: none; }
-#game { height: 100%%; }
 </style>
 </head>
 <body>
 %s
-<div id="player" hidden><div id="game"></div></div>
 <script>
 %s
 </script>
@@ -52,45 +52,50 @@ body { margin: 0; font-family: system-ui, sans-serif; }
 </html>
 '''
 
-# The preview is one file, so it plays a program from the bytes inside it.
+# The preview is one file, so it plays a program from the bytes inside it, in a
+# tab of its own. play() is sent to that tab as text, so it stands alone.
 SCRIPT = '''
-const files = %s;
-const bytes = (name) => Uint8Array.from(atob(files[name]), (c) => c.charCodeAt(0));
-const real = window.fetch;
-window.fetch = (what, options) =>
-    String(what.url ?? what).endsWith('rp6502.wasm') && files.wasm
-        ? Promise.resolve(new Response(bytes('wasm'), { headers: { 'Content-Type': 'application/wasm' } }))
-        : real(what, options);
-// The player looks for rp6502.wasm beside itself, and a blob has no beside.
-const RealURL = window.URL;
-window.URL = class extends RealURL {
-    constructor(url, base) {
-        super(url, String(base).startsWith('blob:') ? 'https://preview.invalid/' : base);
-    }
-};
-let started = null;
-function start() {
-    return started ??= new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = URL.createObjectURL(new Blob([bytes('js')], { type: 'text/javascript' }));
-        script.onload = resolve;
-        script.onerror = reject;
-        document.head.append(script);
-    });
+window.files = %s;
+function play(files, id) {
+    const bytes = (name) => Uint8Array.from(atob(files[name]), (c) => c.charCodeAt(0));
+    const blob = (name, type) => URL.createObjectURL(new Blob([bytes(name)], { type }));
+    const js = blob('js', 'text/javascript');
+    const rom = blob('rom ' + id);
+    const real = window.fetch;
+    window.fetch = (what, options) =>
+        String(what.url ?? what).endsWith('rp6502.wasm')
+            ? Promise.resolve(new Response(bytes('wasm'), { headers: { 'Content-Type': 'application/wasm' } }))
+            : real(what, options);
+    // The player looks for rp6502.wasm beside itself, and a blob has no beside.
+    window.URL = class extends URL {
+        constructor(url, base) {
+            super(url, String(base).startsWith('blob:') ? 'https://preview.invalid/' : base);
+        }
+    };
+    const script = document.createElement('script');
+    script.src = js;
+    script.onload = () => rp6502('game', rom, files['options ' + id]);
+    document.head.append(script);
 }
-document.addEventListener('click', async (event) => {
-    const link = event.target.closest('a.software-play');
+document.addEventListener('click', (event) => {
     const note = event.target.closest('button.software-play')?.querySelector('.software-needs');
     if (note)
         note.hidden = !note.hidden;
+    const link = event.target.closest('a.software-play');
     const id = link?.closest('.software-tile').dataset.id;
     if (!link || !files['rom ' + id])
         return;
     event.preventDefault();
-    await start();
-    document.getElementById('player').hidden = false;
-    const rom = URL.createObjectURL(new Blob([bytes('rom ' + id)]));
-    rp6502('game', rom, files['options ' + id]);
+    const tab = window.open('', '_blank');
+    if (!tab)
+        return;
+    tab.document.write('<!doctype html><meta charset="utf-8"><title>Preview</title>' +
+        '<style>html, body { height: 100%%; margin: 0; overflow: hidden; background: #000; color: #888; }' +
+        '#game { height: 100%%; }</style><div id="game"></div>');
+    tab.document.close();
+    const script = tab.document.createElement('script');
+    script.textContent = `(${play})(opener.files, ${JSON.stringify(id)})`;
+    tab.document.body.append(script);
 }, true);
 '''
 
@@ -112,7 +117,7 @@ def script_value(value):
     return json.dumps(value, ensure_ascii=False).replace('<', '\\u003c')
 
 
-def preview(entries, state, cache):
+def preview(entries, state, cache, pull=None):
     """One page with the tiles in both themes, which works by itself."""
     import ext      # needs Sphinx, which nothing else here does
     ext.CACHE = cache
@@ -151,12 +156,16 @@ def preview(entries, state, cache):
         return f'url("data:image/svg+xml;base64,{data}")'
 
     css = re.sub(r'url\("([^"]+)"\)', icon, css)
-    themes = ''.join(f'<div class="theme {name}"><div class="software-grid">'
-                     f'{body}</div></div>' for name in ('light', 'dark'))
+    themes = ''.join(f'<div class="theme {name}"><h2>{name.capitalize()} mode'
+                     f'</h2><div class="software-grid">{body}</div></div>'
+                     for name in ('light', 'dark'))
+    if pull:
+        themes = (f'<nav><a href="{html.escape(pull)}">&larr; Back to the '
+                  f'pull request</a></nav>{themes}')
     return PAGE % (css, themes, SCRIPT % script_value(files))
 
 
-def check(before_path, after_path, output, emulator):
+def check(before_path, after_path, output, emulator, pull=None):
     before, _ = catalog.load(before_path)
     after, problems = catalog.load(after_path)
     old_problems = {problem.text for problem in catalog.load(before_path)[1]}
@@ -197,7 +206,7 @@ def check(before_path, after_path, output, emulator):
                      if not (set(entry.lines.values()) | {entry.line})
                      & {problem['line'] for problem in problems}}
             if shown:
-                page = preview(shown, fetch.read_state(cache), cache)
+                page = preview(shown, fetch.read_state(cache), cache, pull)
                 (Path(output) / 'preview.html').write_text(page,
                                                            encoding='utf-8')
     problems.sort(key=lambda problem: problem['line'])
@@ -221,10 +230,12 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--emulator')
     parser.add_argument('--sandbox', action='store_true')
+    parser.add_argument('--pull', help='the link of the pull request')
     options = parser.parse_args()
     options.output.mkdir(parents=True, exist_ok=True)
     result = check(options.before, options.after, options.output,
-                   fetch.Emulator(options.emulator, options.sandbox))
+                   fetch.Emulator(options.emulator, options.sandbox),
+                   options.pull)
     (options.output / 'result.json').write_text(
         json.dumps(result, indent=1, ensure_ascii=False), encoding='utf-8')
     annotate(result)

@@ -88,7 +88,7 @@ class ReplyTest(unittest.TestCase):
             self.assertNotIn(bad, text)
 
     def run_checked(self, conclusion='success', result=None, sha='s',
-                    files=(reply.FILE,)):
+                    files=(reply.FILE,), action='completed'):
         done = []
         pull = {'number': 7, 'head': {'sha': 's', 'ref': 'main', 'repo': {
             'owner': {'login': 'someone'}}}}
@@ -103,6 +103,9 @@ class ReplyTest(unittest.TestCase):
         def api(path, *_):
             return pull if path == 'pulls/7' else {'artifacts': listed}
 
+        def look(_):
+            return set(files), BEFORE, BEFORE + '\nc:\n  title: C\n'
+
         listed = [] if result is None else [
             {'name': 'result', 'size_in_bytes': 9, 'id': 1,
              'created_at': '2026-01-02T01'},
@@ -112,33 +115,39 @@ class ReplyTest(unittest.TestCase):
         listed.append({'name': 'result', 'size_in_bytes': 9, 'id': 2,
                        'created_at': '2026-01-01T01'})
         with mock.patch.multiple(
-                reply, gh=gh, api=api,
-                pages=lambda path: [pull] if path.startswith('pulls?')
-                else [{'filename': name} for name in files],
+                reply, gh=gh, api=api, look=look, pages=lambda _: [pull],
+                find_comment=lambda *_: None,
                 say=lambda *args: done.append(args[2]),
                 label=lambda number, add=(), remove=(): done.append(add)):
-            reply.checked({'workflow_run': {
+            reply.checked({'action': action, 'workflow_run': {
                 'id': 3, 'event': 'pull_request', 'head_sha': sha,
                 'head_branch': 'main', 'conclusion': conclusion,
                 'run_started_at': '2026-01-02T00',
                 'head_repository': {'owner': {'login': 'someone'}}}})
         return done
 
+    def test_started(self):
+        self.assertEqual(self.run_checked(None, action='requested'),
+                         [(), {'new entry'}, reply.CHECKING])
+        self.assertEqual(
+            self.run_checked(None, action='requested', files=['README.md']),
+            [(), {'docs update'}])
+
     def test_checked(self):
         good = {'problems': [], 'added': ['X']}
         text, labels = self.run_checked(result=good)
         self.assertIn('/runs/3/artifacts/5', text)
-        self.assertEqual(labels, {'ready'})
+        self.assertEqual(labels, {'ready', 'new entry'})
         bad = {'problems': [{'line': 1, 'text': 'x'}]}
         for conclusion in ('success', 'failure'):
-            self.assertEqual(self.run_checked(conclusion, bad)[1],
-                             {'needs work'})
+            self.assertIn('needs work', self.run_checked(conclusion, bad)[1])
         # A result that says it is fine, from a run that failed.
-        self.assertEqual(self.run_checked('failure', good)[1], {'needs work'})
-        self.assertEqual(self.run_checked('failure'),
-                         [reply.BROKEN, {'needs work'}])
+        self.assertNotIn('ready', self.run_checked('failure', good)[1])
+        for conclusion in ('failure', 'cancelled'):
+            text, labels = self.run_checked(conclusion)
+            self.assertEqual(text, reply.BROKEN)
+            self.assertIn('needs work', labels)
         self.assertEqual(self.run_checked(result=good, sha='old'), [])
-        self.assertEqual(self.run_checked('cancelled')[0], reply.BROKEN)
         self.assertEqual(self.run_checked('action_required'),
                          [reply.WAITING, {'question'}])
         self.assertEqual(self.run_checked(
@@ -146,7 +155,7 @@ class ReplyTest(unittest.TestCase):
             [reply.OWN_CHECK])
         # The YAML knows better than the text.
         self.assertEqual(self.run_checked(result={'removed': ['X']})[1],
-                         {'ready', 'changed entry'})
+                         {'ready', 'new entry', 'changed entry'})
 
     def test_who_can_ask(self):
         def run(user, association, body):
