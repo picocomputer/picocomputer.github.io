@@ -132,6 +132,14 @@
     const featured = document.querySelector('.software-featured');
     if (featured) {
         sort(featured, 'shuffle');
+        // The first two are the ones that show. They have no author in
+        // common, or most days would have two games of the same person.
+        const [first, ...others] = featured.children;
+        const authors = JSON.parse(first?.dataset.authors ?? '[]');
+        const second = others.find((tile) => !JSON.parse(tile.dataset.authors)
+            .some((name) => authors.includes(name)));
+        if (second)
+            first.after(second);
         return;
     }
 
