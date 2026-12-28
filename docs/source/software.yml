@@ -428,17 +428,6 @@ puzz:
   input: [keyboard, mouse]
   filesystem: true
 
-quarry:
-  title: Quarry
-  author: Rumbledethumps
-  github: rumbledethumps/quarry
-  link: https://rumbledethumps.itch.io/quarry
-  rom: https://rumbledethumps.github.io/quarry/quarry/quarry.rp6502
-  footer: Arrows or WASD to move. Space, Enter or Ctrl is the button. Esc or P for the menu.
-  input: [keyboard, gamepad]
-  arcade: true
-  featured: true
-
 raycasting:
   title: Raycasting
   author: Grzegorz Rakoczy
