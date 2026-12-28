@@ -459,8 +459,8 @@ razemos:
   author: WojciechGw
   github: WojciechGw/cc65-rp6502os
   rom: razemos.rp6502
-  overlay: false
   input: [keyboard, mouse]
+  filesystem: true
 
 realtimestartrek:
   title: Real-Time Star Trek
