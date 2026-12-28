@@ -484,6 +484,14 @@ riverraid:
   input: [keyboard, gamepad]
   arcade: true
 
+rpastrowing:
+  title: RP6502 Astro Wing
+  author: Jason Rowe
+  github: jasonfrowe/RP6502_Astro_Wing
+  rom: RP6502_Astro_Wing.rp6502
+  input: [keyboard, gamepad]
+  arcade: true
+
 rpmegachopper:
   title: RP Mega Chopper
   author: Jason Rowe
