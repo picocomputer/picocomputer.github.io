@@ -10,6 +10,7 @@ permissions, because the ROM in a pull request can be anything.
 
 import argparse
 import base64
+import html
 import json
 import mimetypes
 import re
@@ -33,6 +34,8 @@ PAGE = '''<!doctype html>
 %s
 body { margin: 0; font-family: system-ui, sans-serif; }
 .theme { padding: 24px; background: var(--color-background-primary); color: var(--color-foreground-primary); }
+nav { padding: 12px 24px; background: #1a1c1e; }
+nav a { color: #5ca5ff; }
 h2 { margin: 0 0 16px; font-size: 1.1em; }
 .theme a { color: var(--color-brand-content); }
 .light { --color-brand-primary: #0a4bff; --color-brand-content: #2757dd; --color-foreground-primary: #000; --color-foreground-secondary: #5a5c63; --color-foreground-muted: #6b6f76; --color-background-primary: #fff; --color-background-secondary: #f8f9fb; --color-background-border: #eeebee; --color-problematic: #b30000; }
@@ -114,7 +117,7 @@ def script_value(value):
     return json.dumps(value, ensure_ascii=False).replace('<', '\\u003c')
 
 
-def preview(entries, state, cache):
+def preview(entries, state, cache, pull=None):
     """One page with the tiles in both themes, which works by itself."""
     import ext      # needs Sphinx, which nothing else here does
     ext.CACHE = cache
@@ -156,10 +159,13 @@ def preview(entries, state, cache):
     themes = ''.join(f'<div class="theme {name}"><h2>{name.capitalize()} mode'
                      f'</h2><div class="software-grid">{body}</div></div>'
                      for name in ('light', 'dark'))
+    if pull:
+        themes = (f'<nav><a href="{html.escape(pull)}">&larr; Back to the '
+                  f'pull request</a></nav>{themes}')
     return PAGE % (css, themes, SCRIPT % script_value(files))
 
 
-def check(before_path, after_path, output, emulator):
+def check(before_path, after_path, output, emulator, pull=None):
     before, _ = catalog.load(before_path)
     after, problems = catalog.load(after_path)
     old_problems = {problem.text for problem in catalog.load(before_path)[1]}
@@ -200,7 +206,7 @@ def check(before_path, after_path, output, emulator):
                      if not (set(entry.lines.values()) | {entry.line})
                      & {problem['line'] for problem in problems}}
             if shown:
-                page = preview(shown, fetch.read_state(cache), cache)
+                page = preview(shown, fetch.read_state(cache), cache, pull)
                 (Path(output) / 'preview.html').write_text(page,
                                                            encoding='utf-8')
     problems.sort(key=lambda problem: problem['line'])
@@ -224,10 +230,12 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--emulator')
     parser.add_argument('--sandbox', action='store_true')
+    parser.add_argument('--pull', help='the link of the pull request')
     options = parser.parse_args()
     options.output.mkdir(parents=True, exist_ok=True)
     result = check(options.before, options.after, options.output,
-                   fetch.Emulator(options.emulator, options.sandbox))
+                   fetch.Emulator(options.emulator, options.sandbox),
+                   options.pull)
     (options.output / 'result.json').write_text(
         json.dumps(result, indent=1, ensure_ascii=False), encoding='utf-8')
     annotate(result)
