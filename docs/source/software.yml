@@ -617,6 +617,7 @@ spookyracers:
   image: https://img.itch.zone/aW1nLzMxNTczOTk5LnBuZw==/original/aDYJqQ.png
   input: [keyboard]
   arcade: true
+  featured: true
 
 spyvsspy:
   title: Spy vs Spy
@@ -728,6 +729,7 @@ trenchstrike:
   image: https://img.itch.zone/aW1nLzMwODg3Mzc4LnBuZw==/original/gG7RT6.png
   input: [keyboard, mouse]
   arcade: true
+  featured: true
 
 wick:
   title: WICK
