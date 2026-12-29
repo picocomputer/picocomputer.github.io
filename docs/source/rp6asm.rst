@@ -364,7 +364,7 @@ lines that follow are added to its end:
 .. code-block:: rp6asm
 
    .segment ZEROPAGE, at=$00, bss
-   lives:  .res 1
+   lives:  .bss 1
 
    .segment CODE, at=$0200
    start:  lda #3
@@ -374,16 +374,17 @@ lines that follow are added to its end:
    wait:   bra wait
 
    .segment ZEROPAGE
-   score:  .res 2                  ; right after lives
+   score:  .bss 2                  ; right after lives
 
 You choose the names. ``ZEROPAGE`` and ``CODE`` have no special meaning to
 RP6ASM.
 
-A segment with ``bss`` only makes room for variables. It isn't in the ROM, so
-its bytes have unknown values when the program starts, and the program stores
-the first values itself. ``.res`` makes the room. A ``.byte`` there is an
-error, because its value would be lost. The name comes from early assemblers,
-and stands for "block started by symbol".
+A segment with ``bss`` is for variables, and ``.bss`` makes room for them
+there: 1 byte for ``lives`` and 2 for ``score``. The segment isn't in the ROM,
+so its bytes have unknown values when the program starts, and the program
+stores the first values itself. ``.byte`` and ``.res`` put bytes in the ROM, so
+they go in the other segments. The name comes from early assemblers, and stands
+for "block started by symbol".
 
 A large buffer is best in a segment with ``bss``, because the ROM stays small.
 ``after=`` puts a segment where another one ends:
@@ -391,7 +392,7 @@ A large buffer is best in a segment with ``bss``, because the ROM stays small.
 .. code-block:: rp6asm
 
    .segment BUFFERS, after=CODE, bss
-   buffer: .res 8192
+   buffer: .bss 8192
 
 When the instructions in ``CODE`` change, ``BUFFERS`` moves with its end.
 
@@ -401,7 +402,7 @@ keep its variables next to its instructions this way:
 .. code-block:: rp6asm
 
    .in ZEROPAGE
-   seed:   .res 1                  ; set it to any number but 0 first
+   seed:   .bss 1                  ; set it to any number but 0 first
    .end
 
    random: lda seed                ; the next of 255 numbers, in A
@@ -434,7 +435,8 @@ These options go after the name of a segment, with commas between them:
      - The segment is part of ``main``, which is a region or an overlay. See
        `Regions`_ and `Overlays`_.
    * - ``bss``
-     - The segment is room for variables, and isn't in the ROM.
+     - The segment is for variables that ``.bss`` makes room for, and isn't in
+       the ROM.
    * - ``min=``, ``max=``
      - Limits. The segment can't begin before ``min=``, and it must end before
        ``max=``.
@@ -619,10 +621,10 @@ is a map of the memory of the program:
    .region main, at=$0200, max=$8000, holds=(CODE, TABLES, BUFFERS)
 
    .segment ZEROPAGE, at=$00, bss
-   number: .res 1
+   number: .bss 1
 
    .segment BUFFERS, bss
-   screen: .res 1200
+   screen: .bss 1200
 
    .segment TABLES
    squares: .byte 0, 1, 4, 9, 16, 25
@@ -697,7 +699,7 @@ however large it is:
    play:   inc playing
            rts
    .segment STATE, bss
-   playing: .res 1
+   playing: .bss 1
 
 
 Registers of the Picocomputer
@@ -756,7 +758,7 @@ that a game knows about a ball. The variables in it are its **fields**:
    .end
 
    .segment ZEROPAGE
-   ball:   .res Ball
+   ball:   .bss Ball
 
    .segment CODE
    move:   clc                     ; x = x + speed
@@ -767,18 +769,20 @@ that a game knows about a ball. The variables in it are its **fields**:
            inc ball.x+1
    @done:  rts
 
-``.struct`` only describes a ball and adds nothing to the program. ``.res
+``.struct`` only describes a ball and adds nothing to the program. ``.bss
 Ball`` makes room for a ball, and then ``ball.speed`` is the address of its
 speed.
 
 After the name of the struct, a field is its distance from the beginning, so
 ``Ball.speed`` is 3. ``Ball.size`` is the size of all the fields, 4 bytes.
-``.res Ball * 8`` makes room for 8 balls, one after the other, and X can say
+``.bss Ball * 8`` makes room for 8 balls, one after the other, and X can say
 which one to use:
 
 .. code-block:: rp6asm
 
-   balls:  .res Ball * 8
+   .in ZEROPAGE
+   balls:  .bss Ball * 8
+   .end
 
    faster: ldx #7 * Ball.size      ; the last of the 8 balls
    @loop:  inc balls+Ball.speed,x
@@ -805,8 +809,10 @@ begin at the same place, which gives the same bytes more than one name:
    .end
    .end
 
-   player: .res Player
+   .segment ZEROPAGE
+   player: .bss Player
 
+   .segment CODE
            lda player.ball.speed
            lda player.score_high   ; the same byte as player.score+1
 
@@ -868,8 +874,8 @@ address after each byte. This moves the picture 20 pixels to the right:
 Room in Extended RAM
 --------------------
 
-``.bss`` makes room in extended RAM and loads nothing there. The keyboard needs
-32 bytes, one bit for each key, and the RIA fills them in:
+``.bss`` makes room in extended RAM too, and nothing is loaded there. The
+keyboard needs 32 bytes, one bit for each key, and the RIA fills them in:
 
 .. code-block:: rp6asm
 
@@ -883,9 +889,8 @@ Room in Extended RAM
 
            xreg 0, 0, 0, keyboard
 
-``.bss`` takes a number of bytes or a struct, like ``.res``. ``.res`` works in
-extended RAM too, but its bytes are in the ROM and are loaded. ``.bss`` is only
-for extended RAM. In 6502 RAM, use ``.res`` in a segment with ``bss``.
+Between ``.xram`` and its ``.end``, ``.bss`` can be next to ``.byte`` and
+``.res``. Their bytes are in the ROM and are loaded.
 
 A program can have ``.xram`` many times, also in different files. The lines of
 each one go after those of the one before it. ``* =`` between ``.xram`` and its
@@ -943,7 +948,7 @@ A program opens the second asset as ``ROM:level2``. This program reads the map,
    .asset "level2", file("level2.bin")
 
    .segment ZEROPAGE, at=$00, bss
-   fd:     .res 1
+   fd:     .bss 1
 
    TILES = 40 * 30
 
@@ -1022,7 +1027,7 @@ of only one level at a time, so its levels can be overlays:
            jmp putc
 
    .segment CASTLE_DATA, bss
-   doors:  .res 1
+   doors:  .bss 1
 
    .segment CAVE
    cave_run:
@@ -1030,10 +1035,11 @@ of only one level at a time, so its levels can be overlays:
            jmp putc
 
 ``.overlay`` lists the segments that make up an overlay, in the order that they
-have in memory. ``in=`` is the region where the overlay runs. All the overlays
-of a region begin at its first address, because only one of them is there at a
-time. Without ``size=``, the region is as large as its largest overlay. A
-region is either for segments or for overlays.
+have in memory. Segments with ``bss`` come last. ``in=`` is the region where
+the overlay runs. All the overlays of a region begin at its first address,
+because only one of them is there at a time. Without ``size=``, the region is
+as large as its largest overlay. A region is either for segments or for
+overlays.
 
 As with a region, a segment can name its overlay instead, as in ``.segment
 CASTLE, in=castle``. An overlay can also have its own ``end=``, ``min=``,
@@ -1042,13 +1048,46 @@ CASTLE, in=castle``. An overlay can also have its own ``end=``, ``min=``,
 An overlay is not in the region when the program starts. The program copies it
 there when it needs it. So that there is something to copy, the source has to
 say where the bytes of the overlay go. After ``.byte`` or in an ``.asset``, the
-name of an overlay stands for its bytes. The next two sections put them in
-extended RAM, and in files in the ROM.
+name of an overlay stands for its bytes. `Overlays in Extended RAM`_ and
+`Overlays in Files`_ show both.
 
-``.start``, ``.end``, and ``.size`` work after the name of an overlay. The size
-includes all its segments. A segment with ``bss`` at the end of an overlay has
-no bytes to keep, so ``.byte castle`` is shorter than ``castle.size``, by the
-one byte of ``doors``.
+Segments with ``bss`` have no bytes to copy. After the castle is loaded,
+``doors`` has an unknown value, so ``castle_run`` stores one before it uses
+``doors``.
+
+
+Addresses and Sizes
+-------------------
+
+These go after the name of a segment, a region, or an overlay, and are numbers
+that the program can use:
+
+.. list-table::
+   :widths: 15 50 35
+   :header-rows: 1
+
+   * - Written as
+     - What it is
+     - What has it
+   * - ``.start``
+     - The first address.
+     - Segments, regions, overlays
+   * - ``.end``
+     - The address after the last byte.
+     - Segments, regions, overlays
+   * - ``.size``
+     - How many bytes there are from ``.start`` to ``.end``.
+     - Segments, regions, overlays
+   * - ``.data``
+     - How many bytes the program has to copy to load the overlay.
+     - Overlays
+   * - ``.bss``
+     - How many bytes the segments with ``bss`` take.
+     - Overlays
+
+The castle has 11 bytes of instructions and one byte for ``doors``. So
+``castle.data`` is 11, ``castle.bss`` is 1, and ``castle.size`` is 12. The size
+of an overlay is always the sum of the other two.
 
 
 Overlays in Extended RAM
@@ -1066,12 +1105,20 @@ program starts. This is the rest of ``levels.asm``:
    .end
 
    .segment CODE, at=$0200
-   start:  ldy #<castle_copy
-           ldx #>castle_copy
+   start:  lda #<castle_copy
+           sta RIA_ADDR0
+           lda #>castle_copy
+           sta RIA_ADDR0+1
+           ldx #<castle.data
+           ldy #>(castle.data+255)
            jsr load
            jsr castle_run
-           ldy #<cave_copy
-           ldx #>cave_copy
+           lda #<cave_copy
+           sta RIA_ADDR0
+           lda #>cave_copy
+           sta RIA_ADDR0+1
+           ldx #<cave.data
+           ldy #>(cave.data+255)
            jsr load
            jsr cave_run
            stz RIA_A
@@ -1079,20 +1126,20 @@ program starts. This is the rest of ``levels.asm``:
            lda #RIA_OP_EXIT
            sta RIA_OP
 
-   load:   sty RIA_ADDR0           ; from extended RAM at X and Y
-           stx RIA_ADDR0+1
-           lda #1
+   load:   lda #1                  ; from extended RAM at RIA_ADDR0
            sta RIA_STEP0
-           lda #>level.start       ; to the region
+           lda #<level.start       ; to the region
+           sta to
+           lda #>level.start
            sta to+1
-           ldx #>level.size        ; 4 times 256 bytes
-           ldy #0
    @loop:  lda RIA_RW0
-           sta to: level.start,y
-           iny
-           bne @loop
+           sta to: level.start
+           inc to
+           bne @next
            inc to+1
-           dex
+   @next:  dex                     ; X and Y count the bytes
+           bne @loop
+           dey
            bne @loop
            rts
 
@@ -1103,6 +1150,11 @@ program starts. This is the rest of ``levels.asm``:
 
 The labels in an overlay are the addresses that it has in the region, where it
 runs. ``castle_copy`` is where its bytes are kept.
+
+X and Y tell ``load`` how many bytes to copy. X counts down to 0, first from
+the low byte of ``castle.data``, and then through 256 bytes at a time. Y is how
+many times X does that. Adding 255 rounds Y up, so that the first count is
+included even when it is shorter than 256.
 
 
 Overlays in Files
@@ -1118,12 +1170,15 @@ before ``load``:
    .asset "castle", castle
    .asset "cave", cave
 
+   BUFFER_SIZE = max(castle.data, cave.data)
+
    .xram
-   buffer: .bss level.size
+   buffer: .bss BUFFER_SIZE
    .end
 
    .segment ZEROPAGE, at=$00, bss
-   fd:     .res 1
+   fd:     .bss 1
+   count:  .bss 2
 
    .segment CODE, at=$0200
    start:  ldx #size(names, castle_name)
@@ -1159,15 +1214,17 @@ before ``load``:
            sta RIA_XSTACK
            lda #<buffer
            sta RIA_XSTACK
-           lda #>level.size        ; how many bytes, at most
+           lda #>BUFFER_SIZE       ; how many bytes, at most
            sta RIA_XSTACK
-           lda #<level.size
+           lda #<BUFFER_SIZE
            sta RIA_XSTACK
            lda fd
            sta RIA_A
            lda #RIA_OP_READ_XRAM
            sta RIA_OP
            jsr RIA_SPIN
+           sta count               ; how many it read
+           stx count+1
 
            lda fd
            sta RIA_A
@@ -1175,12 +1232,19 @@ before ``load``:
            sta RIA_OP
            jsr RIA_SPIN
 
-           ldy #<buffer
-           ldx #>buffer
-           jmp load                ; copies the buffer to the region
+           lda #<buffer
+           sta RIA_ADDR0
+           lda #>buffer
+           sta RIA_ADDR0+1
+           ldy count+1
+           ldx count
+           beq @copy
+           iny                     ; for the bytes that X counts
+   @copy:  jmp load                ; copies the buffer to the region
 
 ``read`` makes the same API calls as ``map.asm`` in `Assets`_. Then it goes on
-to ``load``, which copies the level from extended RAM to the region.
+to ``load``, which copies the level from extended RAM to the region. The buffer
+only has to be as large as the largest ``.data``.
 
 
 Private Labels
@@ -1339,7 +1403,9 @@ instruction or as part of a name:
    .end
 
    .macro variable name, size
-   {name}: .res size
+   .in ZEROPAGE
+   {name}: .bss size
+   .end
    {name}_size = size
    .end
 
@@ -1583,13 +1649,13 @@ The option ``-m`` prints a table of the memory. This is the one for the
    RAM           bytes    left
    $0000-$00FF     256          (free)
    $0100-$01FF     256          (the stack)
-   $0200-$024B      76          CODE
-   $024C-$3FFF   15796          (free)
+   $0200-$025F      96          CODE
+   $0260-$3FFF   15776          (free)
    $4000-$43FF    1024    1012  level, a region
-   $4000-$400B      12    1012    castle, an overlay, in extended RAM
+   $4000-$400B      12    1012    castle, an overlay, data 11 + bss 1, in extended RAM
    $4000-$400A      11              CASTLE
    $400B-$400B       1              CASTLE_DATA, bss
-   $4000-$4004       5    1019    cave, an overlay, in extended RAM
+   $4000-$4004       5    1019    cave, an overlay, data 5 + bss 0, in extended RAM
    $4000-$4004       5              CAVE
    $4400-$FEFF   47872          (free)
 
@@ -1600,7 +1666,8 @@ The option ``-m`` prints a table of the memory. This is the one for the
 
 The parts of a region or an overlay are indented below it. The column ``left``
 shows how many bytes something can still grow before it reaches its limit.
-After the name of an overlay is where its bytes are kept.
+After the name of an overlay are its ``.data`` and ``.bss``, and where its
+bytes are kept.
 
 The table of extended RAM has a row for each label. When the ROM has assets, a
 third table shows the size of each one. The option ``-l`` puts the tables at
