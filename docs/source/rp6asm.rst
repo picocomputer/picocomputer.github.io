@@ -48,10 +48,7 @@ Save this as ``hello.asm``:
            sta RIA_TX
            inx
            bne loop
-   done:   stz RIA_A           ; exit code 0
-           stz RIA_X
-           lda #RIA_OP_EXIT
-           sta RIA_OP
+   done:   exit #0
 
    message:
            .byte "Hello, world!", $0D, $0A, 0
@@ -69,9 +66,9 @@ The first command writes two files: ``hello.rp6502``, which is the ROM, and
 prints where they are, by line and column, and doesn't write a ROM.
 
 The program sends its message to the console a character at a time through
-RIA_TX, one of the registers of the :doc:`ria`. Then it makes the ``exit()``
-:doc:`API call <api>`. The names that start with ``RIA_`` come from
-``rp6asm.inc``.
+RIA_TX, one of the registers of the :doc:`ria`. Then it makes the :doc:`API
+call <api>` ``exit()`` with the exit code 0. ``rp6asm.inc`` has the names of the
+registers and all the API calls. `API Calls`_ shows more of them.
 
 
 Lines and Labels
@@ -588,10 +585,7 @@ whatever else it does:
    wait:   lda seconds
            cmp #10
            bne wait
-           stz RIA_A               ; exit after 10 seconds
-           stz RIA_X
-           lda #RIA_OP_EXIT
-           sta RIA_OP
+           exit #0                 ; after 10 seconds
 
    tick:   bit RIA_IRQ             ; reading it ends the request
            dec frames
@@ -723,8 +717,12 @@ Registers of the Picocomputer
      - What they are
    * - ``RIA_TX``, ``RIA_ADDR0``, ...
      - The :ref:`registers of the RIA <ria-registers>`.
-   * - ``RIA_OP_OPEN``, ...
-     - The operation IDs of the :doc:`API calls <api>`.
+   * - ``open``, ``read_xram``, ...
+     - The :doc:`API calls <api>`, as `API Calls`_ describes.
+   * - ``STDIN``, ``STDOUT``, ``STDERR``
+     - The file descriptors 0, 1, and 2, which are open when a program starts.
+   * - ``ENOENT``, ...
+     - The numbers of :ref:`errno <api-errno>`.
    * - ``RIA_ATTR_PHI2_KHZ``, ...
      - The :ref:`attributes of the RIA <api-ria-attributes>`.
    * - ``VIA_PB``, ``VIA_T1CL``, ...
@@ -749,6 +747,161 @@ The registers of each device are on the :doc:`ria` and :doc:`vga` pages.
 
 ``xreg`` changes A and X, and keeps Y. Afterward, A and X are 0, or $FF if the
 device refused a value.
+
+
+API Calls
+=========
+
+This is a complete program. It prints the date and the time, such as "Tuesday,
+December 29, 2026, 15:07:20":
+
+.. code-block:: rp6asm
+   :caption: date.asm
+
+   .include "rp6asm.inc"
+
+           * = $0200
+   start:  time
+           localtime
+           strftime "%A, %B %d, %Y, %H:%M:%S%n"
+           write_xstack #STDOUT
+           exit #0
+
+   .segment RP6ASM, at=$0300
+
+Each line after ``start`` makes an :doc:`API call <api>`. ``time`` returns the
+seconds since 1970, ``localtime`` turns them into a date and a time,
+``strftime`` turns those into text, and ``write_xstack`` writes the text to the
+console. Each call leaves its data on the :ref:`XSTACK <api-call>`, and the
+next call takes it from there.
+
+``rp6asm.inc`` has a macro for every API call. It has the name of the call and
+takes the arguments in the order of the ABI, which the :doc:`api` page gives.
+This reads the last 10 bytes of a file:
+
+.. code-block:: rp6asm
+
+           open "scores.dat", #O_RDONLY
+           bmi failed
+           sta fd
+           f_lseek #-10, #SEEK_END, fd
+           read_xstack #10, fd
+           xstack_pull scores
+           close fd
+
+An argument is written in one of these ways:
+
+.. list-table::
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Written as
+     - What the call gets
+   * - ``#10``
+     - The number 10.
+   * - ``fd``
+     - The variable at ``fd``. It has the size that the ABI gives, so for
+       ``offset`` of ``f_lseek``, which is a long, it is 4 bytes.
+   * - ``uint8(count)``
+     - A variable of another size, here an unsigned byte. The sizes are
+       ``int8``, ``int16``, ``int24``, ``int32``, and ``int64``, and the same
+       with a ``u`` in front for numbers that are never negative.
+   * - ``"scores.dat"``
+     - This string.
+   * - ``name``
+     - Where the ABI has a string: the text at ``name``, which ends with a 0.
+   * - ``(pointer)``
+     - Where the ABI has a string: the text at the address stored at
+       ``pointer``.
+
+A string has at most 255 characters.
+
+The return value is in A and X, and the high half of a long is in RIA_SREG. When
+a call that returns an int fails, X is negative, so ``bmi`` branches.
+
+Constants such as ``O_RDONLY`` and ``SEEK_END`` belong to a call and have their
+meaning in its arguments. Elsewhere, the name of the call goes in front, as in
+``lda #open.O_RDONLY``. ``open.op`` is the operation ID, for a program that
+makes a call by itself, as :ref:`Making an API Call <api-call>` describes.
+
+
+Data on the XSTACK
+------------------
+
+A structure or a buffer is not written as an argument, because it goes through
+the XSTACK. These move the data:
+
+.. list-table::
+   :widths: 38 62
+   :header-rows: 1
+
+   * - Macro
+     - What it does
+   * - ``xstack_push buffer, #100``
+     - Copies 100 bytes from ``buffer`` to the XSTACK. The XSTACK holds 512.
+   * - ``xstack_push "Hello"``
+     - Puts the bytes of a text on the XSTACK.
+   * - ``xstack_pull buffer, #100``
+     - Copies 100 bytes from the XSTACK to ``buffer``.
+   * - ``xstack_drop``
+     - Empties the XSTACK.
+
+Without the number, ``xstack_push`` and ``xstack_pull`` copy as many bytes as A
+and X say. That is what ``read_xstack`` returns, so ``xstack_pull scores`` above
+copies all that was read.
+
+``rp6asm.inc`` has the structures that calls return: ``f_stat_t``, which is a
+:ref:`directory entry <api-directory-entries>`, and ``tm``, which is a date and
+a time. This gets the size of a file:
+
+.. code-block:: rp6asm
+
+           f_stat "scores.dat"
+           bmi failed
+           xstack_pull entry, #f_stat_t.size
+           lda entry.fsize
+
+   .segment BUFFERS
+   entry:  .bss f_stat_t
+
+A time in seconds has 64 bits and also goes on the XSTACK. ``localtime start``
+puts the 8 bytes at ``start`` there. ``localtime`` alone takes the time that is
+there already, as in ``date.asm``.
+
+
+Where the Routines Go
+---------------------
+
+Strings, ``xstack_push``, and ``xstack_pull`` use a few short routines, about
+100 bytes in all. A program that uses any of them must say where the segment
+``RP6ASM`` goes. The routines and the strings are in it:
+
+.. code-block:: rp6asm
+
+   .segment RP6ASM, after=CODE
+
+Put it in memory that no `overlay <Overlays_>`_ uses.
+
+
+Why a Call Failed
+-----------------
+
+RIA_ERRNO holds the errno of a call that failed. A program that reads it
+selects the numbers first, once:
+
+.. code-block:: rp6asm
+
+           ria_attr_set #2, #RIA_ATTR_ERRNO_OPT
+
+After that, the errno names of ``rp6asm.inc`` are the numbers in RIA_ERRNO:
+
+.. code-block:: rp6asm
+
+           open "scores.dat", #O_RDONLY
+           bpl opened
+           lda RIA_ERRNO
+           cmp #ENOENT             ; there is no such file
+           beq new_game
 
 
 Structs
@@ -965,49 +1118,17 @@ A program opens the second asset as ``ROM:level2``. This program reads the map,
    .end
 
    .segment CODE, at=$0200
+   .segment RP6ASM, after=CODE     ; see API Calls
+
+   .segment CODE
    start:  jsr load
-           stz RIA_A
-           stz RIA_X
-           lda #RIA_OP_EXIT
-           sta RIA_OP
+           exit #0
 
-   load:   ldx #size(name, name_end)
-   @push:  lda name-1,x            ; the name, last character first
-           sta RIA_XSTACK
-           dex
-           bne @push
-           lda #1                  ; O_RDONLY
-           sta RIA_A
-           stz RIA_X
-           lda #RIA_OP_OPEN
-           sta RIA_OP
-           jsr RIA_SPIN
+   load:   open "ROM:level2", #O_RDONLY
            sta fd                  ; the file descriptor
-
-           lda #>tiles             ; where to
-           sta RIA_XSTACK
-           lda #<tiles
-           sta RIA_XSTACK
-           lda #>TILES             ; how many bytes
-           sta RIA_XSTACK
-           lda #<TILES
-           sta RIA_XSTACK
-           lda fd
-           sta RIA_A
-           lda #RIA_OP_READ_XRAM
-           sta RIA_OP
-           jsr RIA_SPIN
-
-           lda fd
-           sta RIA_A
-           lda #RIA_OP_CLOSE
-           sta RIA_OP
-           jmp RIA_SPIN
-
-   name:   .byte "ROM:level2"
-   name_end:
-
-:ref:`Making an API Call <api-call>` explains these steps.
+           read_xram #tiles, #TILES, fd
+           close fd
+           rts
 
 
 Overlays
@@ -1129,10 +1250,7 @@ program starts. This is the rest of ``levels.asm``:
            ldy #>(cave.data+255)
            jsr load
            jsr cave_run
-           stz RIA_A
-           stz RIA_X
-           lda #RIA_OP_EXIT
-           sta RIA_OP
+           exit #0
 
    load:   lda #1                  ; from extended RAM at RIA_ADDR0
            sta RIA_STEP0
@@ -1217,56 +1335,22 @@ before ``load``:
    count:  .bss 2
 
    .segment CODE, at=$0200
-   start:  ldx #size(names, castle_name)
+   .segment RP6ASM, after=CODE
+
+   .segment CODE
+   start:  open "ROM:castle", #O_RDONLY
            jsr read
            jsr castle_run
-           ldx #size(names, cave_name)
+           open "ROM:cave", #O_RDONLY
            jsr read
            jsr cave_run
-           stz RIA_A
-           stz RIA_X
-           lda #RIA_OP_EXIT
-           sta RIA_OP
+           exit #0
 
-   names:  .byte 0, "ROM:castle"
-   castle_name:                    ; the end of the name
-           .byte 0, "ROM:cave"
-   cave_name:
-
-   read:   lda names-1,x           ; the name, last character first
-           beq @open               ; the 0 before the name
-           sta RIA_XSTACK
-           dex
-           bra read
-   @open:  lda #1                  ; O_RDONLY
-           sta RIA_A
-           stz RIA_X
-           lda #RIA_OP_OPEN
-           sta RIA_OP
-           jsr RIA_SPIN
-           sta fd                  ; the file descriptor
-
-           lda #>buffer            ; where to
-           sta RIA_XSTACK
-           lda #<buffer
-           sta RIA_XSTACK
-           lda #>BUFFER_SIZE       ; how many bytes, at most
-           sta RIA_XSTACK
-           lda #<BUFFER_SIZE
-           sta RIA_XSTACK
-           lda fd
-           sta RIA_A
-           lda #RIA_OP_READ_XRAM
-           sta RIA_OP
-           jsr RIA_SPIN
-           sta count               ; how many it read
+   read:   sta fd                  ; the file descriptor
+           read_xram #buffer, #BUFFER_SIZE, fd
+           sta count               ; how many bytes it read
            stx count+1
-
-           lda fd
-           sta RIA_A
-           lda #RIA_OP_CLOSE
-           sta RIA_OP
-           jsr RIA_SPIN
+           close fd
 
            lda #<buffer
            sta RIA_ADDR0
@@ -1278,7 +1362,7 @@ before ``load``:
            iny                     ; for the bytes that X counts
    @copy:  jmp load                ; copies the buffer to the region
 
-``read`` makes the same API calls as ``map.asm`` in `Assets`_. Then it goes on
+``read`` reads the open file and closes it. Then it goes on
 to ``load``, which copies the level from extended RAM to the region. The buffer
 only has to be as large as the largest ``.data``.
 
@@ -1626,10 +1710,7 @@ This program uses the library:
            * = $0200
    start:  lda #$C0
            jsr puthex
-           stz RIA_A
-           stz RIA_X
-           lda #RIA_OP_EXIT
-           sta RIA_OP
+           exit #0
 
    .include "text.asm"
 
