@@ -14,7 +14,7 @@ An assembler for the Picocomputer
    ``rp6502.py`` from the ``tools`` directory of the `BASIC repository
    <https://github.com/picocomputer/msbasic/tree/main/tools>`__. For a project
    that uses CMake, copy ``rp6502.cmake`` too: its ``rp6502_asm()`` adds an
-   assembly source to a ROM. BASIC itself is built this way.
+   assembly source to a ROM.
 
 
 Introduction
@@ -24,11 +24,6 @@ An assembler turns 6502 instructions, written as text, into the opcodes that
 the 6502 runs. RP6ASM reads the assembly source of a program, a file that ends
 in ``.asm``, and writes the ROM. It assembles every instruction of the 65C02,
 the version of the 6502 in a Picocomputer.
-
-RP6ASM is a Python script, ``rp6asm.py``. It requires Python 3.9 or later. Keep
-two more files in the same directory: ``rp6502.py``, which RP6ASM uses to write
-the ROM, and ``rp6asm.inc``, which has names for the registers of the
-Picocomputer.
 
 
 Hello, World
@@ -76,7 +71,7 @@ prints where they are, by line and column, and doesn't write a ROM.
 The program sends its message to the console a character at a time through
 RIA_TX, one of the registers of the :doc:`ria`. Then it makes the ``exit()``
 :doc:`API call <api>`. The names that start with ``RIA_`` come from
-``rp6asm.inc``, which RP6ASM finds in its own directory.
+``rp6asm.inc``.
 
 
 Lines and Labels
