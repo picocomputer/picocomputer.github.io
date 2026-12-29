@@ -23,8 +23,8 @@ jeq jne jcc jcs jmi jpl jvc jvs'''.split() + [
     f'{op}{bit}' for op in ('bbr', 'bbs', 'rmb', 'smb') for bit in range(8)]
 
 # Python words that can start a line. "and" is not one: there it is an opcode.
-STARTERS = '''assert break class continue def del elif else except finally for
-from global if import nonlocal pass raise return try while with
+STARTERS = '''assert async await break class continue def del elif else except
+finally for from global if import nonlocal pass raise return try while with
 yield'''.split()
 PYWORDS = STARTERS + 'and as in is lambda not or True False None'.split()
 BUILTINS = '''abs bytes chr dict enumerate float hex int len list max min ord
@@ -35,17 +35,21 @@ PYWORD = rf"(?:{'|'.join(PYWORDS)})\b"
 OPCODE = rf"(?i:{'|'.join(OPCODES)})\b(?!\.)"
 NAME = r'(?:\w|\{[^}\n]*\})+'       # {op} puts a macro's argument in a name
 LABEL = rf'(?:@?{NAME})?:(?!=)'
+DOTTED = rf'{NAME}(?:\.{NAME})*'     # a macro in a scope is scope.macro
 # Two words in a row are Python only if one of them is a Python word.
-MACRO = (rf'''{NAME}(?=[ \t]*(?:;|$)|[ \t]+(?!{PYWORD})'''
-         r'''(?:[\w"'@$#{(]|[-<>^%:]\w))''')
+MACRO = (rf'''{DOTTED}(?=[ \t]*(?:;|$)|[ \t]+(?!{PYWORD})'''
+         r'''(?:[\w"'@$#{(]|[-<>^%:]@?\w))''')
 ASSEMBLY = (rf'(?:;|\.\w|\*[ \t]*=|{LABEL}|{OPCODE}(?![ \t]*=)'
-            rf'|@?\w+[ \t]*=(?!=)|{MACRO}|$)')
+            rf'|@?{NAME}[ \t]*=(?!=)|{MACRO}|$)')
 
 
 def assembly(prefix, end, comment):
     """The states of a line of assembly. An opcode or a word takes the space
     after it, so any space that 'expression' meets comes after a value or an
     operator."""
+    # An operand can carry a label, as in "lda fd: #0".
+    operand_label = (rf'({NAME})(:)(?=[ \t])',
+                     bygroups(Name.Label, Punctuation))
     return {
         prefix + 'line': [
             (rf'(?={end})', Text, '#pop'),
@@ -53,16 +57,17 @@ def assembly(prefix, end, comment):
             (comment, Comment.Single),
             (r'(@\w+)(:)(?!=)', bygroups(Local, Punctuation)),
             (rf'({NAME})?(:)(?!=)', bygroups(Name.Label, Punctuation)),
-            (r'(@?\w+|\*)([ \t]*)(=)(?!=)',
-             bygroups(Name.Constant, Whitespace, Operator), prefix + 'value'),
+            (rf'(@?{NAME}|\*)([ \t]*)(=)(?!=)',
+             bygroups(Name.Constant, Whitespace, Operator),
+             prefix + 'assigned'),
             (r'(\.macro)([ \t]+)(\w+)',
              bygroups(Directive, Whitespace, Macro), prefix + 'value'),
             (r'(\.\w+)([ \t]*)', bygroups(Directive, Whitespace),
              prefix + 'value'),
             (rf'({OPCODE})([ \t]*)', bygroups(Opcode, Whitespace),
              prefix + 'operand'),
-            (rf'({NAME})([ \t]*)', bygroups(Macro, Whitespace),
-             prefix + 'operand'),
+            (rf'({DOTTED})([ \t]*)', bygroups(Macro, Whitespace),
+             prefix + 'arguments'),
             (r'.', Text),
         ],
         prefix + 'operand': [
@@ -70,17 +75,29 @@ def assembly(prefix, end, comment):
             (r'(,)([ \t]*)([xyXY])\b',
              bygroups(Punctuation, Whitespace, Name.Register)),
             (r'(?<=[ \t])[aA](?=[ \t]*(?:;|$))', Name.Register),
-            # An operand can carry a label, as in "lda fd: #0".
             (r'(@\w+)(:)(?=[ \t])', bygroups(Local, Punctuation)),
-            (r'(\w+)(:)(?=[ \t])', bygroups(Name.Label, Punctuation)),
+            operand_label,
             (r'#', Operator),
             include('expression'),
         ],
-        # After a dot word or an equals sign, brackets can span lines.
+        # After any word but an opcode, brackets can span lines.
+        prefix + 'arguments': [
+            (rf'(?={end}|;)', Text, '#pop'),
+            operand_label,
+            (r'[(\[{]', Punctuation, 'bracket'),
+            include(prefix + 'operand'),
+        ],
         prefix + 'value': [
             (rf'(?={end}|;)', Text, '#pop'),
             (r'[(\[{]', Punctuation, 'bracket'),
             include('expression'),
+        ],
+        # In a def, this is a line of Python.
+        prefix + 'assigned': [
+            (rf'(?={end}|;)', Text, '#pop'),
+            (r'#.*', Comment.Single),
+            (r'[rRbBfF]{0,2}"""', String, 'triple-string'),
+            include(prefix + 'value'),
         ],
     }
 

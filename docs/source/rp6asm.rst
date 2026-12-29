@@ -217,6 +217,26 @@ there are shorter and faster, and RP6ASM picks them when the address is below
 ``a:`` before an address, as in ``lda a:score``, always uses the longer
 instruction, and ``z:`` always uses the zero page one.
 
+A program can change its own instructions while it runs. A label inside an
+operand names the place in memory where the operand is stored. Here, that is
+the address in the ``sta`` instruction. ``to`` is its low byte, and ``to+1`` is
+its high byte:
+
+.. code-block:: rp6asm
+
+   clear:  lda #>screen
+           sta to+1
+           lda #' '
+           ldx #0
+           ldy #4                  ; 4 times 256 bytes
+   @loop:  sta to: screen,x
+           inx
+           bne @loop
+           inc to+1                ; the next 256 bytes
+           dey
+           bne @loop
+           rts
+
 
 Branches
 ========
@@ -276,6 +296,345 @@ character. ``\n`` is a line feed, ``\"`` is a double quote, and ``\\`` is a
 backslash. Escape sequences work between single quotes too, so ``'\n'`` is 10.
 
 
+Conditions
+==========
+
+``.if`` assembles the lines up to its ``.end`` only when a condition is true.
+``.elif`` tries another condition, and ``.else`` takes what is left:
+
+.. code-block:: rp6asm
+
+   .if PLAYERS == 2
+           jsr draw_both_scores
+   .elif PLAYERS == 1
+           jsr draw_score
+   .else
+           jsr draw_title
+   .end
+
+The program gets only the lines that were chosen. With the option
+``-D PLAYERS=2``, the same source makes the game for two players.
+
+Conditions compare with ``==``, ``!=``, ``<``, ``<=``, ``>``, and ``>=``, and
+combine with ``and``, ``or``, and ``not``. They can use labels, including those
+further down in the source.
+
+
+Loops
+=====
+
+``.for`` assembles the lines up to its ``.end`` once for each value in a range
+or a list. The name after ``.for`` stands for the value. ``range(4)`` is the
+numbers 0, 1, 2, and 3.
+
+.. code-block:: rp6asm
+
+           lda color
+   .for i in range(4)              ; the high 4 bits, moved to the low 4
+           lsr a
+   .end
+           sta high
+
+   rows:                           ; the address of each row of the screen
+   .for row in range(30)
+           .word screen + 40 * row
+   .end
+
+The first loop adds four ``lsr`` instructions to the program, and the second
+adds 30 addresses. A label inside a loop is private to each turn of the loop.
+
+
+Macros
+======
+
+A **macro** is a group of lines with a name. ``.macro`` defines it. To use it,
+write its name like an instruction, and its lines are assembled there. A macro
+can have **parameters**, names that stand for the values given at each use:
+
+.. code-block:: rp6asm
+
+   .macro add number, amount=1     ; number = number + amount, 16 bits
+           clc
+           lda number
+           adc #<amount
+           sta number
+           lda number+1
+           adc #>amount
+           sta number+1
+   .end
+
+           add score, 500
+           add lives_lost          ; adds 1
+
+``amount=1`` is a default, used when no value is given. Define a macro before
+the line that uses it.
+
+A label inside a macro is private to each use, so a macro with labels can be
+used many times. This one prints text with the subroutine ``putc``, and keeps
+the text between its own instructions:
+
+.. code-block:: rp6asm
+
+   .macro say text
+           ldx #0
+   next:   lda string,x
+           beq done
+           jsr putc
+           inx
+           bra next
+   string: .byte text, 0
+   done:
+   .end
+
+           say "GAME OVER"
+           say "PRESS START"
+
+A parameter in braces puts what was given for it into the line, as an
+instruction or as part of a name:
+
+.. code-block:: rp6asm
+
+   .macro both op, name            ; the same for two bytes
+           {op} {name}
+           {op} {name}+1
+   .end
+
+   .macro variable name, size
+   {name}: .res size
+   {name}_size = size
+   .end
+
+           both stz, score
+           variable player, 16
+           ldx #player_size
+
+
+Scopes
+======
+
+A **scope** keeps the names of one part of a program apart from the others.
+Inside the scope, they are used as they are. Outside, the name of the scope and
+a dot go before them:
+
+.. code-block:: rp6asm
+
+   .scope sound, public=(play, stop)
+   play:   lda #15
+           bra set
+   stop:   lda #0
+   set:    sta volume
+           rts
+   volume: .byte 0
+   .end
+
+           jsr sound.play
+
+``public=`` lists the names for the rest of the program. The others are
+private, and using one from outside is an error. ``unsafe(sound.volume)`` uses
+a private name anyway. Without ``public=``, all the names can be used from
+outside.
+
+
+Programs in Several Files
+=========================
+
+``.include`` assembles another file at that place:
+
+.. code-block:: rp6asm
+
+   .include "sound.asm"
+
+RP6ASM looks for the file in the directory of the source that includes it, then
+in the directories given with the option ``-I``.
+
+
+Checks and Warnings
+===================
+
+``.assert`` states something that must be true. If it isn't, RP6ASM prints the
+message and doesn't write a ROM. Use it for what the code depends on but
+doesn't show:
+
+.. code-block:: rp6asm
+
+   colors: .byte 1, 3, 7, 15
+   colors_end:
+
+   .assert colors_end - colors == 4, "there must be 4 colors"
+
+A **warning** is about a line that can be assembled but may not do what you
+meant. The ROM is still written. These lines give a warning:
+
+.. list-table::
+   :widths: 25 37 38
+   :header-rows: 1
+
+   * - Line
+     - Probably meant
+     - To keep it without the warning
+   * - ``lda 'A'``
+     - ``lda #'A'``, the character
+     - ``lda z:'A'``, the byte at address $41
+   * - ``lda #<table+1``
+     - ``lda #<(table+1)``, the low byte of the sum
+     - ``lda #(<table)+1``, the low byte plus 1
+
+
+Counting Cycles
+===============
+
+The 6502 takes a known number of clock cycles for each instruction. The option
+``-l`` writes a **listing**, which shows them after the address and the bytes
+of each line:
+
+.. code-block:: text
+
+   0200  A0 00        2          copy:   ldy #0
+   0202  B1 10        5+         @loop:  lda (source),y
+   0204  91 12        6                  sta (target),y
+   0206  C8           2                  iny
+   0207  D0 F9        2+                 bne @loop
+   0209  60           6                  rts
+
+A ``+`` means that the instruction can take longer. A branch takes longer when
+it jumps, and some instructions take longer when adding X or Y to an address
+carries it past a multiple of 256.
+
+``cycles()`` counts the instructions from one label up to another. ``.min`` is
+the fewest cycles that they can take, and ``.max`` is the most:
+
+.. code-block:: rp6asm
+
+   top:    lda (source),y
+           sta (target),y
+           iny
+           bne top
+   bottom:
+
+   .assert cycles(top, bottom).max <= 20, "the loop is too slow"
+
+Each instruction counts once, so for a loop this is the time of one turn. In
+decimal mode, ``adc`` and ``sbc`` take one more cycle, which isn't counted.
+
+
+Values from Python
+==================
+
+Lines of Python can go in the source. A Python function can calculate values
+for the program, such as a table that would take a long time to type:
+
+.. code-block:: rp6asm
+
+   from math import pi, sin
+
+   def wave(count, height):
+       """One turn of a sine wave, from 0 to height."""
+       return [round(height / 2 * (1 + sin(2 * pi * i / count)))
+               for i in range(count)]
+
+   sine:   .byte wave(256, 100)
+
+A function can also read a file. This one puts the bytes of a font in the
+program:
+
+.. code-block:: rp6asm
+
+   def contents(name):
+       with open(name, "rb") as file:
+           return file.read()
+
+   font:   .byte contents("font.bin")
+
+Python opens a file from the directory where you run the command.
+
+A line is Python when it starts with a word of Python such as ``def``,
+``import``, ``from``, ``for``, or ``if``, without a dot. Lines of Python follow
+the rules of Python: indentation shows which lines belong to a function, and a
+comment starts with ``#``. Define a function before the line that uses it.
+
+
+Instructions from Python
+========================
+
+A Python function can also add instructions to the program. Put functions that
+do so in a ``.py`` file of their own. ``asm()`` assembles the text it is given.
+The text can use the parameters and variables of the function:
+
+.. code-block:: rp6asm
+   :caption: shapes.py
+
+   from rp6asm import asm
+
+   def copy(source, target, count):
+       """Copy up to 255 bytes. A few are copied without a loop."""
+       if count <= 4:
+           for i in range(count):
+               asm("""
+                   lda source+i
+                   sta target+i
+               """)
+       else:
+           asm("""
+                   ldx #count
+           @loop:  lda source-1,x
+                   sta target-1,x
+                   dex
+                   bne @loop
+           """)
+
+The assembly source imports the function and uses it like an instruction:
+
+.. code-block:: rp6asm
+   :caption: game.asm
+
+   from shapes import copy
+
+   start:  copy position, old_position, 2
+           copy title, screen, 40
+
+The first ``copy`` becomes four instructions, and the second becomes the loop.
+Labels in the text are private to each use, as in a macro.
+
+RP6ASM looks for ``shapes.py`` in the directory of the source that imports it,
+then in the directories given with ``-I``.
+
+
+Building from Python
+====================
+
+A Python script can build a ROM itself. This one makes a ROM for each language:
+
+.. code-block:: rp6asm
+   :caption: build.py
+
+   from rp6asm import Program
+
+   def build(message, path):
+       p = Program("src")
+       p.asm("""
+           .include "console.asm"  ; has putc and exit
+           start:  ldx #0
+           loop:   lda text,x
+                   beq done
+                   jsr putc
+                   inx
+                   bra loop
+           done:   jmp exit
+           text:   .byte message, 0
+       """)
+       p.write(path)
+
+   build("Good morning", "english.rp6502")
+   build("Guten Morgen", "german.rp6502")
+
+Keep the script in the same directory as ``rp6asm.py``, where Python finds it,
+and run it with ``python3 tools/build.py``. ``Program()`` starts an empty
+program, and takes the directories where ``.include`` and ``import`` look for
+files. ``asm()`` adds to the program and can be called many times. ``write()``
+writes the ROM and its ``.sym`` file. If the program has mistakes, ``write()``
+raises ``BuildError``, which lists them.
+
+
 Options
 =======
 
@@ -296,8 +655,11 @@ Options
      - Defines a constant. Without ``=value``, it is 1. In a shell such as bash
        or PowerShell, put single quotes around a value with a ``$``, as in
        ``-D 'SPEED=$41'``. Otherwise the shell changes the value.
+   * - ``-I DIRECTORY``
+     - Adds a directory where ``.include`` and ``import`` look for files. It
+       can be given more than once.
    * - ``-l``
-     - Also writes a listing, ``hello.lst``: the source, with the address and
-       the bytes of each line.
+     - Also writes a listing, ``hello.lst``: the source, with the address, the
+       bytes, and the cycles of each line.
    * - ``-h``
      - Lists the options.
