@@ -437,9 +437,11 @@ These options go after the name of a segment, with commas between them:
    * - ``bss``
      - The segment is for variables that ``.bss`` makes room for, and isn't in
        the ROM.
-   * - ``min=``, ``max=``
-     - Limits. The segment can't begin before ``min=``, and it must end before
-       ``max=``.
+   * - ``min=``
+     - The lowest address where the segment can begin. A segment placed by
+       ``end=`` begins lower as it grows.
+   * - ``max=``
+     - The address that the segment must end before.
    * - ``size=``
      - The most bytes that the segment can have.
    * - ``public=``
@@ -675,8 +677,11 @@ These are the options of a region:
      - What it does
    * - ``at=``, ``after=``, ``end=``
      - The place of the region, as for a segment. A region needs one of them.
-   * - ``min=``, ``max=``
-     - Limits, as for a segment.
+   * - ``min=``
+     - The lowest address where the region can begin. A region placed by
+       ``end=`` begins lower as its contents grow.
+   * - ``max=``
+     - The address that the region must end before.
    * - ``size=``
      - The size of the region, in bytes. It has this size even when its
        segments need less, and it is an error when they need more.
