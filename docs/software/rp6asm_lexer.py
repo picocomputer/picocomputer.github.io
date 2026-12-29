@@ -35,7 +35,7 @@ PYWORD = rf"(?:{'|'.join(PYWORDS)})\b"
 OPCODE = rf"(?i:{'|'.join(OPCODES)})\b(?!\.)"
 NAME = r'(?:\w|\{[^}\n]*\})+'       # {op} puts a macro's argument in a name
 LABEL = rf'(?:@?{NAME})?:(?!=)'
-DOTTED = rf'{NAME}(?:\.{NAME})*'     # a macro in a scope is scope.macro
+DOTTED = rf'{NAME}(?:\.{NAME})*'     # a macro in a namespace is name.macro
 # Two words in a row are Python only if one of them is a Python word.
 MACRO = (rf'''{DOTTED}(?=[ \t]*(?:;|$)|[ \t]+(?!{PYWORD})'''
          r'''(?:[\w"'@$#{(]|[-<>^%:*]@?\w|\*[(\[]))''')
@@ -164,8 +164,8 @@ class Rp6AsmLexer(RegexLexer):
             (r'\$[0-9A-Fa-f_]+|0[xX][0-9A-Fa-f_]+|%[01_]+\b'
              r'|\d[\d_]*(?:\.\d+)?', Number),
             (r'@\w+', Local),
-            # The in= of a .region is a name like its at=.
-            (rf'(?<!\.)\b({PYWORD})(?!=(?!=))([ \t]*)',
+            # The in= of a .segment is a name like its at=.
+            (rf'(?<!\.)\b({PYWORD})(?![ \t]*=(?!=))([ \t]*)',
              bygroups(Python, Whitespace)),
             (words(BUILTINS, prefix=r'\b', suffix=r'\b(?=\()'), Name.Builtin),
             (r'\w+(?=\()', Name.Function),
