@@ -20,7 +20,9 @@ in ``.asm``, and writes the ROM. It assembles every instruction of the 65C02,
 the version of the 6502 in a Picocomputer.
 
 RP6ASM is a Python script, ``rp6asm.py``. It requires Python 3.9 or later. Keep
-it in the same directory as ``rp6502.py``, which it uses to write the ROM.
+two more files in the same directory: ``rp6502.py``, which RP6ASM uses to write
+the ROM, and ``rp6502.inc``, which has names for the registers of the
+Picocomputer.
 
 
 Hello, World
@@ -33,11 +35,7 @@ Save this as ``hello.asm``:
 
    ; Hello world for the Picocomputer 6502
 
-   RIA_READY = $FFE0
-   RIA_TX    = $FFE1
-   RIA_OP    = $FFEF
-   RIA_A     = $FFF4
-   RIA_X     = $FFF6
+   .include "rp6502.inc"
 
            * = $0200
 
@@ -51,7 +49,7 @@ Save this as ``hello.asm``:
            bne loop
    done:   stz RIA_A           ; exit code 0
            stz RIA_X
-           lda #$FF            ; exit
+           lda #RIA_OP_EXIT
            sta RIA_OP
 
    message:
@@ -71,7 +69,8 @@ prints where they are, by line and column, and doesn't write a ROM.
 
 The program sends its message to the console a character at a time through
 RIA_TX, one of the registers of the :doc:`ria`. Then it makes the ``exit()``
-:doc:`API call <api>`.
+:doc:`API call <api>`. The names that start with ``RIA_`` come from
+``rp6502.inc``, which RP6ASM finds in its own directory.
 
 
 Lines and Labels
@@ -290,10 +289,19 @@ A word that starts with a dot is an instruction to the assembler, not to the
    jumps:  .word start, clear      ; the addresses of two labels
    buffer: .res 256
    blanks: .res 40, ' '            ; 40 spaces
+   blanks_end:
 
 A backslash in text starts an **escape sequence**, which stands for one
 character. ``\n`` is a line feed, ``\"`` is a double quote, and ``\\`` is a
 backslash. Escape sequences work between single quotes too, so ``'\n'`` is 10.
+
+
+``size()`` gives the number of bytes from one label up to another. The number
+stays right when the data changes:
+
+.. code-block:: rp6asm
+
+           ldx #size(blanks, blanks_end)
 
 
 Conditions
@@ -408,6 +416,25 @@ instruction or as part of a name:
            variable player, 16
            ldx #player_size
 
+A ``*`` before the last parameter makes it a list of all the values that are
+left, however many there are. ``.for`` goes through the list:
+
+.. code-block:: rp6asm
+
+   .macro push *values
+   .for value in values
+           lda #value
+           pha
+   .end
+   .end
+
+           push 10
+           push 3, 5, <message, >message
+
+A ``*`` before a list does the opposite. It gives a macro the values in the
+list, as if they were written with commas between them. Inside a macro with the
+parameter ``*values``, ``push 1, *values`` pushes 1 and then all the values.
+
 
 Scopes
 ======
@@ -445,7 +472,72 @@ Programs in Several Files
    .include "sound.asm"
 
 RP6ASM looks for the file in the directory of the source that includes it, then
-in the directories given with the option ``-I``.
+in the directories given with the option ``-I``, and last in the directory of
+``rp6asm.py``.
+
+A file is assembled every time it is included. For a file that defines names,
+the second time is an error, because the names are already defined. Put
+``.once`` on a line of its own in such a file:
+
+.. code-block:: rp6asm
+   :caption: screen.inc
+
+   .once
+
+   COLUMNS = 40
+   ROWS    = 30
+
+Every source that uses these names can now include ``screen.inc``. RP6ASM skips
+the file where its names are already defined. ``rp6502.inc`` has a ``.once``
+too.
+
+
+Registers of the Picocomputer
+=============================
+
+``rp6502.inc`` has names for what a program finds in a Picocomputer:
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Names
+     - What they are
+   * - ``RIA_TX``, ``RIA_ADDR0``, ...
+     - The :ref:`registers of the RIA <ria-registers>`.
+   * - ``RIA_OP_OPEN``, ...
+     - The operation IDs of the :doc:`API calls <api>`.
+   * - ``RIA_ATTR_PHI2_KHZ``, ...
+     - The :ref:`attributes of the RIA <api-ria-attributes>`.
+   * - ``VIA_PB``, ``VIA_T1CL``, ...
+     - The registers of the 6522 VIA.
+
+It also has the macro ``xreg``, which sets extended registers. A program uses
+them to set up a device, such as the keyboard, or a video mode. The first three
+values say which register to set: the device, the channel, and the index, as in
+the C function :ref:`xreg() <api-xreg>`. The values after them go to that
+register and the ones that follow it:
+
+.. code-block:: rp6asm
+
+   .include "rp6502.inc"
+
+           xreg 0, 0, 0, $1000     ; the keyboard, at $1000 in extended RAM
+
+The registers of each device are on the :doc:`ria` and :doc:`vga` pages. A
+macro can give them a name. This one is for :ref:`mode 3 <vga-mode-3>`, the
+bitmap:
+
+.. code-block:: rp6asm
+
+   .macro xreg_vga_mode3 *settings
+           xreg 1, 0, 1, 3, *settings
+   .end
+
+           xreg_vga_mode3 2, config, 0
+
+``xreg`` changes A and X, and keeps Y. Afterward, A and X are 0, or $FF if the
+device refused a value.
 
 
 Checks and Warnings
@@ -460,7 +552,7 @@ doesn't show:
    colors: .byte 1, 3, 7, 15
    colors_end:
 
-   .assert colors_end - colors == 4, "there must be 4 colors"
+   .assert size(colors, colors_end) == 4, "there must be 4 colors"
 
 A **warning** is about a line that can be assembled but may not do what you
 meant. The ROM is still written. These lines give a warning:
@@ -546,6 +638,11 @@ program:
    font:   .byte contents("font.bin")
 
 Python opens a file from the directory where you run the command.
+
+RP6ASM can run the Python in a source more than once before the ROM is done. It
+does that when Python or an ``.if`` asks about a label further down, whose
+address isn't known the first time. Use Python in a source to calculate and to
+read files. If it wrote to a file, it could write the same thing twice.
 
 A line is Python when it starts with a word of Python such as ``def``,
 ``import``, ``from``, ``for``, or ``if``, without a dot. Lines of Python follow

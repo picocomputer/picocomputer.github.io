@@ -38,7 +38,7 @@ LABEL = rf'(?:@?{NAME})?:(?!=)'
 DOTTED = rf'{NAME}(?:\.{NAME})*'     # a macro in a scope is scope.macro
 # Two words in a row are Python only if one of them is a Python word.
 MACRO = (rf'''{DOTTED}(?=[ \t]*(?:;|$)|[ \t]+(?!{PYWORD})'''
-         r'''(?:[\w"'@$#{(]|[-<>^%:]@?\w))''')
+         r'''(?:[\w"'@$#{(]|[-<>^%:*]@?\w|\*[(\[]))''')
 ASSEMBLY = (rf'(?:;|\.\w|\*[ \t]*=|{LABEL}|{OPCODE}(?![ \t]*=)'
             rf'|@?{NAME}[ \t]*=(?!=)|{MACRO}|$)')
 
