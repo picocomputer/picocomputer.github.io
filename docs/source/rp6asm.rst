@@ -10,6 +10,11 @@ An assembler for the Picocomputer
    part of the SDK yet, and anything here can change. To write assembly for the
    Picocomputer today, use one of the compilers of the :doc:`sdk`.
 
+   To preview the assembler, copy ``rp6asm.py``, ``rp6asm.inc``, and
+   ``rp6502.py`` from the ``tools`` directory of the `BASIC repository
+   <https://github.com/picocomputer/msbasic/tree/main/tools>`__. BASIC itself
+   is written for it.
+
 
 Introduction
 ============
@@ -521,7 +526,9 @@ source, so the subroutines can come first:
    start:  lda #'A'                ; the program starts here
            jsr putc
 
-A program needs a ``start``, unless it sets the reset vector itself.
+A program needs a ``start``, unless it sets the reset vector itself. Without
+either, the ROM has no reset vector, and is only good for adding to another
+ROM.
 
 
 Vectors
@@ -1933,5 +1940,8 @@ Options
        bytes, and the cycles of each line, and then a table of the memory.
    * - ``-m``
      - Prints a table of the memory.
+   * - ``--depfile FILE``
+     - Also writes a list of the files that the program is made from. Make and
+       Ninja read it to know when to assemble the program again.
    * - ``-h``
      - Lists the options.
