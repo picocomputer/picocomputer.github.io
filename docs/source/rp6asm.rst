@@ -1162,6 +1162,34 @@ many times X does that. Adding 255 rounds Y up, so that the first count is
 included even when it is shorter than 256.
 
 
+Data for Extended RAM
+---------------------
+
+An overlay can also go in extended RAM. ``in=`` then names a label of an
+``.xram`` block that has a ``.bss`` after it:
+
+.. code-block:: rp6asm
+
+   .xram
+   words:  .bss MESSAGES.size
+   .end
+
+   .overlay MESSAGES, in=words, holds=(TEXT)
+   .asset "english", word(words), MESSAGES
+
+   .segment TEXT
+   hello:  .byte "Hello", 0
+   bye:    .byte "Goodbye", 0
+
+The program reads the asset into extended RAM at ``words``. ``hello`` and
+``bye`` are the addresses that the messages have there. The first two bytes of
+the asset are the address of ``words``.
+
+Such an overlay holds data only, because the 6502 can't run instructions in
+extended RAM. Several overlays can name the same label, such as one for each
+language. They take turns there, as in a region.
+
+
 Overlays in Files
 -----------------
 
