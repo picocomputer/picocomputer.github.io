@@ -125,8 +125,9 @@ the second nearest. An ``@`` label lasts past a colon alone.
            bpl :-
 
 ``* =`` sets the address of the lines that follow. A program without it begins
-at $0200. The 6502 starts running at the label ``start``. If there is no
-``start``, it begins at the first instruction in the file.
+at $0200, after zero page and the stack. The 6502 starts running at the label
+``start``. If there is no ``start``, it begins at the first instruction in the
+file.
 
 
 Numbers and Expressions
@@ -302,6 +303,60 @@ stays right when the data changes:
 .. code-block:: rp6asm
 
            ldx #size(blanks, blanks_end)
+
+``file()`` reads a file, such as a font or a picture, and ``.byte`` puts its
+bytes in the program:
+
+.. code-block:: rp6asm
+
+   font:   .byte file("font.bin")
+
+RP6ASM looks for the file in the directory of the source.
+
+
+Variables
+=========
+
+The best place for variables is zero page, where instructions are shorter and
+faster. A pointer for ``lda (pointer),y`` must be there. This program has two
+variables in zero page:
+
+.. code-block:: rp6asm
+
+   .region zeropage, at=$00
+
+   .segment zeropage
+   pointer: .res 2
+   lives:   .byte 3
+
+   .segment CODE
+   start:  dec lives
+
+A **region** is a place in memory. ``.region`` gives it a name and an address.
+A **segment** is a part of the program that has a name. The lines after
+``.segment zeropage`` go to the region ``zeropage``, one after the other. The
+lines after ``.segment CODE`` go to the rest of the program, which starts at
+$0200. ``CODE`` is also where lines go before the first ``.segment``.
+
+The bytes of ``zeropage`` are in the ROM and are loaded before the program
+starts. So ``lives`` starts as 3, and ``pointer`` starts as 0. When there are
+more variables than fit in zero page, RP6ASM reports an error.
+
+``.in`` sends only the lines up to its ``.end`` to a segment. A subroutine can
+keep its variables next to its instructions this way:
+
+.. code-block:: rp6asm
+
+   .in zeropage
+   seed:   .byte 1
+   .end
+
+   random: lda seed                ; the next of 255 numbers, in A
+           asl a
+           bcc @done
+           eor #$1D
+   @done:  sta seed
+           rts
 
 
 Conditions
@@ -571,6 +626,467 @@ bitmap:
 device refused a value.
 
 
+Interrupts
+==========
+
+An interrupt makes the 6502 leave what it is doing, run an interrupt handler,
+and go back. This program counts seconds that way, whatever else it does:
+
+.. code-block:: rp6asm
+   :caption: seconds.asm
+
+   .include "rp6502.inc"
+
+   .region zeropage, at=$00
+
+   .in zeropage
+   seconds: .byte 0
+   frames:  .byte 60
+   .end
+
+   .vector irq=tick
+
+   start:  lda #RIA_IRQ_VSYNC      ; an interrupt 60 times a second
+           sta RIA_IRQ
+           cli                     ; let interrupts in
+   wait:   lda seconds
+           cmp #10
+           bne wait
+           stz RIA_A               ; exit after 10 seconds
+           stz RIA_X
+           lda #RIA_OP_EXIT
+           sta RIA_OP
+
+   tick:   bit RIA_IRQ             ; reading it ends the request
+           dec frames
+           bne done
+           inc seconds
+           pha
+           lda #60
+           sta frames
+           pla
+   done:   rti
+
+A **vector** is a place where the 6502 finds an address to go to. ``.vector``
+fills it in. ``irq=`` is the handler for interrupts and for the instruction
+``brk``. ``nmi=`` is the handler for the NMI, the interrupt that ``sei``
+doesn't stop. ``reset=`` is where the program starts, in place of the label
+``start``. A line can set several, with commas between them.
+
+:ref:`IRQ <api-irq>` lists the events that can interrupt the 6502.
+
+
+Extended RAM
+============
+
+Pictures, sprites, and sounds go in the 64 KB of extended RAM, outside the
+address space of the 6502. ``space=xram`` puts a region there. This program
+shows a picture:
+
+.. code-block:: rp6asm
+   :caption: picture.asm
+
+   .include "rp6502.inc"
+
+   .region graphics, at=$0000, space=xram
+
+   .segment graphics
+   picture:
+           .byte file("picture.bin")   ; 320 by 240 pixels, 16 colors
+   config: .byte 0, 0                  ; doesn't repeat across or down
+           .word 0, 0                  ; its place on the canvas
+           .word 320, 240              ; its size
+           .word picture, $FFFF        ; its pixels, the built-in palette
+
+   .segment CODE
+   start:  xreg 1, 0, 0, 1                 ; the 320x240 canvas
+           xreg 1, 0, 1, 3, 2, config, 0   ; mode 3 with 16 colors, plane 0
+   wait:   bra wait
+
+The region ``graphics`` is in the ROM, and is loaded into extended RAM before
+the program starts. ``picture`` and ``config`` are addresses in extended RAM.
+:ref:`Mode 3 <vga-mode-3>` describes the values after ``config``.
+
+Instructions such as ``lda`` can't reach extended RAM. A program goes through
+registers of the RIA. Write an address to RIA_ADDR0, and RIA_RW0 is the byte at
+that address. RIA_STEP0 is added to the address after each byte. This moves the
+picture 20 pixels to the right:
+
+.. code-block:: rp6asm
+
+           lda #<(config+2)        ; the first .word of config
+           sta RIA_ADDR0
+           lda #>(config+2)
+           sta RIA_ADDR0+1
+           lda #1
+           sta RIA_STEP0
+           lda #<20
+           sta RIA_RW0
+           lda #>20
+           sta RIA_RW0
+
+
+Structs
+=======
+
+A **struct** describes a group of variables that belong together, such as all
+that a game knows about a ball. The variables in it are its **fields**:
+
+.. code-block:: rp6asm
+
+   .struct Ball
+   x:      .res 2
+   y:      .res 1
+   speed:  .res 1
+   .end
+
+   .segment zeropage
+   ball:   .res Ball
+
+   .segment CODE
+   move:   clc                     ; x = x + speed
+           lda ball.x
+           adc ball.speed
+           sta ball.x
+           bcc @done
+           inc ball.x+1
+   @done:  rts
+
+``.struct`` only describes a ball and adds nothing to the program. ``.res
+Ball`` makes room for a ball, and then ``ball.speed`` is the address of its
+speed.
+
+After the name of the struct, a field is its distance from the beginning, so
+``Ball.speed`` is 3. ``Ball.size`` is the size of all the fields, 4 bytes. With
+these, a program can have many balls, and X can say which one:
+
+.. code-block:: rp6asm
+
+   balls:  .res 8 * Ball.size
+
+   faster: ldx #7 * Ball.size      ; the last of the 8 balls
+   @loop:  inc balls+Ball.speed,x
+           txa
+           sec
+           sbc #Ball.size          ; the ball before it
+           tax
+           bpl @loop
+           rts
+
+A field can be a struct too. The fields between ``.union`` and its ``.end`` all
+begin at the same place, which gives the same bytes more than one name:
+
+.. code-block:: rp6asm
+
+   .struct Player
+   ball:   .res Ball
+   .union
+   score:  .res 2
+   .struct
+   score_low:  .res 1
+   score_high: .res 1
+   .end
+   .end
+   .end
+
+   player: .res Player
+
+           lda player.ball.speed
+           lda player.score_high   ; the same byte as player.score+1
+
+
+Regions
+=======
+
+A buffer doesn't have to be in the ROM, because the program fills it. This
+program has a buffer of 8 KB after its code:
+
+.. code-block:: rp6asm
+
+   .region CODE, at=$0200, holds=(CODE, bss(buffers))
+
+   .segment buffers
+   buffer: .res 8192
+
+   .segment CODE
+   start:  stz buffer
+
+A region holds the segment that has its name. ``holds=`` lists other segments
+for it instead, in the order that they have in memory. A segment in ``bss()``
+is room for variables. It isn't in the ROM, so its bytes have unknown values
+when the program starts.
+
+A program can have as many regions as it needs. This one keeps its tables at
+the end of RAM:
+
+.. code-block:: rp6asm
+
+   .region tables, end=$FF00
+
+   .segment tables
+   squares:
+   .for i in range(256)
+           .word i * i
+   .end
+
+Regions that overlap are an error. So is a region that goes past a limit that
+it was given, and the message says by how many bytes. These go after the name
+of the region:
+
+.. list-table::
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Option
+     - What it does
+   * - ``at=$8000``
+     - The region begins at this address.
+   * - ``end=$FF00``
+     - The region ends just before this address. RP6ASM works out where it
+       begins.
+   * - ``min=``, ``max=``
+     - Limits. The region can't begin before ``min=``, and it must end before
+       ``max=``.
+   * - ``size=``
+     - The most bytes that the region can have.
+   * - ``space=xram``
+     - The region is in extended RAM.
+   * - ``holds=``
+     - The segments in the region.
+   * - ``public=``
+     - The labels that the rest of the program can use, as in a scope. Without
+       it, all of them.
+
+After the name of a region, ``.start`` is its first address, ``.end`` is the
+address after its last byte, and ``.size`` is how many bytes it has. The
+program can use them as numbers. So can another region:
+
+.. code-block:: rp6asm
+
+   .region music, at=$4000
+   .region effects, at=music.end   ; right after the music
+
+Several files can add to the same segment. Here, each file of a game adds its
+commands to a table. ``order=1`` puts the lines after all the others in the
+segment, wherever they are in the source, and ``order=-1`` puts them before:
+
+.. code-block:: rp6asm
+
+   .region commands, at=$3000
+
+   .in commands, order=1
+           .word 0                 ; marks the end of the table
+   .end
+
+   .in commands
+           .word look
+   .end
+
+   .in commands
+           .word open_door
+   .end
+
+
+Assets
+======
+
+An **asset** is a file in the ROM. A program opens it while it runs, so a ROM
+can hold more than fits in memory. This adds the help text of the program and a
+map for its second level:
+
+.. code-block:: rp6asm
+
+   .asset "help", file("help.txt")
+   .asset "level2", file("level2.bin")
+
+The first value is the name of the asset, and the values after it are what is
+in it. They can be anything that ``.byte`` takes. The asset named ``help`` is
+the :ref:`help text of the ROM <sdk-assets>`.
+
+A program opens the second asset as ``ROM:level2``. This program reads the map,
+40 by 30 bytes, into extended RAM:
+
+.. code-block:: rp6asm
+   :caption: map.asm
+
+   .include "rp6502.inc"
+
+   .region zeropage, at=$00
+   .region map, at=$0000, space=xram, holds=bss(map)
+
+   .asset "level2", file("level2.bin")
+
+   .in zeropage
+   fd:     .res 1
+   .end
+
+   .in map
+   tiles:  .res 40 * 30
+   .end
+
+   start:  jsr load
+           stz RIA_A
+           stz RIA_X
+           lda #RIA_OP_EXIT
+           sta RIA_OP
+
+   load:   ldx #size(name, name_end)
+   @push:  lda name-1,x            ; the name, last character first
+           sta RIA_XSTACK
+           dex
+           bne @push
+           lda #1                  ; O_RDONLY
+           sta RIA_A
+           stz RIA_X
+           lda #RIA_OP_OPEN
+           sta RIA_OP
+           jsr RIA_SPIN
+           sta fd                  ; the file descriptor
+
+   .for value in [>tiles, <tiles, >map.size, <map.size]
+           lda #value              ; where to, and how many bytes
+           sta RIA_XSTACK
+   .end
+           lda fd
+           sta RIA_A
+           lda #RIA_OP_READ_XRAM
+           sta RIA_OP
+           jsr RIA_SPIN
+
+           lda fd
+           sta RIA_A
+           lda #RIA_OP_CLOSE
+           sta RIA_OP
+           jmp RIA_SPIN
+
+   name:   .byte "ROM:level2"
+   name_end:
+
+:ref:`Making an API Call <api-call>` explains these steps.
+
+
+Overlays
+========
+
+The code of a game can be larger than the memory for it. **Overlays** are parts
+of a program that take turns in the same place. A game needs the code of only
+one level at a time, so its levels can be overlays:
+
+.. code-block:: rp6asm
+   :caption: levels.asm
+
+   .include "rp6502.inc"
+
+   .window level, at=$4000, size=$0400
+   .region castle, in=level
+   .region cave, in=level
+
+   .region storage, at=$0000, space=xram, holds=(store(castle), store(cave))
+
+   .segment castle
+           lda #'A'
+           jmp putc
+
+   .segment cave
+           lda #'B'
+           jmp putc
+
+   .segment CODE
+   .macro play place               ; copies a level to the window and calls it
+           lda #<place.load
+           sta RIA_ADDR0
+           lda #>place.load
+           sta RIA_ADDR0+1
+           jsr copy
+           jsr place.start
+   .end
+
+   start:  play castle
+           play cave
+           stz RIA_A
+           stz RIA_X
+           lda #RIA_OP_EXIT
+           sta RIA_OP
+
+   copy:   lda #1
+           sta RIA_STEP0
+           lda #>level.start
+           sta to+1
+           ldx #>level.size        ; 4 times 256 bytes
+           ldy #0
+   @loop:  lda RIA_RW0
+           sta to: level.start,y
+           iny
+           bne @loop
+           inc to+1
+           dex
+           bne @loop
+           rts
+
+   putc:   bit RIA_READY
+           bpl putc
+           sta RIA_TX
+           rts
+
+A **window** is a place that regions share. ``.window`` gives it an address,
+and ``in=`` puts a region in it. The regions of a window can overlap, because
+only one of them is there at a time. A window is as big as its largest region,
+or as big as ``size=`` says, and then a region that doesn't fit is an error.
+
+``store()`` keeps the bytes of a region in another place until they are needed.
+Here, that is extended RAM. The labels in ``castle`` are the addresses that it
+has in the window. ``castle.load`` is where its bytes are kept, and
+``castle.load_size`` is how many there are.
+
+The levels can be assets instead. Leave out ``storage``, and the program reads
+the asset ``ROM:castle`` to the address ``castle.start``:
+
+.. code-block:: rp6asm
+
+   .asset "castle", castle
+   .asset "cave", cave
+
+A label in ``castle`` is right only while ``castle`` is in the window. When
+``cave`` is there, the same address is in the middle of other code.
+``public=()`` makes all the labels of a level private to it. The program can
+still call ``castle.start``:
+
+.. code-block:: rp6asm
+
+   .region castle, in=level, public=()
+   .region cave, in=level, public=()
+
+Now it is an error to use a label of ``castle`` outside of ``castle``. As with
+a scope, ``unsafe(label)`` uses it anyway.
+
+
+What Is in Memory
+=================
+
+The option ``-m`` prints a table of the memory. This is the one for
+``levels.asm``:
+
+.. code-block:: text
+
+   RAM           bytes    left
+   $0000-$00FF     256          (free)
+   $0100-$01FF     256          (the stack)
+   $0200-$0251      82          CODE
+   $0252-$3FFF   15790          (free)
+   $4000-$43FF    1024       0  level, a window
+   $4000-$4004       5    1019    castle, kept in storage at $0000
+   $4000-$4004       5    1019    cave, kept in storage at $0005
+   $4400-$FEFF   47872          (free)
+
+   XRAM          bytes    left
+   $0000-$0009      10          storage
+   $000A-$FFFF   65526          (free)
+
+The column ``left`` shows how many bytes a region can still grow before it
+reaches its limit. The option ``-l`` puts the same table at the end of the
+listing.
+
+
 Checks and Warnings
 ===================
 
@@ -657,18 +1173,16 @@ for the program, such as a table that would take a long time to type:
 
    sine:   .byte wave(256, 100)
 
-A function can also read a file. This one puts the bytes of a font in the
-program:
+``file()`` works in Python too, and gives the bytes of a file. This function
+leaves out the header of a picture, the bytes before its pixels:
 
 .. code-block:: rp6asm
 
-   def contents(name):
-       with open(name, "rb") as file:
-           return file.read()
+   def pixels(name, header):
+       """The bytes of a file after its header."""
+       return file(name)[header:]
 
-   font:   .byte contents("font.bin")
-
-Python opens a file from the directory where you run the command.
+   logo:   .byte pixels("logo.bin", 16)
 
 Assembling a source runs the Python in it, which can do anything that a program
 on your computer can do. Assemble only sources that you trust.
@@ -765,6 +1279,10 @@ files. ``asm()`` adds to the program and can be called many times. ``write()``
 writes the ROM and its ``.sym`` file. If the program has mistakes, ``write()``
 raises ``BuildError``, which lists them.
 
+A ROM can hold several programs. ``first.write("game.rp6502", second)`` adds
+the memory and the assets of ``second`` to the ROM of ``first``. The ROM starts
+``first``.
+
 
 Options
 =======
@@ -791,6 +1309,8 @@ Options
        can be given more than once.
    * - ``-l``
      - Also writes a listing, ``hello.lst``: the source, with the address, the
-       bytes, and the cycles of each line.
+       bytes, and the cycles of each line, and then a table of the memory.
+   * - ``-m``
+     - Prints a table of the memory.
    * - ``-h``
      - Lists the options.

@@ -164,7 +164,9 @@ class Rp6AsmLexer(RegexLexer):
             (r'\$[0-9A-Fa-f_]+|0[xX][0-9A-Fa-f_]+|%[01_]+\b'
              r'|\d[\d_]*(?:\.\d+)?', Number),
             (r'@\w+', Local),
-            (rf'(?<!\.)\b({PYWORD})([ \t]*)', bygroups(Python, Whitespace)),
+            # The in= of a .region is a name like its at=.
+            (rf'(?<!\.)\b({PYWORD})(?!=(?!=))([ \t]*)',
+             bygroups(Python, Whitespace)),
             (words(BUILTINS, prefix=r'\b', suffix=r'\b(?=\()'), Name.Builtin),
             (r'\w+(?=\()', Name.Function),
             (r'\w+', Name),
