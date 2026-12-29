@@ -12,13 +12,13 @@
 
    BASIC <basic>
    SDK <sdk>
-   RP6ASM <rp6asm>
    API <api>
    RIA <ria>
    VGA <vga>
    TERM <term>
    FONTS <fonts>
    PORT <port>
+   RP6ASM <rp6asm>
 
 .. toctree::
    :hidden:
