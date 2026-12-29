@@ -21,7 +21,7 @@ the version of the 6502 in a Picocomputer.
 
 RP6ASM is a Python script, ``rp6asm.py``. It requires Python 3.9 or later. Keep
 two more files in the same directory: ``rp6502.py``, which RP6ASM uses to write
-the ROM, and ``rp6502.inc``, which has names for the registers of the
+the ROM, and ``rp6asm.inc``, which has names for the registers of the
 Picocomputer.
 
 
@@ -35,7 +35,7 @@ Save this as ``hello.asm``:
 
    ; Hello world for the Picocomputer 6502
 
-   .include "rp6502.inc"
+   .include "rp6asm.inc"
 
            * = $0200
 
@@ -70,7 +70,7 @@ prints where they are, by line and column, and doesn't write a ROM.
 The program sends its message to the console a character at a time through
 RIA_TX, one of the registers of the :doc:`ria`. Then it makes the ``exit()``
 :doc:`API call <api>`. The names that start with ``RIA_`` come from
-``rp6502.inc``, which RP6ASM finds in its own directory.
+``rp6asm.inc``, which RP6ASM finds in its own directory.
 
 
 Lines and Labels
@@ -529,7 +529,7 @@ Vectors
 
 A **vector** is a place in memory that holds an address for the 6502 to go to.
 The 6502 has three vectors, at the end of its memory. Each is two bytes, low
-byte first. ``rp6502.inc`` has names for them:
+byte first. ``rp6asm.inc`` has names for them:
 
 .. list-table::
    :widths: 25 17 58
@@ -569,7 +569,7 @@ whatever else it does:
 .. code-block:: rp6asm
    :caption: seconds.asm
 
-   .include "rp6502.inc"
+   .include "rp6asm.inc"
 
    .segment ZEROPAGE, at=$00
    seconds: .byte 0
@@ -710,7 +710,7 @@ however large it is:
 Registers of the Picocomputer
 =============================
 
-``rp6502.inc`` has names for what a program finds in a Picocomputer:
+``rp6asm.inc`` has names for what a program finds in a Picocomputer:
 
 .. list-table::
    :widths: 30 70
@@ -738,7 +738,7 @@ register and the ones that follow it:
 
 .. code-block:: rp6asm
 
-   .include "rp6502.inc"
+   .include "rp6asm.inc"
 
            xreg 0, 0, 0, $1000     ; the keyboard, at $1000 in extended RAM
 
@@ -833,7 +833,7 @@ extended RAM. This program shows a picture:
 .. code-block:: rp6asm
    :caption: picture.asm
 
-   .include "rp6502.inc"
+   .include "rp6asm.inc"
 
    .xram
    picture:
@@ -948,7 +948,7 @@ A program opens the second asset as ``ROM:level2``. This program reads the map,
 .. code-block:: rp6asm
    :caption: map.asm
 
-   .include "rp6502.inc"
+   .include "rp6asm.inc"
 
    .asset "level2", file("level2.bin")
 
@@ -1017,7 +1017,7 @@ of only one level at a time, so its levels can be overlays:
 .. code-block:: rp6asm
    :caption: levels.asm
 
-   .include "rp6502.inc"
+   .include "rp6asm.inc"
 
    .region level, at=$4000, size=$0400
 
@@ -1504,7 +1504,7 @@ the second time is an error, because the names are already defined. Put
    ROWS    = 30
 
 Every source that uses these names can now include ``screen.inc``. RP6ASM skips
-the file where its names are already defined. ``rp6502.inc`` has a ``.once``
+the file where its names are already defined. ``rp6asm.inc`` has a ``.once``
 too.
 
 A file can have a ``.segment`` or a ``* =`` of its own. The lines after the
@@ -1582,7 +1582,7 @@ rarely uses all of them. ``.weak`` leaves out the ones that it doesn't use:
    :caption: text.asm
 
    .once
-   .include "rp6502.inc"
+   .include "rp6asm.inc"
 
    .weak
    putc:   bit RIA_READY           ; prints the character in A
@@ -1618,7 +1618,7 @@ This program uses the library:
 .. code-block:: rp6asm
    :caption: hex.asm
 
-   .include "rp6502.inc"
+   .include "rp6asm.inc"
 
            * = $0200
    start:  lda #$C0
