@@ -324,8 +324,39 @@ The program gets only the lines that were chosen. With the option
 ``-D PLAYERS=2``, the same source makes the game for two players.
 
 Conditions compare with ``==``, ``!=``, ``<``, ``<=``, ``>``, and ``>=``, and
-combine with ``and``, ``or``, and ``not``. They can use labels, including those
-further down in the source.
+combine with ``and``, ``or``, and ``not``.
+
+A condition can use a label further down, whose address isn't known yet. RP6ASM
+makes a guess and assembles the program. If the guess turns out to be wrong, it
+assembles the program again with the right answer. That takes two passes,
+sometimes three.
+
+Some conditions never settle. This one adds 16 bytes to a table that is shorter
+than 16:
+
+.. code-block:: rp6asm
+
+   table:  .byte 1, 2, 3
+   .if size(table, table_end) < 16
+           .res 16
+   .end
+   table_end:
+
+The table is 3 bytes, so the condition is true, and 16 bytes are added. Now the
+table is 19 bytes, so the condition is false, and they are left out. Then the
+table is 3 bytes again. RP6ASM stops with an error that says the condition
+contradicts itself.
+
+The lines inside the ``.if`` change what the condition measures. Measure
+something that they don't change. Here, ``table_end`` moves above the ``.if``:
+
+.. code-block:: rp6asm
+
+   table:  .byte 1, 2, 3
+   table_end:
+   .if size(table, table_end) < 16
+           .res 16 - size(table, table_end)
+   .end
 
 
 Loops
@@ -638,6 +669,9 @@ program:
    font:   .byte contents("font.bin")
 
 Python opens a file from the directory where you run the command.
+
+Assembling a source runs the Python in it, which can do anything that a program
+on your computer can do. Assemble only sources that you trust.
 
 RP6ASM can run the Python in a source more than once before the ROM is done. It
 does that when Python or an ``.if`` asks about a label further down, whose
