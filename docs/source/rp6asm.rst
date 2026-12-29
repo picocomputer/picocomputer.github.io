@@ -124,8 +124,8 @@ the second nearest. An ``@`` label lasts past a colon alone.
    :       bit RIA_READY
            bpl :-
 
-``* =`` sets the address of the lines that follow. The program starts at the
-label ``start``. `Segments`_ and `Vectors`_ explain both.
+``* =`` sets the address of the lines that follow, and the program starts at
+the label ``start``. `Segments`_ and `Where a Program Starts`_ explain both.
 
 
 Numbers and Expressions
@@ -294,7 +294,6 @@ A backslash in text starts an **escape sequence**, which stands for one
 character. ``\n`` is a line feed, ``\"`` is a double quote, and ``\\`` is a
 backslash. Escape sequences work between single quotes too, so ``'\n'`` is 10.
 
-
 ``size()`` gives the number of bytes from one label up to another. The number
 stays right when the data changes:
 
@@ -334,7 +333,7 @@ shorter and faster, and where a pointer for ``lda (pointer),y`` must be.
 
 The second segment has the instructions. It is at $0200 because zero page is
 $0000 to $00FF, and the stack, where ``jsr`` and ``pha`` store bytes, is $0100
-to $01FF. A program that doesn't say where it goes also begins at $0200.
+to $01FF. Lines that come before any ``* =`` or ``.segment`` also go to $0200.
 
 ``* =`` gives an address but no name, so these are **anonymous segments**.
 RP6ASM names them after their addresses, in hexadecimal: ``anon_0000`` and
@@ -416,7 +415,7 @@ keep its variables next to its instructions this way:
 Placing a Segment
 -----------------
 
-These go after the name of a segment, with commas between them:
+These options go after the name of a segment, with commas between them:
 
 .. list-table::
    :widths: 25 75
@@ -427,12 +426,13 @@ These go after the name of a segment, with commas between them:
    * - ``at=$8000``
      - The segment begins at this address.
    * - ``after=CODE``
-     - The segment begins where the segment ``CODE`` ends.
+     - The segment begins where ``CODE`` ends.
    * - ``end=$FF00``
      - The segment ends just before this address. RP6ASM works out where it
        begins.
-   * - ``in=level``
-     - The segment is an overlay in the region ``level``. See `Overlays`_.
+   * - ``in=main``
+     - The segment is part of ``main``, which is a region or an overlay. See
+       `Regions`_ and `Overlays`_.
    * - ``bss``
      - The segment is room for variables, and isn't in the ROM.
    * - ``min=``, ``max=``
@@ -440,13 +440,9 @@ These go after the name of a segment, with commas between them:
        ``max=``.
    * - ``size=``
      - The most bytes that the segment can have.
-   * - ``space=xram``
-     - The segment is in extended RAM. See `Extended RAM`_.
-   * - ``holds=``
-     - The segment is made of other segments.
    * - ``public=``
      - The labels that other segments can use. Without it, all of them. See
-       `Overlays`_.
+       `Private Labels`_.
 
 A segment that begins in zero page also has to end there, unless ``max=`` or
 ``size=`` allows more. When a segment goes past its limit, the error says by
@@ -466,24 +462,6 @@ RAM ends just before $FF00, as the :ref:`memory map <sdk-memory-map>` shows.
    .for i in range(256)            ; see Loops
            .word i * i
    .end
-
-``holds=`` joins segments, in the order that they have in memory. This driver
-is three segments that end together at $FF00:
-
-.. code-block:: rp6asm
-
-   .segment DRIVER, end=$FF00, holds=(JUMPS, ROUTINES, STATE)
-
-   .segment JUMPS
-           jmp play
-   .segment ROUTINES
-   play:   inc playing
-           rts
-   .segment STATE, bss
-   playing: .res 1
-
-``DRIVER`` has no lines of its own. The lines after a ``.segment`` with
-``holds=`` go where the lines before it went.
 
 Several files can add to the same segment. Here, each file of a game adds its
 commands to a table. ``order=1`` puts the lines after all the others in the
@@ -507,8 +485,43 @@ segment, wherever they are in the source, and ``order=-1`` puts them before:
    .end
 
 
+Alignment
+---------
+
+Data is **aligned** when its address is a multiple of some number. ``.align``
+moves ahead to the next such address, and the bytes that it skips are 0:
+
+.. code-block:: rp6asm
+
+           .align 256
+   sine:   .byte file("sine.bin")  ; 256 bytes
+
+``lda sine,x`` takes one more cycle when adding X carries the address past a
+multiple of 256. This table begins at one, so that never happens.
+
+
+Where a Program Starts
+======================
+
+A program starts at the label ``start``. The label can be anywhere in the
+source, so the subroutines can come first:
+
+.. code-block:: rp6asm
+
+           * = $0200
+   putc:   bit RIA_READY
+           bpl putc
+           sta RIA_TX
+           rts
+
+   start:  lda #'A'                ; the program starts here
+           jsr putc
+
+A program needs a ``start``, unless it sets the reset vector itself.
+
+
 Vectors
-=======
+-------
 
 A **vector** is a place in memory that holds an address for the 6502 to go to.
 The 6502 has three vectors, at the end of its memory. Each is two bytes, low
@@ -531,17 +544,15 @@ byte first. ``rp6502.inc`` has names for them:
      - $FFFE
      - The handler for interrupts, and for the instruction ``brk``.
 
-RP6ASM fills in the reset vector. The program starts at the label ``start``. If
-there is no ``start``, it starts at the first instruction in the source. A
-program can also fill in the reset vector itself, with a ``* =`` for the
-address of the vector and a ``.word`` for the address that goes there:
+RP6ASM puts the address of ``start`` in the reset vector. To start somewhere
+else, set the vector yourself. ``.word`` adds the address of a label:
 
 .. code-block:: rp6asm
 
            * = RESET_VECTOR
            .word main
 
-The other two vectors are filled in the same way.
+The other two vectors are always set this way.
 
 
 Interrupts
@@ -593,6 +604,603 @@ in the ROM and is loaded with the rest of the program. A handler ends with
 the ``.word`` need a ``.segment`` or a ``* =`` of their own.
 
 :ref:`IRQ <api-irq>` lists the events that can interrupt the 6502.
+
+
+Regions
+=======
+
+A **region** is an area of memory that has a name. ``.region`` says where it is
+and which segments go in it, one after the other. At the top of the source, it
+is a map of the memory of the program:
+
+.. code-block:: rp6asm
+   :caption: squares.asm
+
+   .region main, at=$0200, max=$8000, holds=(CODE, TABLES, BUFFERS)
+
+   .segment ZEROPAGE, at=$00, bss
+   number: .res 1
+
+   .segment BUFFERS, bss
+   screen: .res 1200
+
+   .segment TABLES
+   squares: .byte 0, 1, 4, 9, 16, 25
+
+   .segment CODE
+   start:  lda #5
+           sta number
+           ldx number
+           lda squares,x
+           sta screen
+   wait:   bra wait
+
+The order in ``holds=`` is the order in memory, wherever the segments are in
+the source. ``-m`` shows the result:
+
+.. code-block:: text
+
+   $0200-$06C3    1220   31036  main, a region
+   $0200-$020D      14            CODE
+   $020E-$0213       6            TABLES
+   $0214-$06C3    1200            BUFFERS, bss
+
+The column ``left`` shows that ``main`` can grow by 31036 bytes before it
+reaches $8000. The segments need no address of their own, and when one of them
+grows, the ones after it move.
+
+``.region`` only describes memory. The lines after it go where the lines before
+it went, so a ``.segment`` has to come before the first instruction.
+
+A segment can also name its region. Without ``holds=``, the segments are in the
+order in which they first appear in the source:
+
+.. code-block:: rp6asm
+
+   .region main, at=$0200, max=$8000
+
+   .segment CODE, in=main
+   .segment TABLES, in=main
+   .segment BUFFERS, in=main, bss
+
+These are the options of a region:
+
+.. list-table::
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Option
+     - What it does
+   * - ``at=``, ``after=``, ``end=``
+     - The place of the region, as for a segment. A region needs one of them.
+   * - ``min=``, ``max=``
+     - Limits, as for a segment.
+   * - ``size=``
+     - The size of the region, in bytes. It has this size even when its
+       segments need less, and it is an error when they need more.
+   * - ``holds=``
+     - All the segments in the region, in order. For one segment, the
+       parentheses can be left out.
+
+``.start``, ``.end``, and ``.size`` work after the name of a region too.
+
+With ``end=``, the segments end together. This driver is at the end of RAM,
+however large it is:
+
+.. code-block:: rp6asm
+
+   .region driver, end=$FF00, holds=(JUMPS, ROUTINES, STATE)
+
+   .segment JUMPS
+           jmp play
+   .segment ROUTINES
+   play:   inc playing
+           rts
+   .segment STATE, bss
+   playing: .res 1
+
+
+Registers of the Picocomputer
+=============================
+
+``rp6502.inc`` has names for what a program finds in a Picocomputer:
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Names
+     - What they are
+   * - ``RIA_TX``, ``RIA_ADDR0``, ...
+     - The :ref:`registers of the RIA <ria-registers>`.
+   * - ``RIA_OP_OPEN``, ...
+     - The operation IDs of the :doc:`API calls <api>`.
+   * - ``RIA_ATTR_PHI2_KHZ``, ...
+     - The :ref:`attributes of the RIA <api-ria-attributes>`.
+   * - ``VIA_PB``, ``VIA_T1CL``, ...
+     - The registers of the 6522 VIA.
+   * - ``IRQ_VECTOR``, ...
+     - The `vectors <Vectors_>`_ of the 6502.
+
+It also has ``xreg``, which sets extended registers. A program uses them to set
+up a device, such as the keyboard, or a video mode. ``xreg`` is a `macro
+<Macros_>`_, which is written like an instruction. The first three
+values say which register to set: the device, the channel, and the index, as in
+the C function :ref:`xreg() <api-xreg>`. The values after them go to that
+register and the ones that follow it:
+
+.. code-block:: rp6asm
+
+   .include "rp6502.inc"
+
+           xreg 0, 0, 0, $1000     ; the keyboard, at $1000 in extended RAM
+
+The registers of each device are on the :doc:`ria` and :doc:`vga` pages.
+
+``xreg`` changes A and X, and keeps Y. Afterward, A and X are 0, or $FF if the
+device refused a value.
+
+
+Structs
+=======
+
+A **struct** describes a group of variables that belong together, such as all
+that a game knows about a ball. The variables in it are its **fields**:
+
+.. code-block:: rp6asm
+
+   .struct Ball
+   x:      .res 2
+   y:      .res 1
+   speed:  .res 1
+   .end
+
+   .segment ZEROPAGE
+   ball:   .res Ball
+
+   .segment CODE
+   move:   clc                     ; x = x + speed
+           lda ball.x
+           adc ball.speed
+           sta ball.x
+           bcc @done
+           inc ball.x+1
+   @done:  rts
+
+``.struct`` only describes a ball and adds nothing to the program. ``.res
+Ball`` makes room for a ball, and then ``ball.speed`` is the address of its
+speed.
+
+After the name of the struct, a field is its distance from the beginning, so
+``Ball.speed`` is 3. ``Ball.size`` is the size of all the fields, 4 bytes.
+``.res Ball * 8`` makes room for 8 balls, one after the other, and X can say
+which one to use:
+
+.. code-block:: rp6asm
+
+   balls:  .res Ball * 8
+
+   faster: ldx #7 * Ball.size      ; the last of the 8 balls
+   @loop:  inc balls+Ball.speed,x
+           txa
+           sec
+           sbc #Ball.size          ; the ball before it
+           tax
+           bpl @loop
+           rts
+
+A field can be a struct too. The fields between ``.union`` and its ``.end`` all
+begin at the same place, which gives the same bytes more than one name:
+
+.. code-block:: rp6asm
+
+   .struct Player
+   ball:   .res Ball
+   .union
+   score:  .res 2
+   .struct
+   score_low:  .res 1
+   score_high: .res 1
+   .end
+   .end
+   .end
+
+   player: .res Player
+
+           lda player.ball.speed
+           lda player.score_high   ; the same byte as player.score+1
+
+
+Extended RAM
+============
+
+Extended RAM (XRAM) is 64 KB of memory outside the address space of the 6502.
+The VGA system reads pictures and sprites from it, and the RIA writes the state
+of the keyboard to it. The lines between ``.xram`` and its ``.end`` go in
+extended RAM. This program shows a picture:
+
+.. code-block:: rp6asm
+   :caption: picture.asm
+
+   .include "rp6502.inc"
+
+   .xram
+   picture:
+           .byte file("picture.bin")   ; 320 by 240 pixels, 16 colors
+           .align 2
+   config: .byte 0, 0                  ; doesn't repeat across or down
+   left:   .word 0                     ; its place on the canvas
+   top:    .word 0
+           .word 320, 240              ; its size
+           .word picture, $FFFF        ; its pixels, the built-in palette
+   .end
+
+           * = $0200
+   start:  xreg 1, 0, 0, 1                 ; the 320x240 canvas
+           xreg 1, 0, 1, 3, 2, config, 0   ; mode 3 with 16 colors, plane 0
+   wait:   bra wait
+
+The bytes are in the ROM, and are loaded into extended RAM before the program
+starts. ``picture`` and ``config`` are addresses in extended RAM, where the
+first one is $0000. :ref:`Mode 3 <vga-mode-3>` describes the values after
+``config``. The first of them must be at an even address, so ``.align 2`` comes
+before it.
+
+Instructions such as ``lda`` can't reach extended RAM, so ``lda left`` is an
+error. A program goes through registers of the RIA. Write an address to
+RIA_ADDR0, and RIA_RW0 is the byte at that address. RIA_STEP0 is added to the
+address after each byte. This moves the picture 20 pixels to the right:
+
+.. code-block:: rp6asm
+
+           lda #<left
+           sta RIA_ADDR0
+           lda #>left
+           sta RIA_ADDR0+1
+           lda #1
+           sta RIA_STEP0
+           lda #<20
+           sta RIA_RW0
+           lda #>20
+           sta RIA_RW0
+
+
+Room in Extended RAM
+--------------------
+
+``.bss`` makes room in extended RAM and loads nothing there. The keyboard needs
+32 bytes, one bit for each key, and the RIA fills them in:
+
+.. code-block:: rp6asm
+
+   .struct keyboard_t
+   keys:   .res 32
+   .end
+
+   .xram
+   keyboard: .bss keyboard_t
+   .end
+
+           xreg 0, 0, 0, keyboard
+
+``.bss`` takes a number of bytes or a struct, like ``.res``. ``.res`` works in
+extended RAM too, but its bytes are in the ROM and are loaded. ``.bss`` is only
+for extended RAM. In 6502 RAM, use ``.res`` in a segment with ``bss``.
+
+A program can have ``.xram`` many times, also in different files. The lines of
+each one go after those of the one before it. ``* =`` between ``.xram`` and its
+``.end`` sets the address in extended RAM for the lines that follow:
+
+.. code-block:: rp6asm
+
+   .xram
+           * = $8000
+   sprites: .bss 2048
+   .end
+
+In C, the :ref:`XRAM memory map <sdk-xram-memory-map>` of a program is the file
+``xram.h``, and ``CMakeLists.txt`` lists the files to load. In assembly,
+``.xram`` does both:
+
+.. list-table::
+   :widths: 50 50
+   :header-rows: 1
+
+   * - C and CMake
+     - RP6ASM
+   * - ``keyboard_t keyboard;`` in ``xram_layout_t``
+     - ``keyboard: .bss keyboard_t``
+   * - ``offsetof(xram_layout_t, keyboard)``
+     - ``keyboard``
+   * - ``rp6502_asset(hello XRAM(XRAM_LOGO) logo.bin)``
+     - ``logo: .byte file("logo.bin")``
+
+
+Assets
+======
+
+An **asset** is a file in the ROM. A program opens it while it runs, so a ROM
+can hold more than fits in memory. This adds the help text of the program and a
+map for its second level:
+
+.. code-block:: rp6asm
+
+   .asset "help", file("help.txt")
+   .asset "level2", file("level2.bin")
+
+The first value is the name of the asset, and the values after it are what is
+in it, such as files, numbers, and text. The asset named ``help`` is
+the :ref:`help text of the ROM <sdk-assets>`.
+
+A program opens the second asset as ``ROM:level2``. This program reads the map,
+40 by 30 bytes, into extended RAM:
+
+.. code-block:: rp6asm
+   :caption: map.asm
+
+   .include "rp6502.inc"
+
+   .asset "level2", file("level2.bin")
+
+   .segment ZEROPAGE, at=$00, bss
+   fd:     .res 1
+
+   TILES = 40 * 30
+
+   .xram
+   tiles:  .bss TILES
+   .end
+
+   .segment CODE, at=$0200
+   start:  jsr load
+           stz RIA_A
+           stz RIA_X
+           lda #RIA_OP_EXIT
+           sta RIA_OP
+
+   load:   ldx #size(name, name_end)
+   @push:  lda name-1,x            ; the name, last character first
+           sta RIA_XSTACK
+           dex
+           bne @push
+           lda #1                  ; O_RDONLY
+           sta RIA_A
+           stz RIA_X
+           lda #RIA_OP_OPEN
+           sta RIA_OP
+           jsr RIA_SPIN
+           sta fd                  ; the file descriptor
+
+           lda #>tiles             ; where to
+           sta RIA_XSTACK
+           lda #<tiles
+           sta RIA_XSTACK
+           lda #>TILES             ; how many bytes
+           sta RIA_XSTACK
+           lda #<TILES
+           sta RIA_XSTACK
+           lda fd
+           sta RIA_A
+           lda #RIA_OP_READ_XRAM
+           sta RIA_OP
+           jsr RIA_SPIN
+
+           lda fd
+           sta RIA_A
+           lda #RIA_OP_CLOSE
+           sta RIA_OP
+           jmp RIA_SPIN
+
+   name:   .byte "ROM:level2"
+   name_end:
+
+:ref:`Making an API Call <api-call>` explains these steps.
+
+
+Overlays
+========
+
+The code of a game can be larger than the memory for it. **Overlays** are parts
+of a program that use the same memory at different times. A game needs the code
+of only one level at a time, so its levels can be overlays:
+
+.. code-block:: rp6asm
+   :caption: levels.asm
+
+   .include "rp6502.inc"
+
+   .region level, at=$4000, size=$0400
+
+   .overlay castle, in=level, holds=(CASTLE, CASTLE_DATA)
+   .overlay cave, in=level, holds=(CAVE)
+
+   .segment CASTLE
+   castle_run:
+           lda #'A'
+           sta doors
+           lda doors
+           jmp putc
+
+   .segment CASTLE_DATA, bss
+   doors:  .res 1
+
+   .segment CAVE
+   cave_run:
+           lda #'B'
+           jmp putc
+
+``.overlay`` lists the segments that make up an overlay, in the order that they
+have in memory. ``in=`` is the region where the overlay runs. All the overlays
+of a region begin at its first address, because only one of them is there at a
+time. Without ``size=``, the region is as large as its largest overlay. A
+region is either for segments or for overlays.
+
+As with a region, a segment can name its overlay instead, as in ``.segment
+CASTLE, in=castle``. An overlay can also have its own ``end=``, ``min=``,
+``max=``, and ``size=``.
+
+An overlay is not in the region when the program starts. The program copies it
+there when it needs it. So that there is something to copy, the source has to
+say where the bytes of the overlay go. After ``.byte`` or in an ``.asset``, the
+name of an overlay stands for its bytes. The next two sections put them in
+extended RAM, and in files in the ROM.
+
+``.start``, ``.end``, and ``.size`` work after the name of an overlay. The size
+includes all its segments. A segment with ``bss`` at the end of an overlay has
+no bytes to keep, so ``.byte castle`` is shorter than ``castle.size``, by the
+one byte of ``doors``.
+
+
+Overlays in Extended RAM
+------------------------
+
+The bytes of both levels can be in extended RAM, which is loaded before the
+program starts. This is the rest of ``levels.asm``:
+
+.. code-block:: rp6asm
+   :caption: levels.asm, continued
+
+   .xram
+   castle_copy: .byte castle
+   cave_copy: .byte cave
+   .end
+
+   .segment CODE, at=$0200
+   start:  ldy #<castle_copy
+           ldx #>castle_copy
+           jsr load
+           jsr castle_run
+           ldy #<cave_copy
+           ldx #>cave_copy
+           jsr load
+           jsr cave_run
+           stz RIA_A
+           stz RIA_X
+           lda #RIA_OP_EXIT
+           sta RIA_OP
+
+   load:   sty RIA_ADDR0           ; from extended RAM at X and Y
+           stx RIA_ADDR0+1
+           lda #1
+           sta RIA_STEP0
+           lda #>level.start       ; to the region
+           sta to+1
+           ldx #>level.size        ; 4 times 256 bytes
+           ldy #0
+   @loop:  lda RIA_RW0
+           sta to: level.start,y
+           iny
+           bne @loop
+           inc to+1
+           dex
+           bne @loop
+           rts
+
+   putc:   bit RIA_READY
+           bpl putc
+           sta RIA_TX
+           rts
+
+The labels in an overlay are the addresses that it has in the region, where it
+runs. ``castle_copy`` is where its bytes are kept.
+
+
+Overlays in Files
+-----------------
+
+Extended RAM is also needed for pictures and sounds. Overlays that are assets
+stay in the ROM until the program reads them, and extended RAM only needs room
+for one at a time. In the rest of ``levels.asm``, these lines replace the ones
+before ``load``:
+
+.. code-block:: rp6asm
+
+   .asset "castle", castle
+   .asset "cave", cave
+
+   .xram
+   buffer: .bss level.size
+   .end
+
+   .segment ZEROPAGE, at=$00, bss
+   fd:     .res 1
+
+   .segment CODE, at=$0200
+   start:  ldx #size(names, castle_name)
+           jsr read
+           jsr castle_run
+           ldx #size(names, cave_name)
+           jsr read
+           jsr cave_run
+           stz RIA_A
+           stz RIA_X
+           lda #RIA_OP_EXIT
+           sta RIA_OP
+
+   names:  .byte 0, "ROM:castle"
+   castle_name:                    ; the end of the name
+           .byte 0, "ROM:cave"
+   cave_name:
+
+   read:   lda names-1,x           ; the name, last character first
+           beq @open               ; the 0 before the name
+           sta RIA_XSTACK
+           dex
+           bra read
+   @open:  lda #1                  ; O_RDONLY
+           sta RIA_A
+           stz RIA_X
+           lda #RIA_OP_OPEN
+           sta RIA_OP
+           jsr RIA_SPIN
+           sta fd                  ; the file descriptor
+
+           lda #>buffer            ; where to
+           sta RIA_XSTACK
+           lda #<buffer
+           sta RIA_XSTACK
+           lda #>level.size        ; how many bytes, at most
+           sta RIA_XSTACK
+           lda #<level.size
+           sta RIA_XSTACK
+           lda fd
+           sta RIA_A
+           lda #RIA_OP_READ_XRAM
+           sta RIA_OP
+           jsr RIA_SPIN
+
+           lda fd
+           sta RIA_A
+           lda #RIA_OP_CLOSE
+           sta RIA_OP
+           jsr RIA_SPIN
+
+           ldy #<buffer
+           ldx #>buffer
+           jmp load                ; copies the buffer to the region
+
+``read`` makes the same API calls as ``map.asm`` in `Assets`_. Then it goes on
+to ``load``, which copies the level from extended RAM to the region.
+
+
+Private Labels
+--------------
+
+The program must load an overlay before it uses a label in it. ``castle_run``
+and ``cave_run`` are both $4000, so while the cave is loaded, ``jsr
+castle_run`` runs the code of the cave.
+
+``public=`` lists the labels of an overlay that the rest of the program can
+use. The others are private to the overlay, and using one from outside is an
+error:
+
+.. code-block:: rp6asm
+
+   .overlay castle, in=level, holds=(CASTLE, CASTLE_DATA), public=(castle_run)
+
+Now ``sta doors`` works only in ``CASTLE`` and ``CASTLE_DATA``.
+``unsafe(doors)`` uses a private label anyway. ``public=()`` makes all the
+labels private. ``public=`` does the same after the name of a segment.
 
 
 Conditions
@@ -758,6 +1366,18 @@ A ``*`` before a list does the opposite. It gives a macro the values in the
 list, as if they were written with commas between them. Inside a macro with the
 parameter ``*values``, ``push 1, *values`` pushes 1 and then all the values.
 
+A macro can give a name to the registers of a device. This one uses ``xreg``,
+one of the `Registers of the Picocomputer`_, for :ref:`mode 3 <vga-mode-3>`,
+the bitmap:
+
+.. code-block:: rp6asm
+
+   .macro xreg_vga_mode3 *settings
+           xreg 1, 0, 1, 3, *settings
+   .end
+
+           xreg_vga_mode3 2, config, 0
+
 
 Programs in Several Files
 =========================
@@ -792,383 +1412,36 @@ A file can have a ``.segment`` or a ``* =`` of its own. The lines after the
 ``.include`` go on in the segment that the lines before it were in.
 
 
-Registers of the Picocomputer
-=============================
-
-``rp6502.inc`` has names for what a program finds in a Picocomputer:
-
-.. list-table::
-   :widths: 30 70
-   :header-rows: 1
-
-   * - Names
-     - What they are
-   * - ``RIA_TX``, ``RIA_ADDR0``, ...
-     - The :ref:`registers of the RIA <ria-registers>`.
-   * - ``RIA_OP_OPEN``, ...
-     - The operation IDs of the :doc:`API calls <api>`.
-   * - ``RIA_ATTR_PHI2_KHZ``, ...
-     - The :ref:`attributes of the RIA <api-ria-attributes>`.
-   * - ``VIA_PB``, ``VIA_T1CL``, ...
-     - The registers of the 6522 VIA.
-   * - ``IRQ_VECTOR``, ...
-     - The `vectors <Vectors_>`_ of the 6502.
-
-It also has the macro ``xreg``, which sets extended registers. A program uses
-them to set up a device, such as the keyboard, or a video mode. The first three
-values say which register to set: the device, the channel, and the index, as in
-the C function :ref:`xreg() <api-xreg>`. The values after them go to that
-register and the ones that follow it:
-
-.. code-block:: rp6asm
-
-   .include "rp6502.inc"
-
-           xreg 0, 0, 0, $1000     ; the keyboard, at $1000 in extended RAM
-
-The registers of each device are on the :doc:`ria` and :doc:`vga` pages. A
-macro can give them a name. This one is for :ref:`mode 3 <vga-mode-3>`, the
-bitmap:
-
-.. code-block:: rp6asm
-
-   .macro xreg_vga_mode3 *settings
-           xreg 1, 0, 1, 3, *settings
-   .end
-
-           xreg_vga_mode3 2, config, 0
-
-``xreg`` changes A and X, and keeps Y. Afterward, A and X are 0, or $FF if the
-device refused a value.
-
-
-Extended RAM
-============
-
-Pictures, sprites, and sounds go in the 64 KB of extended RAM, outside the
-address space of the 6502. ``space=xram`` puts a segment there. This program
-shows a picture:
-
-.. code-block:: rp6asm
-   :caption: picture.asm
-
-   .include "rp6502.inc"
-
-   .segment GRAPHICS, at=$0000, space=xram
-   picture:
-           .byte file("picture.bin")   ; 320 by 240 pixels, 16 colors
-   config: .byte 0, 0                  ; doesn't repeat across or down
-           .word 0, 0                  ; its place on the canvas
-           .word 320, 240              ; its size
-           .word picture, $FFFF        ; its pixels, the built-in palette
-
-   .segment CODE, at=$0200
-   start:  xreg 1, 0, 0, 1                 ; the 320x240 canvas
-           xreg 1, 0, 1, 3, 2, config, 0   ; mode 3 with 16 colors, plane 0
-   wait:   bra wait
-
-The segment ``GRAPHICS`` is in the ROM, and is loaded into extended RAM before
-the program starts. ``picture`` and ``config`` are addresses in extended RAM.
-:ref:`Mode 3 <vga-mode-3>` describes the values after ``config``.
-
-Instructions such as ``lda`` can't reach extended RAM. A program goes through
-registers of the RIA. Write an address to RIA_ADDR0, and RIA_RW0 is the byte at
-that address. RIA_STEP0 is added to the address after each byte. This moves the
-picture 20 pixels to the right:
-
-.. code-block:: rp6asm
-
-           lda #<(config+2)        ; the first .word of config
-           sta RIA_ADDR0
-           lda #>(config+2)
-           sta RIA_ADDR0+1
-           lda #1
-           sta RIA_STEP0
-           lda #<20
-           sta RIA_RW0
-           lda #>20
-           sta RIA_RW0
-
-
-Structs
-=======
-
-A **struct** describes a group of variables that belong together, such as all
-that a game knows about a ball. The variables in it are its **fields**:
-
-.. code-block:: rp6asm
-
-   .struct Ball
-   x:      .res 2
-   y:      .res 1
-   speed:  .res 1
-   .end
-
-   .segment ZEROPAGE
-   ball:   .res Ball
-
-   .segment CODE
-   move:   clc                     ; x = x + speed
-           lda ball.x
-           adc ball.speed
-           sta ball.x
-           bcc @done
-           inc ball.x+1
-   @done:  rts
-
-``.struct`` only describes a ball and adds nothing to the program. ``.res
-Ball`` makes room for a ball, and then ``ball.speed`` is the address of its
-speed.
-
-After the name of the struct, a field is its distance from the beginning, so
-``Ball.speed`` is 3. ``Ball.size`` is the size of all the fields, 4 bytes.
-``.res Ball * 8`` makes room for 8 balls, one after the other, and X can say
-which one to use:
-
-.. code-block:: rp6asm
-
-   balls:  .res Ball * 8
-
-   faster: ldx #7 * Ball.size      ; the last of the 8 balls
-   @loop:  inc balls+Ball.speed,x
-           txa
-           sec
-           sbc #Ball.size          ; the ball before it
-           tax
-           bpl @loop
-           rts
-
-A field can be a struct too. The fields between ``.union`` and its ``.end`` all
-begin at the same place, which gives the same bytes more than one name:
-
-.. code-block:: rp6asm
-
-   .struct Player
-   ball:   .res Ball
-   .union
-   score:  .res 2
-   .struct
-   score_low:  .res 1
-   score_high: .res 1
-   .end
-   .end
-   .end
-
-   player: .res Player
-
-           lda player.ball.speed
-           lda player.score_high   ; the same byte as player.score+1
-
-
-Assets
-======
-
-An **asset** is a file in the ROM. A program opens it while it runs, so a ROM
-can hold more than fits in memory. This adds the help text of the program and a
-map for its second level:
-
-.. code-block:: rp6asm
-
-   .asset "help", file("help.txt")
-   .asset "level2", file("level2.bin")
-
-The first value is the name of the asset, and the values after it are what is
-in it. They can be anything that ``.byte`` takes. The asset named ``help`` is
-the :ref:`help text of the ROM <sdk-assets>`.
-
-A program opens the second asset as ``ROM:level2``. This program reads the map,
-40 by 30 bytes, into extended RAM:
-
-.. code-block:: rp6asm
-   :caption: map.asm
-
-   .include "rp6502.inc"
-
-   .asset "level2", file("level2.bin")
-
-   .segment ZEROPAGE, at=$00, bss
-   fd:     .res 1
-
-   .segment MAP, at=$0000, space=xram, bss
-   tiles:  .res 40 * 30
-
-   .segment CODE, at=$0200
-   start:  jsr load
-           stz RIA_A
-           stz RIA_X
-           lda #RIA_OP_EXIT
-           sta RIA_OP
-
-   load:   ldx #size(name, name_end)
-   @push:  lda name-1,x            ; the name, last character first
-           sta RIA_XSTACK
-           dex
-           bne @push
-           lda #1                  ; O_RDONLY
-           sta RIA_A
-           stz RIA_X
-           lda #RIA_OP_OPEN
-           sta RIA_OP
-           jsr RIA_SPIN
-           sta fd                  ; the file descriptor
-
-   .for value in [>tiles, <tiles, >MAP.size, <MAP.size]
-           lda #value              ; where to, and how many bytes
-           sta RIA_XSTACK
-   .end
-           lda fd
-           sta RIA_A
-           lda #RIA_OP_READ_XRAM
-           sta RIA_OP
-           jsr RIA_SPIN
-
-           lda fd
-           sta RIA_A
-           lda #RIA_OP_CLOSE
-           sta RIA_OP
-           jmp RIA_SPIN
-
-   name:   .byte "ROM:level2"
-   name_end:
-
-:ref:`Making an API Call <api-call>` explains these steps.
-
-
-Overlays
-========
-
-The code of a game can be larger than the memory for it. **Overlays** are parts
-of a program that use the same memory at different times. A game needs the code
-of only one level at a time, so its levels can be overlays:
-
-.. code-block:: rp6asm
-   :caption: levels.asm
-
-   .include "rp6502.inc"
-
-   .region level, at=$4000, size=$0400
-
-   .segment CASTLE, in=level
-   castle_run:
-           lda #'A'
-           jmp putc
-
-   .segment CAVE, in=level
-   cave_run:
-           lda #'B'
-           jmp putc
-
-   .segment STORAGE, at=$0000, space=xram, holds=(store(CASTLE), store(CAVE))
-
-   .segment CODE, at=$0200
-   .macro load overlay             ; copies an overlay to the region
-           lda #<overlay.load
-           sta RIA_ADDR0
-           lda #>overlay.load
-           sta RIA_ADDR0+1
-           jsr copy
-   .end
-
-   start:  load CASTLE
-           jsr castle_run
-           load CAVE
-           jsr cave_run
-           stz RIA_A
-           stz RIA_X
-           lda #RIA_OP_EXIT
-           sta RIA_OP
-
-   copy:   lda #1
-           sta RIA_STEP0
-           lda #>level.start
-           sta to+1
-           ldx #>level.size        ; 4 times 256 bytes
-           ldy #0
-   @loop:  lda RIA_RW0
-           sta to: level.start,y
-           iny
-           bne @loop
-           inc to+1
-           dex
-           bne @loop
-           rts
-
-   putc:   bit RIA_READY
-           bpl putc
-           sta RIA_TX
-           rts
-
-A **region** is an area of memory that segments share. ``.region`` gives it a
-name and an address, and ``in=`` puts a segment in it. The segments of a region
-all begin at its first address, because only one of them is there at a time. A
-region has the size of its largest segment, or the size that ``size=`` gives.
-Then a segment that doesn't fit is an error. ``.region`` also takes ``after=``,
-``end=``, ``min=``, ``max=``, and ``space=``, which do the same as for a
-segment.
-
-``store()`` keeps the bytes of a segment in another place until they are
-needed. Here, that is extended RAM. The labels in ``CASTLE`` are the addresses
-that it has in the region, where it runs. ``CASTLE.load`` is where its bytes
-are kept, and ``CASTLE.load_size`` is how many there are.
-
-The levels can be assets instead. Leave out ``STORAGE``, and the program reads
-the asset ``ROM:castle`` to the address ``level.start``:
-
-.. code-block:: rp6asm
-
-   .asset "castle", CASTLE
-   .asset "cave", CAVE
-
-The program must load an overlay before it uses a label in it.
-``castle_run`` and ``cave_run`` are both $4000, so while the cave is loaded,
-``jsr castle_run`` runs the code of the cave.
-
-``public=`` lists the labels of a segment that the rest of the program can use.
-The others are private to the segment, and using one from outside is an error:
-
-.. code-block:: rp6asm
-
-   .segment CASTLE, in=level, public=(castle_run)
-   castle_run:
-           lda #'A'
-   castle_print:
-           jmp putc
-
-Now ``jsr castle_print`` works only in ``CASTLE``. ``unsafe(castle_print)``
-uses a private label anyway. ``public=()`` makes all the labels private.
-
-
 Namespaces
 ==========
 
-Two labels can't have the same name, even in two overlays. That is why the
-labels above are ``castle_run`` and ``cave_run``. A **namespace** keeps the
-names in one part of a program apart from the others, so that both levels can
-have a ``run``:
+Two labels can't have the same name, even in two segments or two overlays. A
+**namespace** keeps the names in one part of a program apart from the others.
+Here, the player and the enemies both have a ``move``:
 
 .. code-block:: rp6asm
 
-   .segment CASTLE, in=level
-   .namespace castle
-   run:    lda #'A'
-           jmp putc
+   .namespace player
+   move:   inc column
+           rts
+   column: .byte 0
    .end
 
-   .segment CAVE, in=level
-   .namespace cave
-   run:    lda #'B'
-           jmp putc
+   .namespace enemies
+   move:   dec column
+           rts
+   column: .byte 39
    .end
 
-   .segment CODE
-           jsr castle.run
+           jsr player.move
+           jsr enemies.move
 
 Inside the namespace, its names are used as they are. Outside, the name of the
 namespace and a dot go before them. A namespace is only about names. The
 ``.segment`` still says where the lines go.
 
-A namespace is useful without overlays too. ``public=`` lists the names for the
-rest of the program, as it does for a segment:
+``public=`` lists the names that the rest of the program can use, as it does
+for an overlay:
 
 .. code-block:: rp6asm
 
@@ -1267,7 +1540,7 @@ the same block.
 
 The subroutines go in the segment that the ``.include`` is in, so the
 ``.include`` goes below the ``* =`` or the ``.segment`` for them. If that
-segment is an overlay, they are in memory only while the overlay is.
+segment is in an overlay, they are in memory only while the overlay is.
 
 A program can also replace what is in a weak block with its own. This one has a
 ``putc`` that writes to extended RAM:
@@ -1302,29 +1575,36 @@ A constant outside of a weak block has one value, and to give it another with
 What Is in Memory
 =================
 
-The option ``-m`` prints a table of the memory. This is the one for
-``levels.asm``:
+The option ``-m`` prints a table of the memory. This is the one for the
+``levels.asm`` that keeps its `Overlays`_ in extended RAM:
 
 .. code-block:: text
 
    RAM           bytes    left
    $0000-$00FF     256          (free)
    $0100-$01FF     256          (the stack)
-   $0200-$0251      82          CODE
-   $0252-$3FFF   15790          (free)
-   $4000-$43FF    1024       0  level, a region
-   $4000-$4004       5    1019    CASTLE, kept in STORAGE at $0000
-   $4000-$4004       5    1019    CAVE, kept in STORAGE at $0005
+   $0200-$024B      76          CODE
+   $024C-$3FFF   15796          (free)
+   $4000-$43FF    1024    1012  level, a region
+   $4000-$400B      12    1012    castle, an overlay, in extended RAM
+   $4000-$400A      11              CASTLE
+   $400B-$400B       1              CASTLE_DATA, bss
+   $4000-$4004       5    1019    cave, an overlay, in extended RAM
+   $4000-$4004       5              CAVE
    $4400-$FEFF   47872          (free)
 
-   XRAM          bytes    left
-   $0000-$0009      10          STORAGE
-   $000A-$FFFF   65526          (free)
+   XRAM          bytes
+   $0000-$000A      11          castle_copy
+   $000B-$000F       5          cave_copy
+   $0010-$FFFF   65520          (free)
 
-The column ``left`` shows how many bytes a segment can still grow before it
-reaches its limit. The option ``-l`` puts the same table at the end of the
-listing. The segments that a region or a ``holds=`` contains are indented below
-it.
+The parts of a region or an overlay are indented below it. The column ``left``
+shows how many bytes something can still grow before it reaches its limit.
+After the name of an overlay is where its bytes are kept.
+
+The table of extended RAM has a row for each label. When the ROM has assets, a
+third table shows the size of each one. The option ``-l`` puts the tables at
+the end of the listing.
 
 
 Checks and Warnings
@@ -1357,9 +1637,6 @@ meant. The ROM is still written. These lines give a warning:
    * - ``lda #<table+1``
      - ``lda #<(table+1)``, the low byte of the sum
      - ``lda #(<table)+1``, the low byte plus 1
-   * - ``lda picture``, a label in extended RAM
-     - ``lda RIA_RW0``, with the address of ``picture`` in RIA_ADDR0
-     - ``lda unsafe(picture)``, the byte at the same address in 6502 RAM
 
 
 Counting Cycles

@@ -164,7 +164,7 @@ class Rp6AsmLexer(RegexLexer):
             (r'\$[0-9A-Fa-f_]+|0[xX][0-9A-Fa-f_]+|%[01_]+\b'
              r'|\d[\d_]*(?:\.\d+)?', Number),
             (r'@\w+', Local),
-            # The in= of a .segment is a name like its at=.
+            # The in= of a .segment or an .overlay is a name, not Python.
             (rf'(?<!\.)\b({PYWORD})(?![ \t]*=(?!=))([ \t]*)',
              bygroups(Python, Whitespace)),
             (words(BUILTINS, prefix=r'\b', suffix=r'\b(?=\()'), Name.Builtin),
