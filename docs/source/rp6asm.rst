@@ -12,8 +12,9 @@ An assembler for the Picocomputer
 
    To preview the assembler, copy ``rp6asm.py``, ``rp6asm.inc``, and
    ``rp6502.py`` from the ``tools`` directory of the `BASIC repository
-   <https://github.com/picocomputer/msbasic/tree/main/tools>`__. BASIC itself
-   is written for it.
+   <https://github.com/picocomputer/msbasic/tree/main/tools>`__. For a project
+   that uses CMake, copy ``rp6502.cmake`` too: its ``rp6502_asm()`` adds an
+   assembly source to a ROM. BASIC itself is built this way.
 
 
 Introduction
