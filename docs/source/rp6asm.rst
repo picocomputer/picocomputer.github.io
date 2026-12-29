@@ -38,8 +38,6 @@ Save this as ``hello.asm``:
 
    .include "rp6asm.inc"
 
-           * = $0200
-
    start:  ldx #0
    loop:   lda message,x
            beq done
@@ -122,8 +120,7 @@ the second nearest. An ``@`` label lasts past a colon alone.
    :       bit RIA_READY
            bpl :-
 
-``* =`` sets the address of the lines that follow, and the program starts at
-the label ``start``. `Segments`_ and `Where a Program Starts`_ explain both.
+The program starts at the label ``start``, wherever that is in the source.
 
 
 Numbers and Expressions
@@ -313,86 +310,79 @@ Segments
 ========
 
 A **segment** is a part of a program whose bytes follow one another in memory.
-``* =`` begins a segment at an address. This program has two:
+Segments keep different things apart, such as the instructions and the data
+they work on. ``.segment`` begins a segment, and the lines that follow go in it:
 
 .. code-block:: rp6asm
-   :caption: lives.asm
+   :caption: squares.asm
 
-           * = $00
-   pointer: .res 2
-   lives:   .byte 3
-
-           * = $0200
-   start:  dec lives
+   .segment CODE
+   start:  ldx #5
+           lda squares,x
+           sta screen
    wait:   bra wait
 
-The first segment has variables. They are in zero page, where instructions are
-shorter and faster, and where a pointer for ``lda (pointer),y`` must be.
+   .segment TABLES
+   squares: .byte 0, 1, 4, 9, 16, 25
 
-The second segment has the instructions. It is at $0200 because zero page is
-$0000 to $00FF, and the stack, where ``jsr`` and ``pha`` store bytes, is $0100
-to $01FF. Lines that come before any ``* =`` or ``.segment`` also go to $0200.
+   .segment SCREEN, bss
+   screen: .bss 1200
 
-``* =`` gives an address but no name, so these are **anonymous segments**.
-RP6ASM names them after their addresses, in hexadecimal: ``anon_0000`` and
-``anon_0200``. These names are in the ``.sym`` file, in error messages, and in
-the table of the memory, which the option ``-m`` prints:
+You choose the names. A name that was used before goes back to its segment, and
+the lines that follow are added to its end. This way, a table can be next to the
+subroutine that uses it, and still go in ``TABLES``.
+
+The segments go in memory one after the other, from $0200 on, in the order in
+which they first appear. The option ``-m`` prints where everything went:
 
 .. code-block:: text
 
    RAM           bytes    left
-   $0000-$0002       3          anon_0000
-   $0003-$00FF     253          (free)
+   $0000-$00FF     256          (free)
    $0100-$01FF     256          (the stack)
-   $0200-$0203       4          anon_0200
-   $0204-$FEFF   64764          (free)
+   $0200-$0209      10          CODE
+   $020A-$020F       6          TABLES
+   $0210-$06BF    1200          SCREEN, bss
+   $06C0-$FEFF   63552          (free)
 
-The bytes of both segments are in the ROM and are loaded before the program
-starts. So ``lives`` starts as 3, and ``pointer`` starts as 0. Segments that
-overlap are an error.
+A program with no ``.segment`` is one segment at $0200. Below that are zero
+page, which is $0000 to $00FF, and the stack, where ``jsr`` and ``pha`` store
+bytes, from $0100 to $01FF. RAM ends just before $FF00, as the :ref:`memory map
+<sdk-memory-map>` shows.
 
 
-Named Segments
---------------
+Room for Variables
+------------------
 
-``.segment`` begins a segment that has a name. The first time, the address goes
-after the name. After that, the name alone goes back to the segment, and the
-lines that follow are added to its end:
+A segment with ``bss`` is for variables, and ``.bss`` makes room for them: 1200
+bytes for ``screen``. The segment isn't in the ROM, so its bytes have unknown
+values when the program starts, and the program stores the first values itself.
+``.byte`` and ``.res`` put bytes in the ROM, so they go in the other segments.
+The name comes from early assemblers, and stands for "block started by symbol".
+
+A large buffer is best in a segment with ``bss``, because the ROM stays small.
+These segments go after all the others.
+
+
+Zero Page
+---------
+
+Instructions are shorter and faster for variables in zero page, and a pointer
+for ``lda (pointer),y`` must be there. A segment goes to zero page when its line
+says so:
 
 .. code-block:: rp6asm
 
    .segment ZEROPAGE, at=$00, bss
+   pointer: .bss 2
    lives:  .bss 1
 
-   .segment CODE, at=$0200
+   .segment CODE
    start:  lda #3
            sta lives
-           stz score
-           stz score+1
-   wait:   bra wait
 
-   .segment ZEROPAGE
-   score:  .bss 2                  ; right after lives
-
-You choose the names. ``ZEROPAGE`` and ``CODE`` have no special meaning to
-RP6ASM.
-
-A segment with ``bss`` is for variables, and ``.bss`` makes room for them
-there: 1 byte for ``lives`` and 2 for ``score``. The segment isn't in the ROM,
-so its bytes have unknown values when the program starts, and the program
-stores the first values itself. ``.byte`` and ``.res`` put bytes in the ROM, so
-they go in the other segments. The name comes from early assemblers, and stands
-for "block started by symbol".
-
-A large buffer is best in a segment with ``bss``, because the ROM stays small.
-``after=`` puts a segment where another one ends:
-
-.. code-block:: rp6asm
-
-   .segment BUFFERS, after=CODE, bss
-   buffer: .bss 8192
-
-When the instructions in ``CODE`` change, ``BUFFERS`` moves with its end.
+``at=`` gives the address of a segment. It goes on the first line of the
+segment, and not on the ones that go back to it.
 
 ``.in`` sends only the lines up to its ``.end`` to a segment. A subroutine can
 keep its variables next to its instructions this way:
@@ -411,10 +401,30 @@ keep its variables next to its instructions this way:
            rts
 
 
+Fixed Addresses
+---------------
+
+``* =`` begins a segment at an address, without a name. Older programs begin
+this way:
+
+.. code-block:: rp6asm
+
+           * = $0200
+
+A program like that can be assembled as it is. RP6ASM names such a segment after
+its address, in hexadecimal: ``anon_0200``. That name is in the ``.sym`` file, in
+error messages, and in the table of the memory.
+
+What has an address stays there, and the segments without one go in the first
+free room that is large enough for all of them. Segments that overlap are an
+error.
+
+
 Placing a Segment
 -----------------
 
-These options go after the name of a segment, with commas between them:
+A segment can say more about its place. These options go after its name, with
+commas between them:
 
 .. list-table::
    :widths: 25 75
@@ -454,8 +464,7 @@ After the name of a segment, ``.start`` is its first address, ``.end`` is the
 address after its last byte, and ``.size`` is how many bytes it has. The
 program can use them as numbers, as in ``ldx #ZEROPAGE.size``.
 
-RAM ends just before $FF00, as the :ref:`memory map <sdk-memory-map>` shows.
-``end=`` can put tables there:
+``end=`` can put tables at the end of RAM:
 
 .. code-block:: rp6asm
 
@@ -470,9 +479,6 @@ commands to a table. ``order=1`` puts the lines after all the others in the
 segment, wherever they are in the source, and ``order=-1`` puts them before:
 
 .. code-block:: rp6asm
-
-   .segment COMMANDS, after=CODE
-   .segment CODE                   ; back to the instructions
 
    .in COMMANDS, order=1
            .word 0                 ; marks the end of the table
@@ -510,7 +516,6 @@ source, so the subroutines can come first:
 
 .. code-block:: rp6asm
 
-           * = $0200
    putc:   bit RIA_READY
            bpl putc
            sta RIA_TX
@@ -578,7 +583,7 @@ whatever else it does:
            * = IRQ_VECTOR
            .word tick
 
-   .segment CODE, at=$0200
+   .segment CODE
    start:  lda #RIA_IRQ_VSYNC      ; an interrupt 60 times a second
            sta RIA_IRQ
            cli                     ; let interrupts in
@@ -615,7 +620,7 @@ and which segments go in it, one after the other. At the top of the source, it
 is a map of the memory of the program:
 
 .. code-block:: rp6asm
-   :caption: squares.asm
+   :caption: regions.asm
 
    .region main, at=$0200, max=$8000, holds=(CODE, TABLES, BUFFERS)
 
@@ -760,14 +765,11 @@ December 29, 2026, 15:07:20":
 
    .include "rp6asm.inc"
 
-           * = $0200
    start:  time
            localtime
            strftime "%A, %B %d, %Y, %H:%M:%S%n"
            write_xstack #STDOUT
            exit #0
-
-   .segment RP6ASM, at=$0300
 
 Each line after ``start`` makes an :doc:`API call <api>`. ``time`` returns the
 seconds since 1970, ``localtime`` turns them into a date and a time,
@@ -861,7 +863,7 @@ a time. This gets the size of a file:
            xstack_pull entry, #f_stat_t.size
            lda entry.fsize
 
-   .segment BUFFERS
+   .segment BUFFERS, bss
    entry:  .bss f_stat_t
 
 A time in seconds has 64 bits and also goes on the XSTACK. ``localtime start``
@@ -873,14 +875,17 @@ Where the Routines Go
 ---------------------
 
 Strings, ``xstack_push``, and ``xstack_pull`` use a few short routines, about
-100 bytes in all. A program that uses any of them must say where the segment
-``RP6ASM`` goes. The routines and the strings are in it:
+100 bytes in all. They are in the segment ``RP6ASM``, together with the strings,
+and are left out of a program that doesn't use them. The segment goes after the
+others, like any segment without an address.
+
+They must be in memory when a call is made. In a program with `overlays
+<Overlays_>`_, a line for the segment can put it in a region that is always
+there:
 
 .. code-block:: rp6asm
 
-   .segment RP6ASM, after=CODE
-
-Put it in memory that no `overlay <Overlays_>`_ uses.
+   .segment RP6ASM, in=main
 
 
 Why a Call Failed
@@ -1002,7 +1007,6 @@ extended RAM. This program shows a picture:
            .word picture, $FFFF        ; its pixels, the built-in palette
    .end
 
-           * = $0200
    start:  xreg 1, 0, 0, 1                 ; the 320x240 canvas
            xreg 1, 0, 1, 3, 2, config, 0   ; mode 3 with 16 colors, plane 0
    wait:   bra wait
@@ -1117,9 +1121,6 @@ A program opens the second asset as ``ROM:level2``. This program reads the map,
    tiles:  .bss TILES
    .end
 
-   .segment CODE, at=$0200
-   .segment RP6ASM, after=CODE     ; see API Calls
-
    .segment CODE
    start:  jsr load
            exit #0
@@ -1233,7 +1234,7 @@ program starts. This is the rest of ``levels.asm``:
    cave_copy: .byte cave
    .end
 
-   .segment CODE, at=$0200
+   .segment CODE
    start:  lda #<castle_copy
            sta RIA_ADDR0
            lda #>castle_copy
@@ -1333,9 +1334,6 @@ before ``load``:
    .segment ZEROPAGE, at=$00, bss
    fd:     .bss 1
    count:  .bss 2
-
-   .segment CODE, at=$0200
-   .segment RP6ASM, after=CODE
 
    .segment CODE
    start:  open "ROM:castle", #O_RDONLY
@@ -1663,7 +1661,7 @@ Libraries
 =========
 
 A **library** is a file of subroutines that many programs include. A program
-rarely uses all of them. ``.weak`` leaves out the ones that it doesn't use:
+rarely uses all of them. ``.optional`` leaves out the ones that it doesn't use:
 
 .. code-block:: rp6asm
    :caption: text.asm
@@ -1671,21 +1669,21 @@ rarely uses all of them. ``.weak`` leaves out the ones that it doesn't use:
    .once
    .include "rp6asm.inc"
 
-   .weak
+   .optional
    putc:   bit RIA_READY           ; prints the character in A
            bpl putc
            sta RIA_TX
            rts
    .end
 
-   .weak
+   .optional
    newline: lda #$0D               ; begins a new line
            jsr putc
            lda #$0A
            jmp putc
    .end
 
-   .weak
+   .optional
    puthex: pha                     ; prints A as two hexadecimal digits
            lsr a
            lsr a
@@ -1707,42 +1705,54 @@ This program uses the library:
 
    .include "rp6asm.inc"
 
-           * = $0200
    start:  lda #$C0
            jsr puthex
            exit #0
 
    .include "text.asm"
 
-A **weak block** is the lines from ``.weak`` to its ``.end``. It goes in the
-program only when something in the program uses a name that it defines. The
-program uses ``puthex``, and ``puthex`` uses ``putc``, so these two blocks go
-in. Nothing uses ``newline``, so its block is left out. Give each subroutine a
-block of its own. Data that nothing else uses, such as ``digits``, belongs in
-the same block.
+The lines from ``.optional`` to its ``.end`` go in the program only when
+something in the program uses a name that they define. The program uses
+``puthex``, and ``puthex`` uses ``putc``, so both go in. Nothing uses
+``newline``, so it is left out. Give each subroutine an ``.optional`` of its own.
+Data that nothing else uses, such as ``digits``, belongs with its subroutine.
 
-The subroutines go in the segment that the ``.include`` is in, so the
-``.include`` goes below the ``* =`` or the ``.segment`` for them. If that
-segment is in an overlay, they are in memory only while the overlay is.
-
-A program can also replace what is in a weak block with its own. This one has a
-``putc`` that writes to extended RAM:
+The subroutines go in the segment that the ``.include`` is in. With ``.in``, a
+library has a segment of its own, and it doesn't matter where the program
+includes it:
 
 .. code-block:: rp6asm
 
-   .include "text.asm"
-
-   putc:   sta RIA_RW0
+   .optional
+   .in TEXT
+   putc:   bit RIA_READY
+           bpl putc
+           sta RIA_TX
            rts
+   .end
+   .end
 
-The ``putc`` of the library is left out, and ``puthex`` uses the one of the
-program. When a program defines a label of a weak block, the whole block is
-left out. A program that has its own ``puthex`` and also uses ``digit`` must
-define ``digit`` too.
+``TEXT`` goes in memory after the segments of the program. A program that wants
+it elsewhere has a ``.segment`` line for it, such as ``.segment TEXT, in=main``.
 
-A constant in a weak block is a default. When the program defines the same
-constant, only that value is replaced, and the rest of the block stays. The
-option ``-D`` replaces it too:
+
+Defaults
+--------
+
+A **weak** definition is one that the program can replace. In a library, it is a
+default:
+
+.. code-block:: rp6asm
+   :caption: menu.asm
+
+   .weak
+   MENU_COLOR = 14
+   .end
+
+``MENU_COLOR`` is 14, unless the program that includes ``menu.asm`` has a line
+such as ``MENU_COLOR = 10``. Then it is 10 in the library too. The option ``-D``
+replaces it as well. With this in the source of a game, ``-D PLAYERS=2`` makes a
+game for two:
 
 .. code-block:: rp6asm
 
@@ -1750,9 +1760,11 @@ option ``-D`` replaces it too:
    PLAYERS = 1
    .end
 
-This is a game for one player, and ``-D PLAYERS=2`` makes it a game for two.
-A constant outside of a weak block has one value, and to give it another with
-``-D`` is an error.
+A constant that is not weak has one value, and giving it another with ``-D`` is
+an error.
+
+A subroutine can be weak too. When the program has a label of the same name,
+all the lines from ``.weak`` to its ``.end`` are left out.
 
 
 What Is in Memory
@@ -2005,10 +2017,10 @@ Options
      - Names the ROM. Without it, ``hello.asm`` makes ``hello.rp6502``. The
        other files take the name of the ROM.
    * - ``-D NAME=value``
-     - Defines a constant, or replaces one that is in a
-       `weak block <Libraries_>`_. Without ``=value``, it is 1. In a shell such
-       as bash or PowerShell, put single quotes around a value with a ``$``, as
-       in ``-D 'SPEED=$41'``. Otherwise the shell changes the value.
+     - Defines a constant, or replaces a weak one, as `Defaults`_ describes.
+       Without ``=value``, it is 1. In a shell such as bash or PowerShell, put
+       single quotes around a value with a ``$``, as in ``-D 'SPEED=$41'``.
+       Otherwise the shell changes the value.
    * - ``-I DIRECTORY``
      - Adds a directory where ``.include`` and ``import`` look for files. It
        can be given more than once.
