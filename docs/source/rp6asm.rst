@@ -294,9 +294,9 @@ A backslash in text starts an **escape sequence**, which stands for one
 character. ``\n`` is a line feed, ``\"`` is a double quote, and ``\\`` is a
 backslash. Escape sequences work between single quotes too, so ``'\n'`` is 10.
 
-Any of the values can be a list. Lists are **flattened**: what is in them goes
-in the program as if it were written with commas, also when it is in a list
-inside a list.
+A value after ``.byte``, ``.word``, or ``.dword`` can be a list. Lists are
+**flattened**: what is in them goes in the program as if it were written with
+commas, also when it is in a list inside a list.
 
 .. code-block:: rp6asm
 
@@ -618,7 +618,7 @@ whatever else it does:
    wait:   lda seconds
            cmp #10
            bne wait
-           ria_exit #0                 ; after 10 seconds
+           ria_exit #0             ; after 10 seconds
 
    tick:   bit RIA_IRQ             ; reading it ends the request
            dec frames
@@ -1852,7 +1852,8 @@ doesn't show:
 
    .assert size(colors, colors_end) == 4, "there must be 4 colors"
 
-In a function of Python, ``error("message")`` does the same.
+In a function of Python, ``error("message")`` does the same, and
+``warning("message")`` gives a warning.
 
 A **warning** is about a line that can be assembled but may not do what you
 meant. The ROM is still written. These lines give a warning:
@@ -2097,10 +2098,11 @@ Options
 Reserved Names
 ==============
 
-These names have a meaning already, so a label, a constant, a macro, or
-anything else in the source of a program can't have them. Another name is easy
+These names have a meaning already, so a label, a constant, a macro, a segment,
+or a namespace can't have them. Another name is easy
 to make: ``Map`` and ``level_map`` are different from ``map``, and a local
-label such as ``@next`` can have any of them.
+label such as ``@next`` can have any of them. The field of a struct can have any
+but the keywords.
 
 The keywords of Python:
 
@@ -2139,7 +2141,12 @@ The functions of RP6ASM:
 The exceptions of Python, such as ``KeyError``, and its constants ``Ellipsis``
 and ``NotImplemented`` are reserved too.
 
-``a``, ``x``, and ``y`` are the registers of the 6502, in capitals too.
+``a``, ``x``, and ``y`` are the registers of the 6502, in capitals too. A macro
+can't have the name of a 6502 instruction either.
+
+A program that includes ``rp6asm.inc`` can't define its names again: the
+registers, the errno names, and the API calls, such as ``time``, ``remove``, and
+``rename``.
 
 
 Index
@@ -2183,7 +2190,7 @@ Index
      - `Data`_
    * - ``.elif``, ``.else``
      - `Conditions`_
-   * - ``error()``
+   * - ``error()``, ``warning()``
      - `Checks and Warnings`_
    * - ``file()``
      - `Data`_, `Values from Python`_

@@ -752,8 +752,8 @@ ISATTY
 
    :C proto: unistd.h
    :param fildes: File descriptor.
-   :returns: 1 for the console. 0 for any other file descriptor, and for a
-      closed one, which sets errno.
+   :returns: 1 for the console, and 0 for any other file descriptor. For a
+      closed one, 0 in C, or -1 in assembly.
    :errno: EBADF
 
 
@@ -1211,7 +1211,7 @@ RLN_POKE
 
    :C proto: rp6502.h
    :param poke: String to send to the line editor, with a length of at
-      most 512.
+      most 512 in C, or 255 in assembly.
    :returns: 0. -1 on error.
    :errno: EBUSY, EINVAL
 
@@ -1230,8 +1230,8 @@ TIME_GET
    1970-01-01T00:00:00Z. llvm-mos has 64-bit integers, and its ``time_t``
    is a ``long long``. cc65 has integers of at most 32 bits, so its
    ``time_t`` is an ``unsigned long``, and its ``time()`` fails with
-   ERANGE when the seconds do not fit. `Chaining API Calls`_, in the ABI
-   section, shows how a cc65 program keeps all 64 bits of the time.
+   ERANGE when the seconds do not fit. A cc65 program keeps all 64 bits
+   when it leaves the time on the XSTACK, as `Chaining API Calls`_ describes.
 
    :C proto: time.h
    :returns: In C, the current time, or -1 on error. In assembly, 0, or -1 on
@@ -1438,8 +1438,8 @@ STRFTIME
    Anything else after a ``%`` is copied as it is.
 
    :C proto: time.h
-   :returns: Length of the result. 0 on error, or when the result is empty or
-      does not fit.
+   :returns: Length of the result. 0 when the result is empty or does not fit.
+      On error, 0 in C, or -1 in assembly.
    :errno: EINVAL
 
 
@@ -1559,8 +1559,8 @@ IRQ
    - ``RIA_IRQ_VSYNC``, bit 7, at each increment of the `VSYNC`_ register.
    - ``RIA_IRQ_SIGINT``, bit 6, when a terminal of the :ref:`console
      manifold <term-console-manifold>` sends Ctrl-C.
-   - ``RIA_IRQ_OP``, bit 5, when an API call finishes. EXIT and
-     DROP_XSTACK do not count. Turn this interrupt on before you begin
+   - ``RIA_IRQ_OP``, bit 5, when an API call finishes. `EXIT`_
+     and `DROP`_ do not count. Turn this interrupt on before you begin
      making calls.
 
    ``ria_irq_write()`` enables the interrupt of each event whose bit is 1
@@ -1878,6 +1878,10 @@ This call of ``ria_attr_set`` runs the 6502 at 4 MHz:
            jsr RIA_SPIN
            bmi failed
 
+``xreg`` is the only call that differs. Its last value goes on the XSTACK too, 16
+bits like the ones before it, and ``RIA_A`` and ``RIA_X`` carry nothing. Its
+operation ID is $01.
+
 ``val`` is an ``int32``, but 4000 fits in 16 bits, so the example pushes only
 two bytes, as `Short Stacking`_ describes.
 
@@ -2042,7 +2046,10 @@ file this way needs no buffer for the data:
    #pragma optimize (pop)
 
 A cc65 program needs a chain of time calls to keep all 64 bits of the time,
-because its 32-bit ``time_t`` cannot hold them.
+because its 32-bit ``time_t`` cannot hold them. It makes the calls of
+`TIME_GET`_ and `LOCALTIME`_ and leaves their data on the XSTACK. Then it pushes
+the format with its 0, calls `STRFTIME`_, and pops as many bytes as that call
+returns.
 
 Any call that returns seconds, `TIME_GET`_ or `MKTIME`_, chains into
 `GMTIME`_, `LOCALTIME`_, or `TIME_SET`_. Any call that returns a
