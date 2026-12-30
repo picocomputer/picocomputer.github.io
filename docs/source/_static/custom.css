@@ -1,14 +1,20 @@
 /* Furo gives a description 0.125rem of space under its signature, which runs
    the two together where the signature is a whole line of code. */
-dl[class]:not(.option-list):not(.field-list):not(.footnote):not(.glossary):not(.simple).c.function dd > :first-child {
+dl[class]:not(.option-list):not(.field-list):not(.footnote):not(.glossary):not(.simple).c.function dd > :first-child,
+dl.asm > dd > :first-child {
     margin-top: 0.75rem;
 }
 
-/* ABI and lib are parser attributes, from c_id_attributes in conf.py. They
-   are the only bare spans directly inside a signature, every other token
-   being wrapped in a type or name span first, so they can be set apart from
-   the C they sit in front of. */
-dl.c.function > dt.sig > span.pre {
+/* A call has a C and an ASM declaration, each with its label. C is a parser
+   attribute, from c_id_attributes in conf.py. It is the only bare span
+   directly inside a signature, every other token being wrapped in a type or
+   name span first. */
+dl.c.function > dt.sig > span.pre,
+dl.asm > dt.sig::before {
+    display: inline-block;
+    min-width: 1.9em;
+    text-align: center;
+    text-indent: 0;
     font-size: var(--font-size--small--3);
     font-weight: 600;
     letter-spacing: 0.06em;
@@ -19,6 +25,21 @@ dl.c.function > dt.sig > span.pre {
     padding: 0.1em 0.4em;
     margin-right: 0.2em;
     vertical-align: 0.1em;
+}
+dl.asm > dt.sig::before {
+    content: "ASM";
+    margin-right: 0.75em;
+}
+dl.asm > dt.sig .descclassname {
+    color: inherit;
+    font-weight: inherit;
+}
+/* The two are separate descriptions, so the space between them is taken out. */
+dl.c.function:has(+ dl.asm) {
+    margin-bottom: 0;
+}
+dl.c.function + dl.asm {
+    margin-top: 0;
 }
 
 /* The Links toctree in index.rst carries only text, so each link is given

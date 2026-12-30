@@ -106,7 +106,7 @@ hold the vectors of the 6502 and work as RAM.
    * - $FFEC
      - XSTACK
      - Writing pushes a byte on the `Extended Stack (XSTACK)`_, and
-       reading pulls one.
+       reading pops one.
    * - | $FFED -
        | $FFEE
      - ERRNO
@@ -272,7 +272,7 @@ Extended Stack (XSTACK)
 
 The XSTACK is a 512-byte stack in the RIA that carries the arguments and
 the returned data of API calls. The C library handles it for a C program.
-An assembly program pushes and pulls bytes on it, as :ref:`Making an API
+An assembly program pushes and pops bytes on it, as :ref:`Making an API
 Call <api-call>` shows. Reading the XSTACK when it is empty returns zeros.
 
 

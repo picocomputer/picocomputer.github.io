@@ -24,6 +24,7 @@ extensions = [
     'sphinx_inline_tabs',
     'sphinxext.opengraph',
     'ext',      # docs/software/ext.py
+    'asm_directive',    # docs/software/asm_directive.py
 ]
 exclude_patterns = []
 templates_path = ['_templates']
@@ -37,7 +38,7 @@ html_logo = '_static/logo.png'
 html_favicon = '_static/favicon.ico'
 pygments_style = 'a11y_pygments.github_light.style.Theme'
 pygments_dark_style = 'a11y_pygments.github_dark.style.Theme'
-c_id_attributes = ['ABI', 'lib']
+c_id_attributes = ['C']
 
 html_static_path = ['_static']
 html_extra_path = ['_extra']
