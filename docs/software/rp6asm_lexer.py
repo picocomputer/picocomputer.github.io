@@ -83,12 +83,14 @@ def assembly(prefix, end, comment):
         # After any word but an opcode, brackets can span lines.
         prefix + 'arguments': [
             (rf'(?={end}|;)', Text, '#pop'),
+            (r'[rRbBfF]{0,2}"""', String, 'triple-string'),
             operand_label,
             (r'[(\[{]', Punctuation, 'bracket'),
             include(prefix + 'operand'),
         ],
         prefix + 'value': [
             (rf'(?={end}|;)', Text, '#pop'),
+            (r'[rRbBfF]{0,2}"""', String, 'triple-string'),
             (r'[(\[{]', Punctuation, 'bracket'),
             include('expression'),
         ],
@@ -96,7 +98,6 @@ def assembly(prefix, end, comment):
         prefix + 'assigned': [
             (rf'(?={end}|;)', Text, '#pop'),
             (r'#.*', Comment.Single),
-            (r'[rRbBfF]{0,2}"""', String, 'triple-string'),
             include(prefix + 'value'),
         ],
     }

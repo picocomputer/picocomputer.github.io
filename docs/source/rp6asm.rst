@@ -6,14 +6,11 @@ An assembler for the Picocomputer
 
 .. warning::
 
-   RP6ASM is in development, and this page is a draft. The assembler is not
-   part of the SDK yet, and anything here can change. To write assembly for the
-   Picocomputer today, use one of the compilers of the :doc:`sdk`.
+   RP6ASM is beta, and this page is a draft. Anything here can change.
 
-   To preview the assembler, copy ``rp6asm.py``, ``rp6asm.inc``, and
-   ``rp6502.py`` from the ``tools`` directory of the `BASIC repository
-   <https://github.com/picocomputer/msbasic/tree/main/tools>`__. For a project
-   that uses CMake, copy ``rp6502.cmake`` too, and see `CMake Projects`_.
+RP6ASM is part of the :doc:`sdk`, in the ``tools`` directory of a project. To
+add it to an older project, :ref:`update the tools <sdk-updating-tools>`.
+`CMake Projects`_ shows how to build with it.
 
 
 Introduction
@@ -73,10 +70,12 @@ Lines and Labels
 ================
 
 A line can hold a label, an instruction with its operand, and a comment, which
-starts with a semicolon. Indentation is up to you.
+starts with a semicolon. Indentation is up to you. A line that is only a
+comment can also start with ``#``, as in Python.
 
 .. code-block:: rp6asm
 
+   # The counter of the main loop
    count:  inx                     ; a label, an instruction, a comment
 
 A **label** names an address, the place in memory of what follows it. A label
@@ -293,6 +292,25 @@ A word that starts with a dot is an instruction to the assembler, not to the
 A backslash in text starts an **escape sequence**, which stands for one
 character. ``\n`` is a line feed, ``\"`` is a double quote, and ``\\`` is a
 backslash. Escape sequences work between single quotes too, so ``'\n'`` is 10.
+
+Text between ``"""`` can take several lines, as in Python. The line breaks and
+the spaces are part of the text, so it is most useful with a function that turns
+it into something else. This one makes a byte from each row of a picture:
+
+.. code-block:: rp6asm
+
+   def pixels(text):
+       return [int(row.replace("#", "1").replace(".", "0"), 2)
+               for row in text.split()]
+
+   ship:   .byte pixels("""
+               ...##...
+               ..####..
+               .######.
+               ##.##.##
+               """)
+
+`Values from Python`_ tells more about functions.
 
 A value after ``.byte``, ``.word``, or ``.dword`` can be a list. Lists are
 **flattened**: what is in them goes in the program as if it were written with
