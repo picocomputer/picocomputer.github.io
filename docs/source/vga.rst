@@ -511,6 +511,14 @@ of 128 or more makes the color opaque. This is opaque red:
           .word ((((\b) >> 3) << 11) | (((\g) >> 3) << 6) | (((\alpha) >> 7) << 5) | ((\r) >> 3))
       .endm
 
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      def COLOR_FROM_RGBA(r, g, b, alpha):
+          return b >> 3 << 11 | g >> 3 << 6 | alpha >> 7 << 5 | r >> 3
+
 In 1-, 2-, 4-, and 8-bit color, a pixel holds an index into a palette.
 In 16-bit color, each pixel is its own color, and the VGA system ignores
 the palette. A palette is an array of colors:
@@ -580,6 +588,20 @@ ANSI palette in this chart:
       ; ANSI_GRAY(k) is 16 for k = 0, 231 + k for k = 1 to 24, and 231 for
       ; k = 25: black, then #080808 to #EEEEEE in steps of #0A0A0A, then
       ; white.
+
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      def ANSI_CUBE(r, g, b):
+          """r, g, and b are 0 to 5, for the levels 0, 95, 135, 175, 215, and 255."""
+          return 16 + r * 36 + g * 6 + b
+
+      def ANSI_GRAY(k):
+          """k is 0 to 25: black, then #080808 to #EEEEEE in steps of #0A0A0A, then
+          white."""
+          return 16 if k == 0 else 231 + k % 25
 
 
 .. _vga-canvas:
@@ -659,6 +681,23 @@ This call selects the 320x240 canvas:
       .macro xreg_vga_canvas canvas
           xreg $1, $0, $00, \canvas
       .endm
+
+      CANVAS_CONSOLE = 0
+      CANVAS_320X240 = 1
+      CANVAS_320X180 = 2
+      CANVAS_640X480 = 3
+      CANVAS_640X360 = 4
+      CANVAS_320X200 = 5
+      CANVAS_640X400 = 6
+
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      .macro xreg_vga_canvas *settings
+              xreg $1, $0, $00, *settings
+      .end
 
       CANVAS_CONSOLE = 0
       CANVAS_320X240 = 1
@@ -749,6 +788,15 @@ again, it moves to the new plane and scanlines.
       .macro xreg_vga_mode0 values:vararg
           xreg $1, $0, $01, 0, \values
       .endm
+
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      .macro xreg_vga_mode0 *settings
+              xreg $1, $0, $01, 0, *settings
+      .end
 
 
 .. _vga-mode-1:
@@ -1032,6 +1080,63 @@ color byte of the two 4-bit depths.
       MODE1_16BPP_DATA_BG_COLOR   = 4
       MODE1_16BPP_DATA_SIZE       = 6
 
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      .macro xreg_vga_mode1 *settings
+              xreg $1, $0, $01, 1, *settings
+      .end
+
+      MODE1_1BPP  = $00
+      MODE1_4BPPR = $01
+      MODE1_4BPP  = $02
+      MODE1_8BPP  = $03
+      MODE1_16BPP = $04
+
+      MODE1_8X8  = $00
+      MODE1_8X16 = $08
+
+      .struct mode1_config_t
+      x_wrap:           .res 1
+      y_wrap:           .res 1
+      x_pos_px:         .res 2
+      y_pos_px:         .res 2
+      width_chars:      .res 2
+      height_chars:     .res 2
+      xram_data_ptr:    .res 2
+      xram_palette_ptr: .res 2
+      xram_font_ptr:    .res 2
+      .end
+
+      .struct mode1_1bpp_data_t
+      glyph_code:       .res 1
+      .end
+
+      .struct mode1_4bppr_data_t
+      glyph_code:       .res 1
+      fg_bg_index:      .res 1
+      .end
+
+      .struct mode1_4bpp_data_t
+      glyph_code:       .res 1
+      bg_fg_index:      .res 1
+      .end
+
+      .struct mode1_8bpp_data_t
+      glyph_code:       .res 1
+      fg_index:         .res 1
+      bg_index:         .res 1
+      .end
+
+      .struct mode1_16bpp_data_t
+      glyph_code:       .res 1
+      user_data:        .res 1
+      fg_color:         .res 2
+      bg_color:         .res 2
+      .end
+
 Glyphs are 8x8 or 8x16. For the built-in font, set ``xram_font_ptr`` to
 $FFFF. Its first 128 glyphs are the lower half of code page 437, the IBM
 PC character set: ASCII, with symbols in place of the control codes. The
@@ -1296,6 +1401,49 @@ the top left.
       MODE2_CONFIG_XRAM_TILE_PTR    = 14
       MODE2_CONFIG_SIZE             = 16
 
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      .macro xreg_vga_mode2 *settings
+              xreg $1, $0, $01, 2, *settings
+      .end
+
+      MODE2_1BPP = $00
+      MODE2_2BPP = $01
+      MODE2_4BPP = $02
+      MODE2_8BPP = $03
+
+      MODE2_8X8   = $00
+      MODE2_16X16 = $08
+
+      MODE2_CUSTOM  = $1000
+      MODE2_HDOUBLE = $2000
+      MODE2_VDOUBLE = $4000
+
+      def MODE2_SIZE(width, height):
+          return MODE2_CUSTOM | (height // 4 - 1) << 8 | (width // 4 - 1) << 4
+
+      def MODE2_TILE(bpp, side):
+          """The bytes of a tile, as in .bss MODE2_TILE(4, 8) * 256."""
+          return side * bpp // 8 * side
+
+      def MODE2_CUSTOM_TILE(bpp, width, height):
+          return (width * bpp + 7) // 8 * height
+
+      .struct mode2_config_t
+      x_wrap:           .res 1
+      y_wrap:           .res 1
+      x_pos_px:         .res 2
+      y_pos_px:         .res 2
+      width_tiles:      .res 2
+      height_tiles:     .res 2
+      xram_data_ptr:    .res 2
+      xram_palette_ptr: .res 2
+      xram_tile_ptr:    .res 2
+      .end
+
 Tiles are 8x8 or 16x16, stored one after another. ``MODE2_TILE``
 declares the type of a tile from its color depth and size:
 ``typedef MODE2_TILE(4, 8) tile_t;`` is a 4-bit color tile of size 8x8.
@@ -1478,6 +1626,36 @@ The configuration structure is ``mode3_config_t``:
       MODE3_CONFIG_XRAM_DATA_PTR    = 10
       MODE3_CONFIG_XRAM_PALETTE_PTR = 12
       MODE3_CONFIG_SIZE             = 14
+
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      .macro xreg_vga_mode3 *settings
+              xreg $1, $0, $01, 3, *settings
+      .end
+
+      MODE3_1BPP  = $00
+      MODE3_2BPP  = $01
+      MODE3_4BPP  = $02
+      MODE3_8BPP  = $03
+      MODE3_16BPP = $04
+
+      MODE3_REVERSE_BITS = $08
+      MODE3_HDOUBLE      = $10
+      MODE3_VDOUBLE      = $20
+
+      .struct mode3_config_t
+      x_wrap:           .res 1
+      y_wrap:           .res 1
+      x_pos_px:         .res 2
+      y_pos_px:         .res 2
+      width_px:         .res 2
+      height_px:        .res 2
+      xram_data_ptr:    .res 2
+      xram_palette_ptr: .res 2
+      .end
 
 The bitmap is stored row by row from the top, and each row starts on a
 new byte:
@@ -1748,6 +1926,54 @@ A sprite later in the array covers the sprites before it.
       MODE4_ASPRITE_LOG_SIZE             = 18
       MODE4_ASPRITE_HAS_OPACITY_METADATA = 19
       MODE4_ASPRITE_SIZE                 = 20
+
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      .macro xreg_vga_mode4 *settings
+              xreg $1, $0, $01, 4, *settings
+      .end
+
+      MODE4_AFFINE = $01
+
+      MODE4_A00 = 0 * 2
+      MODE4_A01 = 1 * 2
+      MODE4_B0  = 2 * 2
+      MODE4_A10 = 3 * 2
+      MODE4_A11 = 4 * 2
+      MODE4_B1  = 5 * 2
+
+      def MODE4_OPACITY_METADATA(start, end, solid):
+          """A value for .dword."""
+          return bool(solid) << 31 | start << 16 | end
+
+      def MODE4_IMAGE(log_size):
+          """The bytes of an image, for .bss."""
+          side = 1 << log_size
+          return side * side * 2
+
+      def MODE4_IMAGE_WITH_METADATA(log_size):
+          side = 1 << log_size
+          return side * side * 2 + side * 4
+
+      .struct mode4_sprite_t
+      x_pos_px:         .res 2
+      y_pos_px:         .res 2
+      xram_sprite_ptr:  .res 2
+      log_size:         .res 1
+      has_opacity_metadata: .res 1
+      .end
+
+      .struct mode4_asprite_t
+      transform:        .res 12
+      x_pos_px:         .res 2
+      y_pos_px:         .res 2
+      xram_sprite_ptr:  .res 2
+      log_size:         .res 1
+      has_opacity_metadata: .res 1
+      .end
 
 A mode 4 image is always square, with sides of 2 to the power
 ``log_size`` pixels, from 1 to 128. For example,
@@ -2117,6 +2343,61 @@ holds more than 512 colors:
       MODE5_CSPRITE_ATTRIBUTES      = 9
       MODE5_CSPRITE_SIZE            = 10
 
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      .macro xreg_vga_mode5 *settings
+              xreg $1, $0, $01, 5, *settings
+      .end
+
+      MODE5_1BPP = $00
+      MODE5_2BPP = $01
+      MODE5_4BPP = $02
+      MODE5_8BPP = $03
+
+      MODE5_8X8     = $00
+      MODE5_16X16   = $08
+      MODE5_32X32   = $10
+      MODE5_64X64   = $18
+      MODE5_128X128 = $20
+      MODE5_256X256 = $28
+      MODE5_512X512 = $30
+      MODE5_CUSTOM  = $38
+
+      MODE5_HFLIP   = $10
+      MODE5_VFLIP   = $20
+      MODE5_HDOUBLE = $40
+      MODE5_VDOUBLE = $80
+
+      def MODE5_IMAGE(bpp, side):
+          """The bytes of an image, for .bss."""
+          return side * bpp // 8 * side
+
+      def MODE5_SIZE(width, height):
+          """A value for .byte."""
+          return (height // 4 - 1) << 4 | width // 4 - 1
+
+      def MODE5_CUSTOM_IMAGE(bpp, width, height):
+          return (width * bpp + 7) // 8 * height
+
+      .struct mode5_sprite_t
+      x_pos_px:         .res 2
+      y_pos_px:         .res 2
+      xram_sprite_ptr:  .res 2
+      palette_ptr:      .res 2
+      .end
+
+      .struct mode5_csprite_t
+      x_pos_px:         .res 2
+      y_pos_px:         .res 2
+      xram_sprite_ptr:  .res 2
+      palette_ptr:      .res 2
+      width_height:     .res 1
+      attributes:       .res 1
+      .end
+
 ``typedef MODE5_IMAGE(4, 16) image_t;`` declares a 4-bit color image of
 size 16x16. An image has the same format as a :ref:`mode 2 <vga-mode-2>`
 tile of the same size and color depth. To make a tile into a sprite,
@@ -2197,7 +2478,7 @@ canvas.
 
       #define xreg_vga_mode6(...) xreg(0x1, 0x0, 0x01, 6, __VA_ARGS__)
 
-.. tab:: cc65
+.. tab:: ca65
 
    .. code-block:: ca65
       :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
@@ -2215,6 +2496,15 @@ canvas.
       .macro xreg_vga_mode6 values:vararg
           xreg $1, $0, $01, 6, \values
       .endm
+
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      .macro xreg_vga_mode6 *settings
+              xreg $1, $0, $01, 6, *settings
+      .end
 
 
 .. _vga-video-timing:

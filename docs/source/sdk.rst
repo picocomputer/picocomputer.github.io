@@ -605,12 +605,13 @@ To add support for a device to your program, copy its code block from
 the :doc:`ria` or :doc:`vga` page into the file. Each code block is
 labeled ``xram.h`` or ``xram.inc`` and holds the structure of the device,
 its constants, and the macros for its extended register (XREG). Choose
-the C, ca65, or llvm-mc tab, then use the "Copy to clipboard" button in the
-corner of the code block. Then add a member for the device to the
-layout.
+the C, ca65, llvm-mc, or RP6ASM tab, then use the "Copy to clipboard" button in
+the corner of the code block. Then add a member for the device to the
+layout. :doc:`rp6asm` has no layout: a line with ``.bss`` in ``.xram`` makes
+room for the device.
 
-The compiler supplies ``rp6502.h`` for C and ``rp6502.inc`` for assembly.
-They provide the API calls, including ``xreg()`` and the XRAM functions,
+The compiler supplies ``rp6502.h`` for C and ``rp6502.inc`` for assembly, and
+RP6ASM supplies ``rp6asm.inc``. They provide the API calls, including ``xreg()`` and the XRAM functions,
 but none of the XRAM structures, so your copy is the only definition the
 program uses. Register numbers, field offsets, and sizes never change, so
 a change to the SDK never breaks your copy. Only names can change in the
@@ -722,6 +723,36 @@ A type marked ``/* layout */`` is a block that goes in
 
       .endif
 
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc
+
+      .once
+      .include "rp6asm.inc"
+
+      KEYBOARD_NO_KEY      = 0
+      KEYBOARD_NUM_LOCK    = 1
+      KEYBOARD_CAPS_LOCK   = 2
+      KEYBOARD_SCROLL_LOCK = 3
+
+      .macro KEYBOARD_PRESSED keys, code
+              lda keys + (code >> 3)
+              and #1 << (code & 7)
+      .end
+
+      .macro xreg_ria_keyboard *settings
+              xreg $0, $0, $00, *settings
+      .end
+
+      .struct keyboard_t
+      keys:   .res 32
+      .end
+
+      .xram
+      XRAM_KEYBOARD: .bss keyboard_t
+      .end
+
 Each ``XRAM_`` symbol is the XRAM address of one member of the layout.
 Use these symbols for every XRAM address in the program. The build and
 the tests use them too, as `program symbols <Program Symbols_>`_. This
@@ -767,6 +798,20 @@ presses a key.
       1:  lda RIA_RW0
           and #(1 << KEYBOARD_NO_KEY)
           bne 1b
+
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+
+              xreg_ria_keyboard XRAM_KEYBOARD
+              lda #<XRAM_KEYBOARD
+              sta RIA_ADDR0
+              lda #>XRAM_KEYBOARD
+              sta RIA_ADDR0+1
+              stz RIA_STEP0
+      :       lda RIA_RW0
+              and #1 << KEYBOARD_NO_KEY
+              bne :-
 
 
 Program Symbols

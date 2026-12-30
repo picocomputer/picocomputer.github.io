@@ -776,7 +776,8 @@ register and the ones that follow it:
 
            xreg 0, 0, 0, $1000     ; the keyboard, at $1000 in extended RAM
 
-The registers of each device are on the :doc:`ria` and :doc:`vga` pages.
+The registers of each device are on the :doc:`ria` and :doc:`vga` pages, with
+code to copy in the RP6ASM tab.
 
 ``xreg`` changes A and X, and keeps Y. Afterward, A and X are 0, or $FF if the
 device refused a value.

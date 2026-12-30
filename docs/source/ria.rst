@@ -221,7 +221,8 @@ steps forward or backward through XRAM. Portal 0 is ADDR0, RW0, and
 STEP0, and portal 1 is ADDR1, RW1, and STEP1.
 
 This example points portal 0 at $1000 and writes two bytes, $12 to $1000
-and $34 to $1001, with the register names from ``rp6502.inc``:
+and $34 to $1001, with the register names from ``rp6502.inc``, which are
+the same in ``rp6asm.inc``:
 
 .. tab:: ca65
 
@@ -253,6 +254,21 @@ and $34 to $1001, with the register names from ``rp6502.inc``:
       sta RIA_RW0 ; $1000
       lda #$34
       sta RIA_RW0 ; $1001
+
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+
+      lda #<$1000
+      sta RIA_ADDR0
+      lda #>$1000
+      sta RIA_ADDR0+1
+      lda #1
+      sta RIA_STEP0
+      lda #$12
+      sta RIA_RW0             ; $1000
+      lda #$34
+      sta RIA_RW0             ; $1001
 
 In C, the ``xram0_`` and ``xram1_`` functions of :ref:`Extended Memory
 <api-extended-memory>` read and write XRAM through portal 0 and portal 1.
@@ -434,6 +450,29 @@ lights.
 
       KEYBOARD_KEYS = 0
       KEYBOARD_SIZE = 32
+
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      KEYBOARD_NO_KEY      = 0
+      KEYBOARD_NUM_LOCK    = 1
+      KEYBOARD_CAPS_LOCK   = 2
+      KEYBOARD_SCROLL_LOCK = 3
+
+      .macro KEYBOARD_PRESSED keys, code
+              lda keys + (code >> 3)
+              and #1 << (code & 7)
+      .end
+
+      .macro xreg_ria_keyboard *settings
+              xreg $0, $0, $00, *settings
+      .end
+
+      .struct keyboard_t
+      keys:   .res 32
+      .end
 
 These are the standard USB keycodes, the same numbers that the USB
 Implementers Forum gives them in its HID Usage Tables. Copy the names a
@@ -1160,6 +1199,243 @@ program needs, or the whole block:
 
       .endif
 
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: hidkeys.inc
+
+      .once
+
+      HID_KEY_A = $04
+      HID_KEY_B = $05
+      HID_KEY_C = $06
+      HID_KEY_D = $07
+      HID_KEY_E = $08
+      HID_KEY_F = $09
+      HID_KEY_G = $0A
+      HID_KEY_H = $0B
+      HID_KEY_I = $0C
+      HID_KEY_J = $0D
+      HID_KEY_K = $0E
+      HID_KEY_L = $0F
+      HID_KEY_M = $10
+      HID_KEY_N = $11
+      HID_KEY_O = $12
+      HID_KEY_P = $13
+      HID_KEY_Q = $14
+      HID_KEY_R = $15
+      HID_KEY_S = $16
+      HID_KEY_T = $17
+      HID_KEY_U = $18
+      HID_KEY_V = $19
+      HID_KEY_W = $1A
+      HID_KEY_X = $1B
+      HID_KEY_Y = $1C
+      HID_KEY_Z = $1D
+
+      HID_KEY_1 = $1E
+      HID_KEY_2 = $1F
+      HID_KEY_3 = $20
+      HID_KEY_4 = $21
+      HID_KEY_5 = $22
+      HID_KEY_6 = $23
+      HID_KEY_7 = $24
+      HID_KEY_8 = $25
+      HID_KEY_9 = $26
+      HID_KEY_0 = $27
+
+      HID_KEY_ENTER         = $28
+      HID_KEY_ESCAPE        = $29
+      HID_KEY_BACKSPACE     = $2A
+      HID_KEY_TAB           = $2B
+      HID_KEY_SPACE         = $2C
+      HID_KEY_MINUS         = $2D
+      HID_KEY_EQUAL         = $2E
+      HID_KEY_BRACKET_LEFT  = $2F
+      HID_KEY_BRACKET_RIGHT = $30
+      HID_KEY_BACKSLASH     = $31
+      HID_KEY_EUROPE_1      = $32
+      HID_KEY_SEMICOLON     = $33
+      HID_KEY_APOSTROPHE    = $34
+      HID_KEY_GRAVE         = $35
+      HID_KEY_COMMA         = $36
+      HID_KEY_PERIOD        = $37
+      HID_KEY_SLASH         = $38
+
+      HID_KEY_CAPS_LOCK = $39
+      HID_KEY_F1        = $3A
+      HID_KEY_F2        = $3B
+      HID_KEY_F3        = $3C
+      HID_KEY_F4        = $3D
+      HID_KEY_F5        = $3E
+      HID_KEY_F6        = $3F
+      HID_KEY_F7        = $40
+      HID_KEY_F8        = $41
+      HID_KEY_F9        = $42
+      HID_KEY_F10       = $43
+      HID_KEY_F11       = $44
+      HID_KEY_F12       = $45
+
+      HID_KEY_PRINT_SCREEN = $46
+      HID_KEY_SCROLL_LOCK  = $47
+      HID_KEY_PAUSE        = $48
+      HID_KEY_INSERT       = $49
+      HID_KEY_HOME         = $4A
+      HID_KEY_PAGE_UP      = $4B
+      HID_KEY_DELETE       = $4C
+      HID_KEY_END          = $4D
+      HID_KEY_PAGE_DOWN    = $4E
+      HID_KEY_ARROW_RIGHT  = $4F
+      HID_KEY_ARROW_LEFT   = $50
+      HID_KEY_ARROW_DOWN   = $51
+      HID_KEY_ARROW_UP     = $52
+
+      HID_KEY_NUM_LOCK        = $53
+      HID_KEY_KEYPAD_DIVIDE   = $54
+      HID_KEY_KEYPAD_MULTIPLY = $55
+      HID_KEY_KEYPAD_SUBTRACT = $56
+      HID_KEY_KEYPAD_ADD      = $57
+      HID_KEY_KEYPAD_ENTER    = $58
+      HID_KEY_KEYPAD_1        = $59
+      HID_KEY_KEYPAD_2        = $5A
+      HID_KEY_KEYPAD_3        = $5B
+      HID_KEY_KEYPAD_4        = $5C
+      HID_KEY_KEYPAD_5        = $5D
+      HID_KEY_KEYPAD_6        = $5E
+      HID_KEY_KEYPAD_7        = $5F
+      HID_KEY_KEYPAD_8        = $60
+      HID_KEY_KEYPAD_9        = $61
+      HID_KEY_KEYPAD_0        = $62
+      HID_KEY_KEYPAD_DECIMAL  = $63
+
+      HID_KEY_EUROPE_2     = $64
+      HID_KEY_APPLICATION  = $65
+      HID_KEY_POWER        = $66
+      HID_KEY_KEYPAD_EQUAL = $67
+
+      HID_KEY_F13 = $68
+      HID_KEY_F14 = $69
+      HID_KEY_F15 = $6A
+      HID_KEY_F16 = $6B
+      HID_KEY_F17 = $6C
+      HID_KEY_F18 = $6D
+      HID_KEY_F19 = $6E
+      HID_KEY_F20 = $6F
+      HID_KEY_F21 = $70
+      HID_KEY_F22 = $71
+      HID_KEY_F23 = $72
+      HID_KEY_F24 = $73
+
+      HID_KEY_EXECUTE     = $74
+      HID_KEY_HELP        = $75
+      HID_KEY_MENU        = $76
+      HID_KEY_SELECT      = $77
+      HID_KEY_STOP        = $78
+      HID_KEY_AGAIN       = $79
+      HID_KEY_UNDO        = $7A
+      HID_KEY_CUT         = $7B
+      HID_KEY_COPY        = $7C
+      HID_KEY_PASTE       = $7D
+      HID_KEY_FIND        = $7E
+      HID_KEY_MUTE        = $7F
+      HID_KEY_VOLUME_UP   = $80
+      HID_KEY_VOLUME_DOWN = $81
+
+      HID_KEY_LOCKING_CAPS_LOCK   = $82
+      HID_KEY_LOCKING_NUM_LOCK    = $83
+      HID_KEY_LOCKING_SCROLL_LOCK = $84
+      HID_KEY_KEYPAD_COMMA        = $85
+      HID_KEY_KEYPAD_EQUAL_SIGN   = $86
+
+      HID_KEY_KANJI1 = $87
+      HID_KEY_KANJI2 = $88
+      HID_KEY_KANJI3 = $89
+      HID_KEY_KANJI4 = $8A
+      HID_KEY_KANJI5 = $8B
+      HID_KEY_KANJI6 = $8C
+      HID_KEY_KANJI7 = $8D
+      HID_KEY_KANJI8 = $8E
+      HID_KEY_KANJI9 = $8F
+
+      HID_KEY_LANG1 = $90
+      HID_KEY_LANG2 = $91
+      HID_KEY_LANG3 = $92
+      HID_KEY_LANG4 = $93
+      HID_KEY_LANG5 = $94
+      HID_KEY_LANG6 = $95
+      HID_KEY_LANG7 = $96
+      HID_KEY_LANG8 = $97
+      HID_KEY_LANG9 = $98
+
+      HID_KEY_ALTERNATE_ERASE  = $99
+      HID_KEY_SYSREQ_ATTENTION = $9A
+      HID_KEY_CANCEL           = $9B
+      HID_KEY_CLEAR            = $9C
+      HID_KEY_PRIOR            = $9D
+      HID_KEY_RETURN           = $9E
+      HID_KEY_SEPARATOR        = $9F
+      HID_KEY_OUT              = $A0
+      HID_KEY_OPER             = $A1
+      HID_KEY_CLEAR_AGAIN      = $A2
+      HID_KEY_CRSEL_PROPS      = $A3
+      HID_KEY_EXSEL            = $A4
+
+      HID_KEY_KEYPAD_00                  = $B0
+      HID_KEY_KEYPAD_000                 = $B1
+      HID_KEY_THOUSANDS_SEPARATOR        = $B2
+      HID_KEY_DECIMAL_SEPARATOR          = $B3
+      HID_KEY_CURRENCY_UNIT              = $B4
+      HID_KEY_CURRENCY_SUBUNIT           = $B5
+      HID_KEY_KEYPAD_LEFT_PARENTHESIS    = $B6
+      HID_KEY_KEYPAD_RIGHT_PARENTHESIS   = $B7
+      HID_KEY_KEYPAD_LEFT_BRACE          = $B8
+      HID_KEY_KEYPAD_RIGHT_BRACE         = $B9
+      HID_KEY_KEYPAD_TAB                 = $BA
+      HID_KEY_KEYPAD_BACKSPACE           = $BB
+      HID_KEY_KEYPAD_A                   = $BC
+      HID_KEY_KEYPAD_B                   = $BD
+      HID_KEY_KEYPAD_C                   = $BE
+      HID_KEY_KEYPAD_D                   = $BF
+      HID_KEY_KEYPAD_E                   = $C0
+      HID_KEY_KEYPAD_F                   = $C1
+      HID_KEY_KEYPAD_XOR                 = $C2
+      HID_KEY_KEYPAD_CARET               = $C3
+      HID_KEY_KEYPAD_PERCENT             = $C4
+      HID_KEY_KEYPAD_LESS_THAN           = $C5
+      HID_KEY_KEYPAD_GREATER_THAN        = $C6
+      HID_KEY_KEYPAD_AMPERSAND           = $C7
+      HID_KEY_KEYPAD_DOUBLE_AMPERSAND    = $C8
+      HID_KEY_KEYPAD_VERTICAL_BAR        = $C9
+      HID_KEY_KEYPAD_DOUBLE_VERTICAL_BAR = $CA
+      HID_KEY_KEYPAD_COLON               = $CB
+      HID_KEY_KEYPAD_HASH                = $CC
+      HID_KEY_KEYPAD_SPACE               = $CD
+      HID_KEY_KEYPAD_AT                  = $CE
+      HID_KEY_KEYPAD_EXCLAMATION         = $CF
+      HID_KEY_KEYPAD_MEMORY_STORE        = $D0
+      HID_KEY_KEYPAD_MEMORY_RECALL       = $D1
+      HID_KEY_KEYPAD_MEMORY_CLEAR        = $D2
+      HID_KEY_KEYPAD_MEMORY_ADD          = $D3
+      HID_KEY_KEYPAD_MEMORY_SUBTRACT     = $D4
+      HID_KEY_KEYPAD_MEMORY_MULTIPLY     = $D5
+      HID_KEY_KEYPAD_MEMORY_DIVIDE       = $D6
+      HID_KEY_KEYPAD_PLUS_MINUS          = $D7
+      HID_KEY_KEYPAD_CLEAR               = $D8
+      HID_KEY_KEYPAD_CLEAR_ENTRY         = $D9
+      HID_KEY_KEYPAD_BINARY              = $DA
+      HID_KEY_KEYPAD_OCTAL               = $DB
+      HID_KEY_KEYPAD_DECIMAL_2           = $DC
+      HID_KEY_KEYPAD_HEXADECIMAL         = $DD
+
+      HID_KEY_CONTROL_LEFT  = $E0
+      HID_KEY_SHIFT_LEFT    = $E1
+      HID_KEY_ALT_LEFT      = $E2
+      HID_KEY_GUI_LEFT      = $E3
+      HID_KEY_CONTROL_RIGHT = $E4
+      HID_KEY_SHIFT_RIGHT   = $E5
+      HID_KEY_ALT_RIGHT     = $E6
+      HID_KEY_GUI_RIGHT     = $E7
+
 .. _ria-mouse:
 
 Mouse
@@ -1281,6 +1557,30 @@ input, read the mouse from an interrupt handler every 8 ms or faster.
       MOUSE_PAN     = 4
       MOUSE_PAD     = 5
       MOUSE_SIZE    = 6
+
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      MOUSE_BUTTON_LEFT     = $01
+      MOUSE_BUTTON_RIGHT    = $02
+      MOUSE_BUTTON_MIDDLE   = $04
+      MOUSE_BUTTON_BACKWARD = $08
+      MOUSE_BUTTON_FORWARD  = $10
+
+      .macro xreg_ria_mouse *settings
+              xreg $0, $0, $01, *settings
+      .end
+
+      .struct mouse_t
+      buttons: .res 1
+      x:      .res 1
+      y:      .res 1
+      wheel:  .res 1
+      pan:    .res 1
+      pad:    .res 1                  ; alignment, unused
+      .end
 
 
 .. _ria-tablet:
@@ -1409,6 +1709,40 @@ writes at most once every millisecond, so that third read is clean.
           txa
       4:
           rts
+
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+
+      .segment BUFFERS, bss
+      tablet: .bss tablet_pointer_t
+
+      .segment CODE
+
+      ; Read the block again to check that the host did not write it during the
+      ; read. Writes are at least 1 ms apart, so a third read will not overlap one.
+      tablet_read:
+              lda #1
+              sta RIA_STEP0
+              jsr @read
+              jsr @read
+              beq @done               ; Done when the two reads match, else read a third time
+      @read:  lda #<XRAM_TABLET
+              sta RIA_ADDR0
+              lda #>XRAM_TABLET
+              sta RIA_ADDR0+1
+              ldx #0
+              ldy #0
+      @loop:  lda RIA_RW0
+              cmp tablet,y
+              beq @same
+              inx                     ; A byte changed
+      @same:  sta tablet,y
+              iny
+              cpy #tablet_pointer_t.size
+              bne @loop
+              txa
+      @done:  rts
 
 Each coordinate is 12 bits. ``x_lo`` and ``y_lo`` hold the low eight bits,
 and ``yx_hi`` holds the top four bits of y in its upper half and the top
@@ -1615,6 +1949,61 @@ VGA terminal still selects and pastes text. To turn that off, clear
 
       TABLET_SIZE = TABLET_CONTACT + TABLET_CONTACTS * TABLET_CONTACT_SIZE
       TABLET_POINTER_SIZE = TABLET_CONTACT + TABLET_CONTACT_SIZE
+
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      TABLET_CONTACTS = 8
+
+      TABLET_FLAG_LEFT     = $01
+      TABLET_FLAG_RIGHT    = $02
+      TABLET_FLAG_MIDDLE   = $04
+      TABLET_FLAG_BACKWARD = $08
+      TABLET_FLAG_FORWARD  = $10
+      TABLET_FLAG_HOVER    = $80
+
+      TABLET_STATUS_SHARED = $01
+
+      TABLET_CURSOR_OFF         = 0
+      TABLET_CURSOR_ARROW       = 1
+      TABLET_CURSOR_CROSSHAIR   = 2
+      TABLET_CURSOR_IBEAM       = 3
+      TABLET_CURSOR_HAND        = 4
+      TABLET_CURSOR_RESIZE_EW   = 5
+      TABLET_CURSOR_RESIZE_NS   = 6
+      TABLET_CURSOR_RESIZE_NWSE = 7
+      TABLET_CURSOR_RESIZE_NESW = 8
+      TABLET_CURSOR_MOVE        = 9
+      TABLET_CURSOR_NOT_ALLOWED = 10
+
+      .macro xreg_ria_tablet *settings
+              xreg $0, $0, $03, *settings
+      .end
+
+      .struct tablet_contact_t
+      flags:  .res 1
+      y_lo:   .res 1
+      x_lo:   .res 1
+      yx_hi:  .res 1
+      .end
+
+      .struct tablet_pointer_t
+      cursor: .res 1
+      status: .res 1
+      wheel:  .res 1
+      pan:    .res 1
+      contact: .res tablet_contact_t
+      .end
+
+      .struct tablet_t
+      cursor: .res 1
+      status: .res 1
+      wheel:  .res 1
+      pan:    .res 1
+      contact: .res tablet_contact_t * TABLET_CONTACTS
+      .end
 
 
 .. _ria-gamepads:
@@ -1949,6 +2338,73 @@ Here's what each field holds:
 
       GAMEPAD_SIZE = GAMEPAD_PLAYER + GAMEPAD_PLAYERS * GAMEPAD_PLAYER_SIZE
 
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      GAMEPAD_PLAYERS = 4
+
+      GAMEPAD_DPAD_UP    = $01
+      GAMEPAD_DPAD_DOWN  = $02
+      GAMEPAD_DPAD_LEFT  = $04
+      GAMEPAD_DPAD_RIGHT = $08
+
+      GAMEPAD_FEAT_TYPE_MASK   = $30
+      GAMEPAD_TYPE_UNKNOWN     = $00
+      GAMEPAD_TYPE_WESTERN     = $10
+      GAMEPAD_TYPE_EASTERN     = $20
+      GAMEPAD_TYPE_PLAYSTATION = $30
+      GAMEPAD_FEAT_STICKS      = $40
+      GAMEPAD_FEAT_CONNECTED   = $80
+
+      GAMEPAD_LSTICK_UP    = $01
+      GAMEPAD_LSTICK_DOWN  = $02
+      GAMEPAD_LSTICK_LEFT  = $04
+      GAMEPAD_LSTICK_RIGHT = $08
+      GAMEPAD_RSTICK_UP    = $10
+      GAMEPAD_RSTICK_DOWN  = $20
+      GAMEPAD_RSTICK_LEFT  = $40
+      GAMEPAD_RSTICK_RIGHT = $80
+
+      GAMEPAD_BTN0_A  = $01
+      GAMEPAD_BTN0_B  = $02
+      GAMEPAD_BTN0_C  = $04
+      GAMEPAD_BTN0_X  = $08
+      GAMEPAD_BTN0_Y  = $10
+      GAMEPAD_BTN0_Z  = $20
+      GAMEPAD_BTN0_L1 = $40
+      GAMEPAD_BTN0_R1 = $80
+
+      GAMEPAD_BTN1_L2     = $01
+      GAMEPAD_BTN1_R2     = $02
+      GAMEPAD_BTN1_SELECT = $04
+      GAMEPAD_BTN1_START  = $08
+      GAMEPAD_BTN1_HOME   = $10
+      GAMEPAD_BTN1_L3     = $20
+      GAMEPAD_BTN1_R3     = $40
+
+      .macro xreg_ria_gamepad *settings
+              xreg $0, $0, $02, *settings
+      .end
+
+      .struct gamepad_player_t
+      dpad:   .res 1
+      sticks: .res 1
+      btn0:   .res 1
+      btn1:   .res 1
+      lx:     .res 1
+      ly:     .res 1
+      rx:     .res 1
+      ry:     .res 1
+      l2:     .res 1
+      r2:     .res 1
+      .end
+
+      .struct gamepad_t
+      player: .res gamepad_player_t * GAMEPAD_PLAYERS
+      .end
+
 
 .. _ria-psg:
 
@@ -2209,6 +2665,39 @@ logarithmic scale. A rate is how long a full change of volume takes:
 
       PSG_SIZE = PSG_CHANNEL + PSG_CHANNELS * PSG_CHANNEL_SIZE
 
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      PSG_CHANNELS = 8
+
+      PSG_WAVE_SINE     = $00
+      PSG_WAVE_SQUARE   = $10
+      PSG_WAVE_SAWTOOTH = $20
+      PSG_WAVE_TRIANGLE = $30
+      PSG_WAVE_NOISE    = $40
+
+      PSG_GATE = $01
+
+      .macro xreg_ria_psg *settings
+              xreg $0, $1, $00, *settings
+      .end
+
+      .struct psg_channel_t
+      freq:   .res 2
+      duty:   .res 1
+      attack: .res 1
+      decay:  .res 1
+      release_wave: .res 1
+      pan_gate: .res 1
+      reserved: .res 1
+      .end
+
+      .struct psg_t
+      channel: .res psg_channel_t * PSG_CHANNELS
+      .end
+
 
 .. _ria-opl2:
 
@@ -2318,6 +2807,19 @@ interrupts, and status register. Time music with the VIA's timers or
 
       OPL_REG  = 0
       OPL_SIZE = 256
+
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc (see :ref:`XRAM Memory Map <sdk-xram-memory-map>`)
+
+      .macro xreg_ria_opl *settings
+              xreg $0, $1, $01, *settings
+      .end
+
+      .struct opl_t
+      reg:    .res 256
+      .end
 
 
 .. _ria-pcm:
