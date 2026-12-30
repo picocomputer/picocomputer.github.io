@@ -274,33 +274,31 @@ Adapter Protocol can do source-level debugging of 6502 code. The
 :doc:`sdk` covers the VS Code side, which the project template already
 configures.
 
-Both compilers support breakpoints on a source line, conditional and
-hit-count breakpoints, logpoints, breakpoints on a function or an
-instruction, watchpoints on data, stepping in and over and out, a call
-stack with file and line, locals and globals and registers, watch and
-hover expressions, assignment to a variable, reading and writing memory,
-and disassembly.
+C and :doc:`rp6asm` programs have breakpoints on a source line, a function, or
+an instruction, watchpoints on data, and logpoints. You can step in, over, and
+out, see the call stack, the variables and the registers, use watch and hover
+expressions, change a variable, read and write memory, and disassemble.
 
-The limitations depend on which compiler you chose.
+A breakpoint can have a condition, such as ``lives == 3``, and a hit count,
+such as ``5``, or ``%3`` for every third time. In a condition or a watch, the
+name of a variable is its value, ``$A`` is a register, and hex is ``0xFF``. A
+breakpoint whose condition has an error stops the program, and the Debug
+Console says what is wrong.
 
-cc65 emits no DWARF, so the adapter reads the debug file ld65 writes
-instead. That file carries no C type information, so widths are inferred
-from how the symbols sit in memory, and it describes no call frames, so
-the call stack is walked by inspection rather than read. A parameter
-passed in a register does not appear at all, and locals are trustworthy
-where you stopped rather than part-way through an expression.
+You can set a breakpoint in an :ref:`overlay <rp6asm-overlays>` before the
+program loads it. In the debugger, the addresses of XRAM begin at $10000, so
+XRAM $1000 is $11000.
 
-llvm-mos emits ELF with DWARF, so variables are typed, arrays and structs
-and pointers expand, and the call stack is read rather than guessed.
+What the debugger knows depends on the language:
 
-Neither offers XRAM or XSTACK as variable scopes. Use the memory views.
-
-Fuller DWARF for llvm-mos is being worked on upstream. The `DWARF
-overview <https://llvm-mos.org/wiki/DWARF_overview>`__ on the llvm-mos
-wiki describes the work, and the code is on the numbered
-``feature/debug`` branches of `the fork it's developed in
-<https://github.com/johnwbyrd/llvm-mos/branches/all?query=feature%2Fdebug>`__.
-Nothing is released, so trying it means building LLVM from source.
+- For llvm-mos, variables have their C types, so arrays, structs, and pointers
+  expand. An optimized program can keep a variable in a register, or not at
+  all, and the debugger says so. A ``Debug`` build keeps more of them.
+- For cc65, the debugger knows the size of a variable and not its type, so a
+  struct does not expand. cc65 does not record calls either, so the debugger
+  works out the call stack from what is on the stack, and it can be wrong.
+- For RP6ASM, structs expand, and the call stack is exact. It ends early at a
+  routine that changes the stack in a way that the assembler can't follow.
 
 .. _emu-overlay:
 
@@ -310,9 +308,10 @@ The on-screen debugger
 ``--debug`` opens the machine debugger over the emulated screen: the CPU
 and VIA with their pins, the RIA's registers, an audio scope,
 disassembly, execution history, breakpoints, a stopwatch, memory editors
-for RAM and XRAM and XSTACK, a memory heatmap, and the linker's segments.
-The Options menu sets window and UI scale and the theme, and it shows the
-loaded ROM's own help.
+for RAM and XRAM and XSTACK, a memory heatmap, and a map of the program in
+memory. The map has a row for each region of overlays, where the overlay that
+is loaded is bright. The Options menu sets window and UI scale and the theme,
+and it shows the loaded ROM's own help.
 
 .. _emu-dap:
 
@@ -322,13 +321,13 @@ The Debug Adapter Protocol
 ``--dap`` speaks DAP on stdio. There is no port to connect to; the editor
 launches the emulator and talks to it over the pipe.
 
-The launch request takes ``program``, ``args``, and optionally ``elf`` or
-``dbg`` to name the debug information. ``stopOnEntry`` breaks
-before the first instruction. ``stopOnExit`` is on by default and keeps
-the session alive after the program ends, so the final screen remains on
-display. The program's ``stdout`` and ``stderr`` reach the Debug Console
-as output events of those two categories, so VS Code shows ``stderr`` in
-red.
+The launch request takes ``program``, ``args``, and optionally ``elf``, the
+path of the ELF file with the debug information. Without it, that is the
+``.elf`` file beside the program. ``stopOnEntry`` breaks before the first
+instruction. ``stopOnExit`` is on by default and keeps the session alive after
+the program ends, so the final screen remains on display. The program's
+``stdout`` and ``stderr`` reach the Debug Console as output events of those two
+categories, so VS Code shows ``stderr`` in red.
 
 
 .. _emu-scripting:
@@ -364,17 +363,19 @@ happens. Its budget is the largest number of frames that it runs. When the
 budget runs out, the line fails, so a script that waits for something that
 never happens ends instead of hanging. The default budget is 600 frames, ten
 seconds of the machine's time. ``run`` and ``wav`` run the number of frames in
-their argument. Every other command runs no frames, so ``expect``, ``peek``,
-and the other checks read the machine as it is at that line.
+their argument, and ``call`` runs until its routine returns. Every other
+command runs no frames, so ``expect``, ``peek``, and the other checks read the
+machine as it is at that line.
 
 One command per line. ``#`` at the start of a word, outside quotes, starts a
 comment. Text is always in double quotes and takes the C escapes, so ``\n`` is
 a newline, ``\\`` and ``\"`` are themselves, and ``\x03`` or ``\3`` is a
 control byte. Hex takes up to two digits and octal up to three. A program can
 write a zero byte, so ``wait`` and ``expect`` take ``\0``, and no other string
-can hold one. A number is an expression, such as ``255``, ``$FF``, or
+can hold one. A number is an expression, such as ``255``, ``$FF``, ``'h'``, or
 ``XRAM_PSG+5``. Spaces separate a command's arguments, so an expression with
-spaces must be in parentheses, as in ``xram:(XRAM_PSG + 5)``. See `Symbols and
+spaces must be in parentheses, as in ``dump uint8(scores) (8 * 2)``. After
+``wait``, ``expect``, ``expect-not``, and ``eval`` it needs none. See `Symbols and
 expressions`_.
 
 Text is UTF-8, and so is what ``wait`` and ``expect`` search, converted
@@ -405,11 +406,17 @@ UTF-8, so ``"caf\xC3\xA9"`` is ``"café"``.
      - Let exactly that many frames elapse, one VSYNC each. Default 1.
    * - ``wait [stdout|stderr|console] "text" [frames]``
      - Run until it appears on that stream, stdout if none is named.
-   * - ``wait [xram:|ram:]<addr> <byte> [frames]``
-     - Run until that byte reads that value. The byte is read once a
-       frame, at the boundary.
+   * - ``wait <expression> [frames]``
+     - Run until the expression is true, as in ``wait uint8(lives) < 3``.
+       It is checked once a frame.
+   * - ``wait at <address> [frames]``
+     - Run until the 6502 gets to the instruction at that address, and
+       stop there. The next command that runs frames continues from it.
    * - ``wait exit [frames]``
      - Run until the program exits.
+   * - ``call <address> [a] [x] [y]``
+     - Run a routine of the program until it returns. See `Calling a
+       Routine`_.
    * - ``type "text" [frames]``
      - Type it. ``\r`` is Enter, ``\t`` is Tab. The text is UTF-8,
        converted to the machine's code page, so a byte that is not UTF-8
@@ -464,6 +471,10 @@ UTF-8, so ``"caf\xC3\xA9"`` is ``"café"``.
        separately. The line editor's echo of typed text is only on the
        console, but a program that echoes its own input writes that echo
        to stdout.
+   * - ``expect <expression>``,
+       ``expect-not <expression>``
+     - Check that the expression is true, or that it is not, as in
+       ``expect uint16(score) == 437``.
    * - ``expect exit <code>``,
        ``expect-not exit <code>``
      - Check the exit code of the program. The check fails while the
@@ -478,22 +489,24 @@ UTF-8, so ``"caf\xC3\xA9"`` is ``"café"``.
      - Drop what the program printed on that stream after the last match,
        or on all three streams without a stream name. ``load`` keeps the
        captured output, so discard it before you start a program again.
-   * - ``peek [xram:|ram:]<addr> <byte>...``
-     - Compare memory.
-   * - ``poke [xram:|ram:|bus:|xbus:]<addr> <byte>...``
-     - Write memory. The program reads what you wrote, so a test can
-       skip ahead to the state it needs to exercise. Each byte goes to
-       the next address.
-   * - ``dump [xram:|ram:]<addr> [count]``
-     - Print memory as hex.
+   * - ``eval <expression>``
+     - Print the value of the expression.
+   * - ``peek <memory> <number>...``
+     - Compare memory with the numbers, one after the other, as in
+       ``peek uint8(board) 1 2 0``. See `Memory`_.
+   * - ``poke <memory> <number>...``
+     - Write the numbers to memory, one after the other. The program
+       reads what you wrote, so a test can skip ahead to the state it
+       needs to exercise.
+   * - ``dump <memory> [count]``
+     - Print that many numbers, default 1, as bytes in hex, so ``dump
+       uint16(score) 2`` prints four bytes.
    * - ``status``
      - Print the status of the machine on one line.
    * - ``profile start``,
-       ``profile stop``
-     - Start counting the branches that the 6502 runs, from zero, and
-       stop counting.
-   * - ``profile dump "file"``
-     - Write the counts as text.
+       ``profile stop``,
+       ``profile dump "file"``
+     - Count the instructions that the 6502 runs. See `Profiling`_.
    * - ``crc``
      - Print the screen as a CRC-32.
    * - ``mark``,
@@ -510,8 +523,8 @@ UTF-8, so ``"caf\xC3\xA9"`` is ``"café"``.
      - Save the whole machine to a file, and load it back.
    * - ``load "path"``
      - Boot a program. The machine must be stopped, since loading writes
-       the memory a running program is using. The new program's ``.sym``
-       replaces the symbols.
+       the memory a running program is using. The names in expressions are
+       then those of the new program.
    * - ``seed <n>``
      - Set the seed of the random numbers that the program draws, 0 to
        4294967295. The program gets the new stream at its next draw, and a
@@ -526,43 +539,6 @@ UTF-8, so ``"caf\xC3\xA9"`` is ``"café"``.
        ``.sav``.
    * - ``reply [on|off]``
      - Answer every command on stdout. See `Driving it from a program`_.
-   * - ``let name = expr``
-     - Set a variable that later lines can use in numbers. See `Symbols
-       and expressions`_.
-
-An address is in the 6502's address space, RAM at $0000-$FEFF, the VIA
-at $FFD0-$FFDF and the RIA at $FFE0-$FFFF, unless ``xram:`` puts it in
-XRAM. ``ram:`` is the same as no prefix. The part after the prefix can be
-an expression, as in ``xram:XRAM_PSG+5``. Nothing answers at
-$FF00-$FFCF, so an address there is an error. ``peek``, ``dump`` and
-``wait`` find a register as a read would, without what the read does,
-so RX keeps its byte, XSTACK keeps its top and IRQ keeps its flags.
-``poke`` sets what a read finds and does nothing else. With ``bus:``,
-``poke`` stores the byte the way the program does, so a register does
-what a store to it does: ``poke bus:$FFE1 $41`` sends an ``A`` to stdout.
-``xbus:`` writes XRAM the way RW0 and RW1 write it, so the PSG or OPL
-hears a byte written to its block, which ``poke xram:`` changes without
-telling it.
-
-``profile start`` counts the branch instructions that the 6502 runs from
-then on: BPL, BMI, BVC, BVS, BCC, BCS, BNE, BEQ, BRA, BBR, and BBS.
-``profile dump`` writes a line for each branch that ran, in order of
-address: the address of the branch in hex, the number of times it ran,
-and the number of times it was taken.
-
-.. code-block:: text
-
-  profile start
-  type "RUN\r"
-  wait "DONE"
-  profile stop
-  profile dump "branches.txt"
-
-.. code-block:: text
-
-  BD88 1001 1
-  BD9E 1000 1000
-  E223 1000 991
 
 ``status`` prints these fields in this order, each as ``NAME=value``, with
 a space between fields. ``status`` leaves out a field that does not apply,
@@ -618,6 +594,95 @@ is not lucky on the next. For a test, ``--memseed`` repeats the fill, and
 ``--seed`` repeats the random numbers that the program draws. No seed controls
 the clock, the files on ``SAVE:``, or a program that seeds its own random
 numbers.
+
+.. _emu-memory:
+
+Memory
+------
+
+A number in memory is written as its type, with its address in parentheses:
+
+.. code-block:: text
+
+  expect uint8(lives) == 3
+  wait uint16(score) > 1000 60
+  poke uint8(lives) 99
+
+The types are ``uint8``, ``uint16`` and ``uint32``, and ``int8``, ``int16``
+and ``int32`` for numbers that can be negative. The name says how many bits
+the number has. The low byte comes first. The name of a variable by itself is
+its address, so ``lives == 3`` asks whether the variable is at address 3. An
+address counts bytes, so ``scores[3]`` of a ``uint16_t`` array is
+``uint16(scores + 3 * 2)``.
+
+An address is in the address space of the 6502: RAM at $0000-$FEFF, the VIA at
+$FFD0-$FFDF and the RIA at $FFE0-$FFFF. Other places have a word in front:
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Memory
+     - Where
+   * - ``xram.uint8(XRAM_PSG)``
+     - XRAM.
+   * - ``castle.uint8($4000)``
+     - The :ref:`overlay <rp6asm-overlays>` named ``castle``. It is an error
+       while ``castle`` is not loaded. A name in the overlay is enough by
+       itself, as in ``uint8(door)``.
+   * - ``bus.uint8($FFE1)``
+     - For ``poke`` only. It stores the byte the way the program does, so
+       ``poke bus.uint8($FFE1) 'A'`` sends an ``A`` to stdout.
+   * - ``xbus.uint8(XRAM_PSG)``
+     - For ``poke`` only. It writes XRAM the way RW0 and RW1 write it, so
+       the PSG or OPL hears the byte.
+
+Reading a register shows what the program would read, and nothing else
+happens: RX keeps its byte, XSTACK keeps its top, and IRQ keeps its flags.
+``poke`` without ``bus`` sets what the program reads next.
+
+Calling a Routine
+-----------------
+
+``call`` runs one routine of the program, as ``jsr`` does, with the numbers
+that you give in A, X and Y. When the routine returns, ``cpu.a``, ``cpu.x``,
+``cpu.y`` and ``cpu.p`` are what it left in the registers. This calls a routine
+that doubles A:
+
+.. code-block:: text
+
+  wait at main
+  call double 21
+  expect cpu.a == 42
+
+``wait at main`` lets the program set itself up first. After the call, the
+program goes on from where it stood, with the registers that it had. What the
+routine wrote to memory stays.
+
+Profiling
+---------
+
+``profile start`` counts every instruction that the 6502 runs from then on.
+``profile stop`` ends the count, and ``profile dump`` writes it to a file:
+
+.. code-block:: text
+
+  profile start
+  type "RUN\r"
+  wait "DONE"
+  profile stop
+  profile dump "profile.txt"
+
+.. code-block:: text
+
+  0219 1 - 6 - load /home/user/game/src/game.asm:39
+  4002 100 - 200 castle door /home/user/game/src/game.asm:14
+  4003 100 99 299 castle door /home/user/game/src/game.asm:15
+
+There is a line for each instruction that ran: its address in hex, how many
+times it ran, how many times it branched, the cycles that it took in all, the
+overlay, the function, and the line of the source. A ``-`` marks what an
+instruction does not have.
 
 
 Key Names
@@ -687,50 +752,33 @@ covers ``capslock``, ``numlock``, ``scrolllock``, ``printscreen``,
 Symbols and expressions
 -----------------------
 
-A ``.sym`` file beside the ROM, with the same name, lists the program's
-addresses, constants and the sizes of its variables by name. Every build
-of a project made with the :doc:`sdk` writes one. Each line is a name,
-``define`` or ``address``, a value, a size, a count and a source file,
-with ``-`` for what the line does not have. :ref:`sdk-sym-file` describes
-each field:
+A script can use the names of the program: its variables, functions and
+labels, which are addresses, and the numbers of its ``#define`` lines or
+assembly constants. The emulator reads them from the ELF file beside the ROM,
+such as ``hello.elf`` for ``hello.rp6502``. Every build of a project made with
+the :doc:`sdk` writes one.
 
-.. code-block:: text
+``player.x`` is the address of the member ``x`` of the struct ``player``.
+``player_t.x`` is how far ``x`` is from the start of any ``player_t``, and
+``player_t.size`` is the size of one. A cc65 program has no names for the
+members of a struct.
 
-  XRAM_DATA_TAB define 0x1100 - - -
-  XRAM_PSG define 0x1200 - - -
-  scores address 0x1F86 16 8 -
-
-A script can use these symbols wherever a command takes a number. The
-emulator reads them from the ``.sym`` of the ROM that boots, and ``load``
-replaces them with the new program's. Without a ``.sym`` there are none.
-A name with two values is ambiguous, and a script fails only when it
-uses that name.
+``cpu.a``, ``cpu.x``, ``cpu.y``, ``cpu.s``, ``cpu.p`` and ``cpu.pc`` are the
+registers of the 6502. ``canvas.width`` and ``canvas.height`` are the size of
+the canvas in pixels. For numbers in memory, such as ``uint8(lives)``, see
+`Memory`_.
 
 Four lookups each read one value of a name: ``address(name)`` the
 address of a variable, a function or a label, ``define(name)`` the value
 of a ``#define``, ``sizeof(name)`` the size of a variable in bytes, and
 ``countof(name)`` the number of elements of an array. A lookup fails
 when the name has no such value, as for the address of a ``#define``.
-The text between the parentheses, up to the first ``)``, is the name, or
-a path that picks a source file's meaning of the name, such as
-``sizeof(src/game.c/events)``. Outside a lookup, ``/`` divides, so a path
-works only inside one. :ref:`sdk-sizes-and-paths` tells how paths work.
 
-Spaces separate a command's arguments, so an expression with spaces must
-be in parentheses, as in ``poke xram:(XRAM_PSG + 5) ($80 | 3)``. Without
-spaces, as in ``poke xram:XRAM_PSG+5 $83``, no parentheses are needed.
-Where an argument could be a keyword, the emulator reads it as the
-keyword, so a name in that place needs parentheses. C programs have a
-global named ``stdout``, so ``wait stdout "done"`` waits for text and
-``wait (stdout) 1`` waits until the byte at ``stdout`` is 1. In
-``press`` and ``release`` the emulator reads key names and single digits
-as keys, so ``press 4`` is the 4 key and ``press (4)`` is keycode 4.
-
-``let name = expr`` sets a variable, and later lines can use the variable
-in numbers. The rest of the line after ``=`` is the expression, so it
-needs no parentheses even with spaces. A symbol can't be set. ``load``
-keeps the variables, and a variable whose name is also in the new
-``.sym`` becomes ambiguous.
+A name that means different things in two source files is ambiguous, and a
+script fails when it uses that name. A lookup can take a path that picks the
+source file, such as ``sizeof(src/game.c/events)``. Outside a lookup, ``/``
+divides, so a path works only inside one. :ref:`sdk-sizes-and-paths` tells how
+paths work.
 
 Expressions use whole numbers only. Expressions follow Python 3's rules
 for whole numbers, so an expression has the same value as in Python, or
@@ -741,6 +789,9 @@ it is an error. The list below shows where these rules differ from C.
   separated with ``_``. A number can't start with 0 unless it is 0, so
   ``010`` is an error, not octal as in C. Write ``0o10`` for octal. A
   float such as ``1.5`` or ``2e3`` is an error.
+- A character in single quotes is its number, so ``'A'`` is 65. It takes the
+  escapes of C, such as ``'\n'`` and ``'\x1B'``, with two digits after ``\x``. For a character of the
+  code page that is not ASCII, write its number, such as ``'\xB3'``.
 - The operators, from lowest to highest precedence, are ``or``, ``and``,
   ``not``, the comparisons ``< <= > >= == !=``, ``|``, ``^``, ``&``,
   ``<< >>``, ``+ -``, ``* // %``, the unary ``- + ~``, and ``**``.
@@ -763,19 +814,12 @@ it is an error. The list below shows where these rules differ from C.
 - A name is a letter or ``_``, then letters, digits, ``_`` and ``.``, so
   an llvm-mos static such as ``draw.image`` is one name. Names are
   case-sensitive.
-- ``address()``, ``define()``, ``sizeof()`` and ``countof()`` are not
-  Python. Each is a name with the value it looks up, so
-  ``2 * countof(scores)`` is as in Python with a name in place of the
-  lookup. A name ``sizeof`` without ``(`` after it is a name like any
-  other.
-- There are no strings, function calls, casts, ``?:``, ``&&``, ``||`` or
+- The lookups and the types, such as ``uint8()``, are the only functions.
+  There are no casts, ``?:``, ``&&``, ``||`` or
   ``!``. Write ``and`` for ``&&``, ``or`` for ``||``, ``not`` for ``!``,
   and 1 and 0 for true and false.
 
-A failure message shows the expression as it is written in the script,
-without the ``xram:``, ``xbus:``, ``bus:`` or ``ram:`` in front and
-without parentheses around all of it. For ``let`` it is the expression
-after ``=``.
+A name can also fail because of where the program keeps it:
 
 .. list-table::
    :widths: 45 55
@@ -783,81 +827,25 @@ after ``=``.
 
    * - Failure
      - Why
-   * - ``unknown name 'XRAM_PSGG'``
-     - No symbol or variable has that name.
-   * - ``ambiguous name 'L0010'``
-     - The ``.sym`` has it with two values, or a symbol and a variable
-       share it after a ``load``.
-   * - ``ambiguous name 'LEVELS': src/shop.c/LEVELS
-       src/upgrades.c/LEVELS``
-     - The name means different things in different source files. Each
-       path picks one in a lookup, as in ``define(src/shop.c/LEVELS)``.
-   * - ``address(events): events is in more than one file, so its
-       address is not known; rename one``
-     - Two source files each have a variable or a function of that
-       name.
-   * - ``address(XRAM_PSG): XRAM_PSG is a #define``,
-       ``define(scores): scores is not a #define``,
-       ``sizeof(main): main has no size``,
-       ``countof(game): game is not an array``
-     - The name has no value of that kind.
    * - ``tens is not in the linked program``
-     - The optimizer removed the variable, so it has a size and no
-       address.
-   * - ``sizeof(scores): the .sym was written by older tools; rebuild
-       the project with the new ones``
-     - The ``.sym`` has a name and a value on each line, with no sizes
-       or paths. A name by itself still works.
-   * - ``cannot assign symbol 'XRAM_PSG'``
-     - A symbol can't be set.
-   * - ``base + 6 / 2: floats are not allowed, use //``
-     - The expression has a ``/``.
-   * - ``1.5 * 2: floats are not allowed``
-     - The expression has a number with a point or an exponent, or a
-       negative power such as ``2 ** -1``.
-   * - ``base // 0 divides by zero``
-     - A ``//`` or ``%`` has 0 on its right, or 0 is raised to a negative
-       power.
-   * - ``1 << 63 overflows 64 bits``
-     - A number or a result doesn't fit in 64 bits.
-   * - ``1 << -1 shifts by a negative count``
-     - A ``<<`` or ``>>`` has a negative number on its right.
-   * - ``bad expression 'base+'``
-     - The expression has a syntax error, or something that expressions
-       don't have, such as ``010``, ``x && y`` or a function call.
-   * - ``missing ) in '(base + 4 $00'``
-     - A ``(`` has no matching ``)``, so the argument continues to the end
-       of the line.
-
-With ``reply`` on, as in `Driving it from a program`_, a driver that
-starts ``rp6502-emu --memfill 0 --script -`` on a program whose ``.sym`` has
-``XRAM_DATA_TAB`` writes:
-
-.. code-block:: text
-
-  reply
-  let base = XRAM_DATA_TAB
-  peek xram:base+4 $00
-  poke xram:(base + 6 // 2) $01
-  peek xram:(base + 6 / 2) $01
-
-and reads:
-
-.. code-block:: text
-
-  ok
-  ok
-  ok
-  ok
-  fail base + 6 / 2: floats are not allowed, use //
-  PC=$0000 A=$00 X=$00 Y=$00 SP=$00 P=$02 OP=$00 BUSY=$00 RESB=1 SEED=1556577197 MEMFILL=$00 ROM=FS:/home/user/game/build/game.rp6502
+     - The compiler or the linker removed it, because the program can do
+       without it.
+   * - ``speed is not in memory as it is declared``
+     - The compiler keeps the variable in another form, such as an ``int``
+       in one byte, or a ``struct`` in pieces. The members of a struct in
+       pieces can still have an address each.
+   * - ``tiles is in XRAM``
+     - Write ``xram.`` in front, as in ``xram.uint8(tiles)``.
+   * - ``castle is not loaded``
+     - The name is in the overlay ``castle``, and something else is in
+       that memory now.
 
 
 Driving it from a program
 -------------------------
 
 ``reply`` turns on one line of answer per command — ``ok``, ``ok <values>``
-for ``dump``, ``crc``, and ``status``, or ``fail <why>``. It is off
+for ``eval``, ``dump``, ``crc``, and ``status``, or ``fail <why>``. It is off
 until asked, so a driver writes its whole preamble without waiting for
 anything and reads the ``ok`` for ``reply`` itself as the moment the
 machine starts answering.
@@ -867,7 +855,7 @@ In a project made with the :doc:`sdk`, ``rp6502.Emu`` in
 
 An answer comes when the command **finishes**, not when it parses. The
 ``ok`` for ``run 600`` arrives six hundred frames later, and the one for
-``wait $0200 $07`` arrives when that byte reads 7.
+``wait uint8(lives) == 0`` arrives when no lives are left.
 
 .. code-block:: text
 
@@ -876,8 +864,8 @@ An answer comes when the command **finishes**, not when it parses. The
   pad 0 connect            -> ok
   pad 0 press start        -> ok
   run 10                   -> ok
-  dump xram:$FF00 4        -> ok 80 00 00 08
-  peek xram:$FF00 $99      -> fail $FF00+0 is $80, expected $99
+  dump xram.uint8($FF00) 4 -> ok 80 00 00 08
+  peek xram.uint8($FF00) 0 -> fail $FF00+0 is 128, expected 0
                               PC=$0307 A=$30 X=$01 Y=$00 SP=$F7 P=$86 OP=$01 BUSY=$00 RESB=1 SEED=513216670 MEMSEED=3088541612 ROM=FS:/home/user/game/build/game.rp6502
 
 A ``fail`` ends the run, so there is no asking ``status`` after one.

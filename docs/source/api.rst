@@ -78,11 +78,23 @@ Each section below declares a call as C has it, as assembly has it, or both:
 
 ``C`` marks a function of the C libraries of cc65 and llvm-mos. ``ASM`` marks
 a macro of :doc:`rp6asm`. A program writes the values in the order of the
-declaration, without the types:
+declaration, without the types. ``an_api_call`` is made up for this example. It
+takes the path of a file, and gives back an ``f_stat_t``:
 
-.. code-block:: rp6asm
+.. tab:: C
 
-           an_api_call "scores.dat"
+   .. code-block:: c
+
+      f_stat_t entry;
+      int result = an_api_call("scores.dat", &entry);
+
+.. tab:: ASM
+
+   .. code-block:: rp6asm
+
+              an_api_call "scores.dat"
+              bmi failed
+              xstack_pop entry, #f_stat_t.size
 
 The program passes what is to the left of the arrow, and the call returns what
 is to the right:
@@ -346,31 +358,37 @@ EXEC
 .. c:function:: C int ria_execl (const char *path, ...)
                 C int ria_execv (const char *path, char * const argv[])
 
-.. asm:: ria_exec argv: push -> return: int8
+.. asm:: ria_exec path: string, argument: string, ... -> return: int8
 
    ``ria_execl()`` and ``ria_execv()`` end the running ROM and start
    another, such as the game that a menu ROM picks. ``path`` is the path of
    the ROM. The arguments of the new ROM are the strings after ``path`` in
    ``ria_execl()``, or the array ``argv`` in ``ria_execv()``, and each list
    ends with NULL. Unlike the POSIX ``execl()`` and ``execv()``, the
-   arguments do not repeat the path. An assembly program pushes the path and
-   the arguments in the layout that `ARGV`_ describes:
+   arguments do not repeat the path. In assembly there is no NULL at the end.
+   This starts BASIC in dialect 4 and runs a program:
 
-   .. code-block:: rp6asm
+   .. tab:: C
 
-              xstack_push args, #size(args, args_end)
-              ria_exec
-              jmp failed              ; it returns only when it fails
+      .. code-block:: c
 
-      args:   .word path - args, level - args, 0
-      path:   .byte "MSC0:/games/hopper.rp6502", 0
-      level:  .byte "3", 0
-      args_end:
+         ria_execl("MSC0:/basic.rp6502", "-d4", "trek.bas", NULL);
+         perror("basic");        /* it returns only when it fails */
+
+   .. tab:: ASM
+
+      .. code-block:: rp6asm
+
+                 ria_exec "MSC0:/basic.rp6502", "-d4", "trek.bas"
+                 jmp failed      ; it returns only when it fails
+
+   A program can also push the path and the arguments itself, in the layout that
+   `ARGV`_ describes, and then use ``ria_exec`` with no values.
 
    EXEC works on an :doc:`pico` and the :doc:`emu`.
 
    In the new ROM, ``argv[0]`` is the absolute path of the ROM, with its
-   drive, such as ``MSC0:/games/hopper.rp6502``. A ROM on the null drive,
+   drive, such as ``MSC0:/basic.rp6502``. A ROM on the null drive,
    ``:``, has ``:name`` instead, as :ref:`The Null Drive <port-null-drive>`
    describes. The arguments follow ``argv[0]``, so the first argument of
    the call, ``argv[0]`` of ``ria_execv()``, becomes ``argv[1]`` in the
@@ -591,6 +609,7 @@ READ_XSTACK
    program pops them:
 
    .. code-block:: rp6asm
+      :caption: RP6ASM
 
               read_xstack #128, fd
               bmi failed
@@ -651,6 +670,7 @@ WRITE_XSTACK
    the XSTACK. In assembly, it writes all that is on the XSTACK:
 
    .. code-block:: rp6asm
+      :caption: RP6ASM
 
               xstack_push buffer, #128
               write_xstack fd
@@ -1866,6 +1886,7 @@ takes and returns. An API call takes five steps:
 This call of ``ria_attr_set`` runs the 6502 at 4 MHz:
 
 .. code-block:: rp6asm
+   :caption: RP6ASM
 
            lda #>4000
            sta RIA_XSTACK
@@ -1975,6 +1996,7 @@ loop. Bit 7 of ``RIA_BUSY`` is 1 while the transfer runs. This starts to read
 16 KB into XRAM at ``picture``:
 
 .. code-block:: rp6asm
+   :caption: RP6ASM
 
            lda #>picture           ; xaddr
            sta RIA_XSTACK
@@ -2007,6 +2029,7 @@ data goes straight from one call to the next. This prints the date and the
 time:
 
 .. code-block:: rp6asm
+   :caption: RP6ASM
 
            time
            localtime
@@ -2070,6 +2093,7 @@ selected the numbers of its compiler before ``main()`` starts. An
 assembly program must select them itself. RP6ASM has the numbers of llvm-mos:
 
 .. code-block:: rp6asm
+   :caption: RP6ASM
 
            ria_attr_set #2, #RIA_ATTR_ERRNO_OPT
 

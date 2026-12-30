@@ -13,8 +13,7 @@ An assembler for the Picocomputer
    To preview the assembler, copy ``rp6asm.py``, ``rp6asm.inc``, and
    ``rp6502.py`` from the ``tools`` directory of the `BASIC repository
    <https://github.com/picocomputer/msbasic/tree/main/tools>`__. For a project
-   that uses CMake, copy ``rp6502.cmake`` too: its ``rp6502_asm()`` adds an
-   assembly source to a ROM.
+   that uses CMake, copy ``rp6502.cmake`` too, and see `CMake Projects`_.
 
 
 Introduction
@@ -59,9 +58,10 @@ Build it, then run it in the :doc:`emu`:
    rp6502-emu hello.rp6502
 
 The first command writes two files: ``hello.rp6502``, which is the ROM, and
-``hello.sym``, which gives the names in the program to the emulator, where a
-:ref:`script <emu-symbols>` can use them. When the source has mistakes, RP6ASM
-prints where they are, by line and column, and doesn't write a ROM.
+``hello.elf``, which gives the lines and the names of the program to the
+:ref:`debugger <emu-debugging>` and to :ref:`emulator scripts <emu-symbols>`.
+When the source has mistakes, RP6ASM prints where they are, by line and column,
+and doesn't write a ROM.
 
 The program sends its message to the console a character at a time through
 RIA_TX, one of the registers of the :doc:`ria`. Then it makes the :doc:`API
@@ -440,7 +440,7 @@ this way:
            * = $0200
 
 A program like that can be assembled as it is. RP6ASM names such a segment
-after its address, in hexadecimal: ``anon_0200``. That name is in the ``.sym``
+after its address, in hexadecimal: ``anon_0200``. That name is in the ELF
 file, in error messages, and in the table of the memory.
 
 What has an address stays there, and the segments without one go in the first
@@ -838,6 +838,9 @@ An argument is written in one of these ways:
      - A variable of another size, here an unsigned byte. The sizes are
        ``int8``, ``int16``, ``int24``, ``int32``, and ``int64``, and the same
        with a ``u`` in front for numbers that are never negative.
+   * - ``a``, ``ax``
+     - What is in A, or in A and X. Only the last value of a call can be
+       written this way.
    * - ``"scores.dat"``
      - This string.
    * - ``name``
@@ -845,7 +848,8 @@ An argument is written in one of these ways:
    * - ``(pointer)``
      - For a ``string``: the text at the address stored at ``pointer``.
 
-A string has at most 255 characters.
+A string has at most 255 characters. ``ria_exec`` takes the path of a ROM, and
+then the arguments for it: ``ria_exec "basic.rp6502", "-d4", "trek.bas"``.
 
 The return value is in A, or in A and X when it has 16 bits. The high half of
 an ``int32`` is in RIA_SREG. When a call fails, X is negative, so ``bmi``
@@ -908,7 +912,7 @@ Where the Routines Go
 ---------------------
 
 Strings, ``xstack_push``, and ``xstack_pop`` use a few short routines, about
-100 bytes in all. They are in the segment ``RP6ASM``, and are left out of a
+100 bytes in all, and ``ria_exec`` uses about 110 more. They are in the segment ``RP6ASM``, and are left out of a
 program that doesn't use them. The strings are there too, and so are the text
 and the files that ``.word`` stores. The segment goes after the others, like
 any segment without an address.
@@ -1165,6 +1169,8 @@ A program opens the second asset as ``ROM:level2``. This program reads the map,
            close_file fd
            rts
 
+
+.. _rp6asm-overlays:
 
 Overlays
 ========
@@ -1892,7 +1898,8 @@ of each line:
 
 A ``+`` means that the instruction can take longer. A branch takes longer when
 it jumps, and some instructions take longer when adding X or Y to an address
-carries it past a multiple of 256.
+carries it past a multiple of 256. The lines of a loop, such as ``.for``, are
+there again for each turn.
 
 ``cycles()`` counts the instructions from one label up to another. ``.min`` is
 the fewest cycles that they can take, and ``.max`` is the most:
@@ -2016,6 +2023,29 @@ The assembly source imports the function and uses it like an instruction:
 The first ``copy`` becomes four instructions, and the second becomes the loop.
 Labels in the text are private to each use, as in a macro.
 
+A parameter marked ``raw`` tells how its value was written. ``value.form`` is
+``"#"`` for a number, ``"("`` for an address in parentheses, ``"a"`` or
+``"ax"`` for the registers, and otherwise empty. ``value.value`` is the number
+or the address. This function loads A with a number or from a variable:
+
+.. code-block:: rp6asm
+   :caption: load.py
+
+   from rp6asm import asm, raw
+
+   def load(value: raw):
+       if value.form == "#":
+           asm("lda #value.value")
+       else:
+           asm("lda value.value")
+
+.. code-block:: rp6asm
+
+   from load import load
+
+   start:  load #5
+           load lives
+
 RP6ASM looks for ``shapes.py`` in the directory of the source that imports it,
 then in the directories given with ``-I``.
 
@@ -2052,12 +2082,108 @@ Keep the script in the same directory as ``rp6asm.py``, where Python finds it,
 and run it with ``python3 tools/build.py``. ``Program()`` starts an empty
 program, and takes the directories where ``.include`` and ``import`` look for
 files. ``asm()`` adds to the program and can be called many times. ``write()``
-writes the ROM and its ``.sym`` file. If the program has mistakes, ``write()``
+writes the ROM and its ELF file. If the program has mistakes, ``write()``
 raises ``BuildError``, which lists them.
 
 A ROM can hold several programs. ``first.write("game.rp6502", second)`` adds
 the memory and the assets of ``second`` to the ROM of ``first``. The ROM starts
 ``first``.
+
+
+.. _rp6asm-testing:
+
+Testing
+=======
+
+The tests of a program can be at the end of its source. A test is a Python
+function whose name starts with ``test_``. It gets ``emu``, an emulator that
+runs the program:
+
+.. code-block:: rp6asm
+   :caption: score.asm
+
+   .include "rp6asm.inc"
+
+   start:  stz score
+   main:   inc score
+           bra main
+
+   double: asl
+           rts
+
+   score:  .res 1
+
+   def test_double(emu):
+       emu("""
+           wait at main
+           call double 21
+           expect cpu.a == 42
+       """)
+
+   def test_counts(emu):
+       emu("wait at main")
+       assert emu.uint8("score") == 0
+       emu("run 1")
+       assert emu.uint8("score") != 0
+
+The lines between the ``"""`` are an :ref:`emulator script <emu-scripting>`.
+The rest is Python, and :ref:`Testing <sdk-testing>` on the SDK page lists what
+``emu`` can do. This runs both tests, or only the first:
+
+.. code-block:: text
+
+   python3 tools/rp6asm.py score.asm --test
+   python3 tools/rp6asm.py score.asm --test double
+
+The environment variable ``RP6502_EMU`` must have the path of the emulator.
+`CMake Projects`_ shows how CMake runs the tests, without the variable.
+
+When all is well, nothing is printed. A test that fails prints the line, what
+was expected, what it was, and the state of the machine. With ``== 1`` in place
+of ``== 0`` in ``test_counts``, that is:
+
+.. code-block:: text
+
+   score.asm:21: error: expected emu.uint8("score") == 1; it is 0 == 1
+   PC=$0203 A=$00 X=$00 Y=$00 SP=$FD P=$06 OP=$00 BUSY=$00 RESB=1 SEED=...
+
+A test with the parameter ``rom`` gets the path of the ROM and starts the
+emulator itself, for a program that needs arguments:
+``with Emu(rom, "--", "level2") as emu:``, after ``from rp6502 import Emu``.
+
+Each test starts the program again. It runs in a temporary directory, which is
+deleted afterward, so to keep a file, give its full path. ``file("data.bin")``
+reads a file beside the source.
+
+
+CMake Projects
+==============
+
+``rp6502_asm()`` assembles a source and adds it to the ROM of a target:
+
+.. code-block:: cmake
+   :caption: CMakeLists.txt
+
+   cmake_minimum_required(VERSION 3.28)
+   include(${CMAKE_CURRENT_LIST_DIR}/tools/rp6502.cmake)
+   project(MY-GAME RP6ASM)
+
+   add_executable(game)
+   rp6502_asm(game src/game.asm)
+   rp6502_executable(game)
+   rp6502_test(NAME game COMMAND src/game.asm)
+
+These build the project and run the tests of ``game.asm``:
+
+.. code-block:: text
+
+   cmake -S . -B build -G Ninja -DRP6ASM=ON
+   cmake --build build
+   ctest --test-dir build
+
+The ROM is ``build/game/game.rp6502``. The listing is in ``build/game/asm``.
+Values after the source replace its weak constants, as `Defaults`_ describes:
+``rp6502_asm(game src/game.asm PLAYERS=2)``.
 
 
 Options
@@ -2092,6 +2218,10 @@ Options
    * - ``--depfile FILE``
      - Also writes a list of the files that the program is made from. Make and
        Ninja read it to know when to assemble the program again.
+   * - ``--test [NAME]``
+     - Runs the tests of the source, or only ``test_NAME``. It writes no ROM.
+       :ref:`Options of the emulator <emu-arguments>`, such as ``--memseed 7``,
+       can follow. See `Testing`_.
    * - ``-h``
      - Lists the options.
 
@@ -2142,7 +2272,8 @@ The functions of RP6ASM:
 The exceptions of Python, such as ``KeyError``, and its constants ``Ellipsis``
 and ``NotImplemented`` are reserved too.
 
-``a``, ``x``, and ``y`` are the registers of the 6502, in capitals too. A macro
+``a``, ``x``, and ``y`` are the registers of the 6502, and ``ax`` is A and X.
+Their names in capitals are reserved too. A macro
 can't have the name of a 6502 instruction either.
 
 A program that includes ``rp6asm.inc`` can't define its names again: the
@@ -2225,6 +2356,8 @@ Index
      - `Overlays`_
    * - ``public=``
      - `Private Labels`_, `Namespaces`_
+   * - ``raw``
+     - `Instructions from Python`_
    * - ``.region``
      - `Regions`_
    * - ``.res``
@@ -2239,6 +2372,8 @@ Index
      - `Where a Program Starts`_
    * - ``.struct``, ``.union``
      - `Structs`_
+   * - ``test_...()``
+     - `Testing`_
    * - ``unsafe()``
      - `Private Labels`_, `Namespaces`_
    * - ``.weak``
