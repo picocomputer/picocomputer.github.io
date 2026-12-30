@@ -826,7 +826,7 @@ everywhere:
 - ``CMakeLists.txt`` uses symbols as asset addresses, and can check in
   one call that all of them are even.
 - An emulator script takes a symbol wherever it takes a number.
-- A Python test gives a symbol to ``emu.uint8()``, or reads its value from
+- A Python test sends lines of a script, or reads the value of a symbol from
   ``emu.sym``.
 
 .. _sdk-symbols-in-cmake:
@@ -871,46 +871,45 @@ are even. With this call in ``CMakeLists.txt``, the tools check every
 
   rp6502_align(hello "XRAM_.*")
 
-Symbols in the Emulator
------------------------
+Symbols in Tests
+----------------
 
-An :ref:`emulator script <emu-scripting>` drives the machine and checks
-the results. You can learn more about testing with scripts in `Testing`_,
-later on this page. A script takes a :ref:`symbol or an expression
-<emu-symbols>` wherever it takes a number. This script is for a program that
-maps the keyboard as in `XRAM Memory Map`_, then prints "Key down" when a key
-is pressed. The script presses space and waits for "Key down". Then ``expect``
-checks that the bit for space, keycode $2C, is set in the keyboard block:
+An :ref:`emulator script <emu-scripting>` drives the machine and checks the
+results, and it takes a :ref:`symbol <emu-symbols>` wherever it takes a number.
+A Python test sends the same lines from Python, for a test that requires a
+loop, a decision, or a calculation. `Testing`_ shows how to run both.
 
-.. code-block:: text
-  :caption: tests/keys.txt
+These are for a program that maps the keyboard as in `XRAM Memory Map`_, then
+prints "Key down" when a key is pressed. The script holds space down and waits
+for "Key down". Then ``expect`` checks that the bit for space, keycode $2C, is
+set in the keyboard block. The Python test checks each key of a word:
 
-  # The keyboard block has one bit for each HID keycode.
-  press space
-  wait "Key down"
-  expect xram.uint8(XRAM_KEYBOARD + $2C // 8) == 1 << $2C % 8
+.. tab:: Script
 
-Symbols in Python
------------------
+   .. code-block:: text
+      :caption: tests/keys.txt
 
-A `Python test <Testing_>`_ drives an emulator script from Python, for a
-test that requires a loop, a decision, or a calculation. This test does the
-same check as the script above, for each key of a word:
+      # The keyboard block has one bit for each HID keycode.
+      keyboard.space = 1
+      wait "Key down"
+      expect xram.uint8(XRAM_KEYBOARD + $2C // 8) == 1 << $2C % 8
 
-.. code-block:: python
-  :caption: tests/keys.py
+.. tab:: Python
 
-  import rp6502
+   .. code-block:: python
+      :caption: tests/keys.py
 
-  with rp6502.Emu() as emu:
-      emu("run 2")
-      for letter in "hello":
-          keycode = ord(letter) - ord("a") + 4
-          emu(f"press {letter}")
+      import rp6502
+
+      with rp6502.Emu() as emu:
           emu("run 2")
-          keys = emu.xram.uint8(f"XRAM_KEYBOARD + {keycode // 8}")
-          assert keys & 1 << keycode % 8
-          emu(f"release {letter}")
+          for letter in "hello":
+              keycode = ord(letter) - ord("a") + 4
+              emu(f"keyboard.{letter} = 1")
+              emu("run 2")
+              keys = emu(f"xram.uint8(XRAM_KEYBOARD + {keycode // 8})")
+              assert keys & 1 << keycode % 8
+              emu(f"keyboard.{letter} = 0")
 
 .. _sdk-sizes-and-paths:
 
@@ -941,7 +940,7 @@ whole table:
 
 .. code-block:: text
 
-  dump uint8(scores) sizeof(scores)
+  uint16(scores, countof(scores))
 
 In Python, the lookups are methods of ``emu.sym``, such as
 ``emu.sym.countof("scores")``.
@@ -1044,8 +1043,8 @@ the program itself, so it takes no ROM. ``ctest`` builds the project before a
 test, or with ``TARGET``, only that target.
 
 A Python test imports ``rp6502``, which is ``tools/rp6502.py``. Its
-``rp6502.Emu`` runs the emulator of the test and sends it script
-commands:
+``rp6502.Emu`` runs the emulator of the test and sends it the lines of a
+script:
 
 .. list-table::
    :widths: 30 70
@@ -1060,52 +1059,34 @@ commands:
        ROM. An option, a ROM, or ROM arguments given in both raise
        ``ScriptError``.
    * - ``emu("""...""")``
-     - Runs the lines of a script, and returns the answer to the last
-       one, such as the number from ``crc``. A line that fails raises
-       ``ScriptError``.
-   * - ``emu.uint8(address)``
-     - Reads a number from memory. The address is a number or an
-       expression, such as ``"scores + 2"``. ``int8``, ``uint16``,
-       ``int16``, ``uint32`` and ``int32`` read the other types.
-       ``emu.bytes(address, count)`` reads bytes.
-   * - ``emu.xram.uint8(address)``
-     - Reads from XRAM. ``emu.castle.uint8(address)`` reads from the
-       overlay named ``castle``.
-   * - ``emu.value(expression)``
-     - The value of an expression, such as ``"cpu.a"``.
-   * - ``emu.shot()``
-     - The picture on the canvas. ``picture[x, y]`` is the red, green, and
-       blue of a pixel, each 0 to 255. It has a ``width``, a ``height``,
-       and all the ``pixels`` as bytes. ``==`` compares two pictures.
-   * - ``emu.wav(frames)``
-     - Runs that many frames and returns their sound. ``left`` and
-       ``right`` are the samples, each -32768 to 32767. ``peaks()`` is the
-       loudest sample of each frame, where 0 is silence, and ``hertz()`` is
-       the frequency of a plain tone.
-   * - ``emu.profile()``
-     - Stops a ``profile start`` and returns the counts, a row for each
-       instruction: ``address``, ``runs``, ``taken``, ``cycles``,
-       ``overlay``, ``function``, and ``line``.
-   * - ``emu.fails(line)``
-     - Checks that a script line fails, and returns the ``ScriptError``.
-       Its ``reason`` is the message. The emulator ends with the failure.
-   * - ``emu.status()``
-     - The fields of ``status`` as a ``dict``.
+     - Runs the lines of a script, and returns the value of the last one, as an
+       ``int``, ``str``, ``bool``, ``list``, ``dict``, or ``None``.
    * - ``emu.sym``
      - The symbols of the ROM and their values, as a ``dict``, with the
        lookups of `Sizes and Paths`_ as methods. A lookup that fails
        raises ``KeyError``.
    * - ``emu.close()``
-     - Ends the script and waits for the emulator. ``with`` does this at
-       the end of its block.
-   * - ``Emu.run(*args, input=b"", timeout=60)``
+     - Ends the emulator. ``with`` does this at the end of its block.
+   * - ``ScriptError``
+     - What a line that fails raises. Its message has the file and the line,
+       the reason, the status of the machine, and the last lines that the
+       program printed. Its ``reason`` has only the reason. A test can catch
+       it, and the emulator goes on.
+   * - ``rp6502.run_rom(*args, input=b"", timeout=60)``
      - Runs a ROM without a script until it exits, for at most ``timeout``
        seconds. ``input`` is its stdin. The result has ``stdout`` and
        ``stderr`` as bytes, and the exit ``code``.
-   * - ``ScriptError``
-     - What a failed line raises. Its message shows the line, why it
-       failed, the status line, and the last lines that the program
-       printed. Its ``status`` is the status line as a ``dict``.
+
+This tests "Hello, world!":
+
+.. code-block:: python
+  :caption: tests/hello.py
+
+  import rp6502
+
+  ran = rp6502.run_rom()
+  assert ran.stdout == b"Hello, world!\n"
+  assert ran.code == 0
 
 A Python test can take options of its own. Read them with an ``argparse``
 parser and ``rp6502.parse_args()``:
@@ -1122,7 +1103,9 @@ parser and ``rp6502.parse_args()``:
   with rp6502.Emu() as emu:
       for _ in range(args.rounds):
           emu("""
-              press space
+              keyboard.space = 1
+              run 10
+              keyboard.space = 0
               run 10
           """)
 
@@ -1155,8 +1138,8 @@ When a test fails, the emulator prints the reason, then a status line:
 
 .. code-block:: text
 
-  rp6502-emu: src/gamepad/tests/connect.txt:5: expected xram.uint8(0) == $D0; it is 172 == 208
-  rp6502-emu: PC=$FFF3 A=$18 X=$FF Y=$00 SP=$EB P=$04 OP=$18 BUSY=$00 RESB=1 SEED=1924711803 MEMSEED=3733940630 ROM=FS:/home/user/my-project/build/cc65/debug/gamepad/gamepad.rp6502
+  src/gamepad/tests/connect.txt:5: expected xram.uint8(0) == $D0; it is 172 == 208
+  PC=$FFF3 A=$18 X=$FF Y=$00 SP=$EB P=$04 OP=$18 BUSY=$00 RESB=1 SEED=1924711803 MEMSEED=3733940630 ROM=FS:/home/user/my-project/build/cc65/debug/gamepad/gamepad.rp6502
 
 A failed Python test shows the same in a ``ScriptError`` at the end of a
 traceback.
@@ -1977,32 +1960,57 @@ This table lists the changes that break an older project:
        sets only the random numbers of the program.
    * - Emulator option ``--fill <byte>``, ``--fill random``
      - ``--memfill <byte>``. Without an option, the fill is random.
-   * - Script command ``expect-exit <code> [frames]``
-     - ``wait exit [frames]``, then ``expect exit <code>``.
-   * - Script commands ``wait "text"``, ``expect "text"``, and
-       ``expect-not "text"``, which read the console
-     - The same commands read stdout. For text that only the console
-       carries, add ``console``, as in ``wait console "text"``.
-   * - Script command ``seed`` with no argument, which printed the seed
-     - ``status``, which prints ``SEED=``.
-   * - Script command ``type "...\n"`` for Enter
-     - ``type "...\r"``. ``\n`` sends LF. The line editor ends a line on
-       CR or on LF.
-   * - With ``reply on``, a ``fail`` line
-     - A ``fail`` line, then a status line.
+   * - Script commands ``type "text"``, ``key c+ctrl``, ``eof``
+     - ``input "text"``, ``input c+ctrl``, ``input eof``. Enter is ``\r``, not
+       ``\n``.
+   * - ``wait "text" 60``, ``wait console "text"``, ``expect-not "text"``
+     - ``wait "text" within 60``, ``wait "text" in console``,
+       ``expect "text" not in stdout``. Before 0.47, ``wait "text"`` read the
+       console.
+   * - ``discard``
+     - ``stdout = ""``, and the same for ``stderr`` and ``console``.
+   * - ``wait exit``, ``expect exit 2``, ``expect-exit 2``
+     - ``wait status.exit != None``, ``expect status.exit == 2``
+   * - ``wait $0200 $07``, ``peek $0200 1 2``, ``dump $0200 4``
+     - ``wait uint8($0200) == 7``, ``expect uint8($0200, 2) == [1, 2]``,
+       ``uint8($0200, 4)``
+   * - ``poke $0200 1 2``, ``poke xram:$1000 1``
+     - ``uint8($0200) = [1, 2]``, ``xram.uint8($1000) = 1``
+   * - ``poke bus:$FFE1 $41``, ``poke xbus:$1200 1``
+     - ``poke uint8($FFE1) $41``, ``poke xram.uint8($1200) 1``
+   * - ``press space``, ``release space``, ``lock caps on``
+     - ``keyboard.space = 1``, ``keyboard.space = 0``, ``keyboard.caps = 1``
+   * - ``pad 0 connect western sticks``
+     - ``pad[0].connected = 1``, then ``pad[0].type = "western"`` and
+       ``pad[0].sticks = 1``.
+   * - ``pad 0 press a``, ``pad 0 stick 9 0 0 0``, ``pad 0 trigger 255 0``
+     - ``pad[0].a = 1``, ``pad[0].lx = 9``, ``pad[0].lt = 255``
+   * - ``mouse move 5 0``, ``mouse wheel 1``, ``mouse buttons 1``
+     - ``mouse.x += 5``, ``mouse.wheel += 1``, ``mouse.left = 1``
+   * - ``tablet at 10 20 1``, ``tablet touch 10,20``, ``tablet clear``
+     - ``tablet.x = 10``, ``tablet.y = 20``, and ``tablet.left = 1``,
+       ``tablet.touch = [[10, 20]]``, ``tablet.hover = 0``
+   * - ``clip set "text"``, ``expect clip "text"``
+     - ``clipboard = "text"``, ``expect clipboard == "text"``
+   * - ``shot "file.png"``, ``crc``
+     - ``screenshot "file.png"``, ``crc(screenshot)``
+   * - ``mark``, ``expect-same``, ``expect-changed``
+     - Compare ``crc(screenshot)`` with a number, or with an earlier one in a
+       Python test.
+   * - ``seed 7``, ``sys run``, ``sys stop``, ``sys break``
+     - ``status.seed = 7``, ``start``, ``stop``, ``stop``
+   * - ``let name = 5``
+     - Write the number, or use a constant of the program. A Python test
+       has variables.
+   * - ``reply on``, with ``--script -``
+     - None. Every line is answered, in JSON, and a failure does not end the
+       script.
+   * - ``emu.cmd("run 2")``, ``emu.status()["PC"]``
+     - ``emu("run 2")``, ``emu("status.pc")``. The answer is a value of Python,
+       not text.
    * - The ``.sym`` file beside a ROM, and ``rp6502.py create --sym``
      - The ELF file beside it, and ``rp6502.py create --elf``. See `Program
        Symbols`_.
-   * - Script memory as ``$0200``, ``ram:$0200``, ``xram:$1000``,
-       ``bus:$FFE1``, ``xbus:$1200``
-     - ``uint8($0200)``, ``xram.uint8($1000)``, ``bus.uint8($FFE1)``,
-       ``xbus.uint8($1200)``.
-   * - Script command ``wait $0200 $07``
-     - ``wait uint8($0200) == 7``. Look for each old one, because it does not
-       fail: it no longer waits.
-   * - Script command ``let name = 5``
-     - Write the number, or use a constant of the program. A Python test
-       has variables.
    * - With llvm-mos, a ``static`` variable that has the name of another
        in a second file, read by its name, or by a numbered name such as
        ``hit.6``

@@ -2115,16 +2115,16 @@ runs the program:
 
    def test_double(emu):
        emu("""
-           wait at main
+           run to main
            call double 21
-           expect cpu.a == 42
+           expect status.a == 42
        """)
 
    def test_counts(emu):
-       emu("wait at main")
-       assert emu.uint8("score") == 0
+       emu("run to main")
+       assert emu("uint8(score)") == 0
        emu("run 1")
-       assert emu.uint8("score") != 0
+       assert emu("uint8(score)") != 0
 
 The lines between the ``"""`` are an :ref:`emulator script <emu-scripting>`.
 The rest is Python, and :ref:`Testing <sdk-testing>` on the SDK page lists what
@@ -2144,7 +2144,7 @@ of ``== 0`` in ``test_counts``, that is:
 
 .. code-block:: text
 
-   score.asm:21: error: expected emu.uint8("score") == 1; it is 0 == 1
+   score.asm:21: error: expected emu("uint8(score)") == 1; it is 0 == 1
    PC=$0203 A=$00 X=$00 Y=$00 SP=$FD P=$06 OP=$00 BUSY=$00 RESB=1 SEED=...
 
 A test with the parameter ``rom`` gets the path of the ROM and starts the
