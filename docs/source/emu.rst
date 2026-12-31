@@ -430,6 +430,10 @@ segments, and lists the segments. The bar ``(anonymous)`` has the segments
 that are in no region. A segment of an overlay that is not loaded is drawn as
 an outline. A click on a segment shows it in Memory.
 
+The windows of the program open beside and below the emulated screen, which
+makes room for them. Drag a window by its title to move it, or to dock it at
+another side or as a tab of another window.
+
 The File menu opens another ROM with the file dialog of your desktop. On
 Linux the dialog is ``zenity`` or ``kdialog``, and the menu item is gray when
 neither is installed.
