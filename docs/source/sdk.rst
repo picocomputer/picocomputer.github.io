@@ -369,6 +369,11 @@ debugging <emu-debugging>`.
    :alt: VS Code stopped at a breakpoint in main.c, with the Variables and
          Call Stack panels.
 
+While the program runs or is paused, the Debug Console of VS Code takes lines
+that show and change the machine, such as ``uint8(lives) = 99``. Type
+``help`` there to begin. :ref:`The Debug Console <emu-debug-console>` on the
+emulator page describes it.
+
 The **RP6502-PICO** launch configuration builds the project and runs the
 ROM on an :doc:`pico`. It uploads the ROM to the RP6502-PICO, then runs
 it from there. The upload replaces any file with the same name. The VS
@@ -617,8 +622,8 @@ room for the device.
 
 The compiler supplies ``rp6502.h`` for C and ``rp6502.inc`` for assembly, and
 RP6ASM supplies ``rp6asm.inc``. They provide the API calls, including
-``xreg()`` and the XRAM functions, but none of the XRAM structures, so your
-copy is the only definition the program uses. Register numbers, field offsets, and sizes never change, so
+``xreg()``, and ``rp6502.h`` has the XRAM functions. None of them has the XRAM
+structures, so your copy is the only definition the program uses. Register numbers, field offsets, and sizes never change, so
 a change to the SDK never breaks your copy. Only names can change in the
 manual, and you can rename anything in your copy.
 

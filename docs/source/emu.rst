@@ -286,8 +286,9 @@ breakpoint whose condition has an error stops the program, and the Debug
 Console shows the error.
 
 You can set a breakpoint in an :ref:`overlay <rp6asm-overlays>` before the
-program loads it. In the debugger, the addresses of XRAM begin at $10000, so
-XRAM $1000 is $11000.
+program loads it. In the memory view and the watches of VS Code, the addresses
+of XRAM begin at $10000, so XRAM $1000 is $11000. In the Debug Console, that
+byte is ``xram.uint8($1000)``.
 
 What the debugger knows depends on the language:
 
@@ -308,7 +309,7 @@ The Debug Console
 The Debug Console of VS Code shows what the program writes to ``stdout`` and
 ``stderr``. At its prompt, you can type a line of the `script language
 <Scripting_>`_ to look at the machine or to change it, and the answer appears
-under the line. This works while the program runs, so you can change a game as
+below the line. This works while the program runs, so you can change a game as
 you play it.
 
 .. list-table::
@@ -325,6 +326,8 @@ you play it.
      - Shows the byte at ``lives``, a variable of the program.
    * - ``uint8(lives) = 99``
      - Changes it.
+   * - ``uint16(score)``
+     - Shows a variable of two bytes. The number in the name is the bits.
    * - ``status``
      - Shows the registers of the 6502, and more. ``status.a`` is A alone.
    * - ``pause``, ``continue``
@@ -388,8 +391,7 @@ path of the ELF file with the debug information. Without it, that is the
 instruction. ``stopOnExit`` is on by default and keeps the session alive after
 the program ends, so the final screen remains on display. The program's
 ``stdout`` and ``stderr`` reach the Debug Console as output events of those two
-categories, so VS Code shows ``stderr`` in red. A line appears there once it is
-complete, without its escape sequences.
+categories, so VS Code shows ``stderr`` in red.
 
 
 .. _emu-scripting:
@@ -401,8 +403,8 @@ Scripting
 
    Scripting is beta and may change.
 
-The emulator has a language for testing and inspecting a program. A script
-works the machine as a person does: it types, holds keys down, and moves the
+The emulator has a language for testing and inspecting a program. A script does
+what a person at the machine does: it types, holds keys down, and moves the
 mouse. It also reads and changes what a person can't reach, such as memory and
 the registers of the 6502. The same lines work in three places:
 
@@ -480,7 +482,9 @@ command. Anything in parentheses is an expression, so for a program with a
 routine named ``run``, write ``(run)``.
 
 The value of an expression is shown as JSON. A script in a file prints it, the
-Debug Console shows it as the answer, and ``emu()`` in Python returns it.
+Debug Console shows it as the answer, and ``emu()`` in Python returns it. JSON
+shows ``True``, ``False``, and ``None`` as ``true``, ``false``, and ``null``.
+In a line, write them the way Python does.
 
 A line fails when it has a mistake, when the machine can't do it, or when a
 check such as ``expect`` is false. A script in a file ends at its first line
@@ -493,8 +497,9 @@ Commands that run the program count time in frames. There are 60 frames in a
 second, so ``run 600`` runs the program for ten seconds of its own time,
 however fast the computer is.
 
-``wait``, ``run to``, ``call``, and ``input`` run the program until something
-happens. When it has not happened after 600 frames, the line fails. ``within``
+``wait``, ``run to``, and ``call`` run the program until something happens,
+and ``input`` runs it until the program has taken what was typed. When that
+has not happened after 600 frames, the line fails. ``within``
 at the end of the line sets another limit:
 
 .. code-block:: text
@@ -548,9 +553,10 @@ Commands
    * - ``help (<word>)``
      - Explains the language, or a word of it.
 
-A word in ``< >`` stands for what you write there. A part in parentheses can
-be left out. The path of a file is in double quotes. A path that isn't absolute
-starts at the directory that the emulator started in.
+A word in ``< >`` stands for what you write there. A part in parentheses can be
+left out, and the parentheses are not typed. ``|`` separates choices, and
+``...`` means that more can follow. The path of a file is in double quotes. A
+path that isn't absolute starts at the directory that the emulator started in.
 
 expect
 ^^^^^^
@@ -586,7 +592,8 @@ wait
 
 Runs the program until the expression is true. The expression is checked at
 once, and then after every frame. Text by itself is looked for in ``stdout``,
-as with ``expect``.
+as with ``expect``. The line fails after 600 frames, or after the frames of
+``within``.
 
 .. code-block:: text
 
@@ -606,7 +613,8 @@ run and run to
 6502 gets to the instruction at an address, and stops it before that
 instruction runs. The address is a number, or a symbol such as a label or a
 function. A label in an :ref:`overlay <rp6asm-overlays>` counts only while its
-overlay is loaded.
+overlay is loaded. ``run to`` fails after 600 frames, or after the frames of
+``within``.
 
 .. code-block:: text
 
@@ -624,8 +632,9 @@ call
   call <address> (<a>) (<x>) (<y>) (within <frames>)
 
 Calls a routine of the program, as ``jsr`` does, and runs it until it returns.
-The numbers after the address go into A, X, and Y. Afterward, ``status`` has
-what the routine left in the registers. This checks a routine that doubles A:
+The numbers after the address go into A, X, and Y, and a register without a
+number keeps what it has. Afterward, ``status`` has what the routine left in
+the registers. This checks a routine that doubles A:
 
 .. code-block:: text
 
@@ -634,7 +643,8 @@ what the routine left in the registers. This checks a routine that doubles A:
   expect status.a == 42
 
 The program then goes on from where it was, with the registers that it had
-before the call. A call that takes too long is undone, and the line fails.
+before the call. A call that takes more than 600 frames, or the frames of
+``within``, is undone, and the line fails.
 
 input
 ^^^^^
@@ -657,7 +667,9 @@ the Cmd key of a Mac. `keyboard`_ lists the names.
   input c+ctrl
 
 Enter is the key ``enter``, or ``\r`` in text. ``input eof`` ends ``stdin``
-once the program has read everything typed. A read then returns 0 bytes.
+once the program has read everything typed. A read then returns 0 bytes. The
+line fails when the program has not taken what was typed after 600 frames, or
+after the frames of ``within``.
 
 A key sends what it sends on a US keyboard, whatever layout the machine is set
 to, and :doc:`term` lists what every key sends. ``+ctrl`` sends the control
@@ -686,9 +698,9 @@ VIA does what it does for a program. ``<memory>`` is written as in
   poke uint8($FFE1) 'A'           # sends an A to the console
   poke xram.uint8(XRAM_PSG + 6) 0 # ends a note of the PSG
 
-In XRAM, ``poke`` writes as the registers RW0 and RW1 do, so the sound
-generators hear it. Nothing else in the language triggers a register. A line
-such as ``uint8($FFE2)`` shows what is in RX and leaves it there.
+In XRAM, ``poke`` writes as the registers RW0 and RW1 do, so a write to a sound
+generator takes effect. Nothing else in the language triggers a register. A
+line such as ``uint8($FFE2)`` shows what is in RX and leaves it there.
 
 load, start, and stop
 ^^^^^^^^^^^^^^^^^^^^^
@@ -701,7 +713,8 @@ load, start, and stop
 
 ``stop`` stops the program. If a :ref:`launcher <api-launcher>` started it,
 the launcher runs again. ``start`` starts a stopped program from its
-beginning, with memory as the program left it. ``load`` loads a ROM and starts
+beginning, with memory as the program left it, and does nothing while the
+program runs. ``load`` loads a ROM and starts
 it. The program must be stopped before ``load``, and afterward the symbols are
 those of the new ROM.
 
@@ -820,7 +833,7 @@ pause and continue
   continue
 
 Pause the program and continue it, as the buttons of VS Code do. Only the
-Debug Console has these two commands. A script in a file has no need of them,
+Debug Console has these two commands. A script in a file does not have them,
 because its program runs only during a command.
 
 help
@@ -876,7 +889,8 @@ Expressions
 
 The `operators <Operators_>`_ are those of Python, as in ``uint8(lives) * 2 +
 1`` and ``"error" in stdout``. ``=`` changes memory, a register, or a device,
-and so do ``+=`` and the other assignments of Python.
+and so do ``+=``, ``-=``, ``*=``, ``//=``, ``%=``, ``&=``, ``|=``, ``^=``,
+``<<=``, and ``>>=``.
 
 .. _emu-symbols:
 
@@ -901,8 +915,9 @@ with llvm-mos, that is the address, the type, and the value:
   lives
   {"address": 1253, "type": "uint8", "value": 3}
 
-For cc65 and for assembly, it is the address and the size, as in
-``{"address": 1253, "size": 1, "type": null}``.
+For cc65 and for assembly, a variable shows its address and its size, as in
+``{"address": 1253, "size": 1, "type": null}``. A label of code shows its
+address, and a symbol in XRAM or in an overlay also shows where it is.
 
 .. list-table::
    :widths: 30 70
@@ -925,8 +940,9 @@ For cc65 and for assembly, it is the address and the size, as in
    * - ``countof(scores)``
      - The number of elements in the array ``scores``.
 
-The words of the script language, such as ``mouse``, come before a symbol of
-the same name, so a variable named ``mouse`` is ``address(mouse)``. When two
+The words of expressions, such as ``mouse``, come before a symbol of the same
+name, so a variable named ``mouse`` is ``address(mouse)``. `Lines`_ shows what
+to write for a symbol with the name of a command. When two
 source files define the same name, :ref:`sdk-sizes-and-paths` shows how to
 pick one.
 
@@ -962,15 +978,16 @@ The types are ``uint8``, ``uint16``, ``uint24``, and so on to ``uint64``, and
 number of bits. In memory, the low byte comes first.
 
 An address counts bytes, so element 3 of a ``uint16_t`` array is
-``uint16(scores + 3 * 2)``, or ``uint16(scores, 8)[3]``.
+``uint16(scores + 3 * 2)``, or ``uint16(scores, 8)[3]``. To change an element,
+assign to its address, as in ``uint16(scores + 3 * 2) = 100``.
 
 A symbol in XRAM needs ``xram.`` in front. A symbol in an :ref:`overlay
 <rp6asm-overlays>` needs nothing in front, and it is an error while its
 overlay is not loaded. For a number instead of a symbol, the name of the
 overlay goes in front, as in ``castle.uint8($4000)``.
 
-An assignment changes memory and triggers no register, so a sound generator
-does not hear it. `peek and poke`_ read and write the way the 6502 does.
+An assignment changes memory and triggers no register, so it does not change
+a sound that is playing. `peek and poke`_ read and write the way the 6502 does.
 
 stdout, stderr, and console
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -990,10 +1007,12 @@ stdout, stderr, and console
        carriage return before each newline, the line editor's echo of what is
        typed, and the messages of the system.
 
-Text is used up as a script finds it. When ``wait`` or ``expect`` finds a text
-with ``in``, everything up to the end of that text is gone, and the next line
-sees only what came after it. A second ``wait "Ready"`` therefore waits for
-the program to print "Ready" again. ``not in`` uses nothing up.
+What a script types is in ``console`` and not in ``stdout``.
+
+Text is used up as a script finds it. When ``wait`` or ``expect`` finds a text,
+by itself or with ``in``, everything up to the end of that text is gone, and
+the next line sees only what came after it. A second ``wait "Ready"`` therefore
+waits for the program to print "Ready" again. ``not in`` uses nothing up.
 
 .. code-block:: text
 
@@ -1065,11 +1084,11 @@ status
   wait status.exit != None
   expect status.exit == 0
 
-RAM and XRAM hold unknown values until a program writes them. To find a program
-that reads memory too early, the emulator fills both from a new seed on every
-run. To repeat a failed run, give the emulator ``--memseed`` and ``--seed``
-with the numbers that the failure printed. The clock and the files on ``SAVE:``
-are not repeated.
+``memseed`` is there because RAM and XRAM hold unknown values until a program
+writes them. To find a program that reads memory too early, the emulator fills
+both from a new seed on every run. To repeat a failed run, give the emulator
+``--memseed`` and ``--seed`` with the numbers that the failure printed. The
+clock and the files on ``SAVE:`` are not repeated.
 
 keyboard
 ^^^^^^^^
@@ -1110,7 +1129,8 @@ while it runs, so a script in a file needs a ``run`` or a ``wait`` in between:
 
 ``keyboard`` and ``input`` take the same names. Letters are ``a`` to ``z``,
 digits are ``0`` to ``9``, function keys are ``f1`` to ``f12``, and keypad
-digits are ``kp0`` to ``kp9``. The rest are:
+digits are ``kp0`` to ``kp9``. For the keyboard, a digit is written
+``keyboard["0"]`` to ``keyboard["9"]``. The rest are:
 
 .. list-table::
    :widths: 25 75
@@ -1230,18 +1250,19 @@ touch.
    * - ``touch``
      - A list of up to eight fingers, each ``[x, y]``. ``[]`` lifts them.
 
-An assignment to ``x``, to ``y``, or to a button puts the pointer of a mouse or
-a pen there. The mouse moves the pointer of the tablet too, as it does on a
+An assignment to ``x``, to ``y``, or to a button makes a pointer appear, as a
+mouse or a pen does. The first finger of ``touch`` moves the pointer to its
+place. The mouse moves the pointer of the tablet too, as it does on a
 desktop.
 
 crc
 ^^^
 
 ``crc(<value>)`` is the CRC-32 of a value, a number that changes when
-anything in the value does. The value is a string, numbers in memory, or a
-list of bytes. ``crc(screenshot)`` is the CRC-32 of the canvas, so a test can
-check a picture without a file. Show the number once when the picture is
-right, then check for that number:
+anything in the value does. The value is a string, memory such as
+``uint8(level, 256)``, or a list of bytes. ``crc(screenshot)`` is the CRC-32
+of the canvas, so a test can check a picture without a file. Show the number
+once when the picture is right, then check for that number:
 
 .. code-block:: text
 
