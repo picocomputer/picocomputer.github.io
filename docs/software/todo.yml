@@ -8,10 +8,6 @@
 
 # There is a ROM, but not one that can be linked to.
 needs-a-plain-rom:
-  - title: Galaxy Simulator
-    author: Jason Rowe
-    link: https://github.com/jasonfrowe/RPGalaxy
-    todo: The release has only a zip.
   - title: NFC tool
     author: Rumbledethumps
     link: https://github.com/picocomputer/examples

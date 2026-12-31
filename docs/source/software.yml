@@ -271,6 +271,14 @@ furelise:
   border: 1em
   autoplay: auto
 
+galaxy:
+  title: Galaxy
+  author: Jason Rowe
+  github: jasonfrowe/RPGalaxy
+  rom: RPGalaxy.rp6502
+  delay: 10
+  input: [keyboard, gamepad]
+
 gameoflife:
   title: Game of Life
   author: Grzegorz Rakoczy
@@ -305,6 +313,13 @@ hass:
   docs: https://github.com/WojciechGw/cc65-rp6502os/raw/HEAD/docs/hass-manual-en.txt
   overlay: false
   input: [keyboard]
+
+homemonitor:
+  title: Home Monitor
+  author: Jason Rowe
+  github: jasonfrowe/home_monitor
+  rom: homemonitor.rp6502
+  input: [keyboard, gamepad]
 
 loderunner:
   title: Lode Runner
@@ -399,6 +414,16 @@ petsciirobots:
   input: [keyboard, gamepad]
   arcade: true
   featured: true
+
+picocomputerarcade:
+  title: Picocomputer Arcade
+  author: Jason Rowe
+  github: jasonfrowe/RP6502_Arcade
+  rom: Arcade.rp6502
+  zip: Arcade.zip
+  image: https://github.com/jasonfrowe/RP6502_Arcade/raw/HEAD/images/Screenshot.png
+  input: [keyboard, gamepad]
+  filesystem: true
 
 picomanor:
   title: Pico Manor
