@@ -297,10 +297,10 @@ while the program runs, so you can change a game as you play it:
 ``help`` is an introduction, ``help commands`` lists the commands, and
 ``help run`` explains one of them.
 
-``pause`` pauses the program, and ``continue`` resumes it. When the program is
-paused, a line that runs it, such as ``run 10``, pauses it again at the end.
-``run to`` and ``call`` always leave the program paused, so you can look at the
-registers and the variables there.
+``pause`` pauses the program, and ``continue`` resumes it. The commands that run
+the program to a certain point, which are ``run``, ``run to``, ``wait``,
+``call``, and ``wav``, pause it there, so you can look at the registers and the
+variables. After ``input``, a program that was running goes on.
 
 You can set a breakpoint in an :ref:`overlay <rp6asm-overlays>` before the
 program loads it. In the debugger, the addresses of XRAM begin at $10000, so
@@ -441,9 +441,9 @@ Checks and time
    * - ``run 60``
      - Runs the program for 60 frames, which is one second.
 
-``within`` is the most frames that ``wait``, ``run to``, or ``input`` may take.
-Without it, that is 600 frames, or ten seconds. A command that takes longer
-fails.
+``within`` is the most frames that ``wait``, ``run to``, ``call``, or ``input``
+may take. Without it, that is 600 frames, or ten seconds. A command that takes
+longer fails.
 
 As in Python, ``False``, ``None``, 0, and an empty string or list count as
 false, and all other values as true.
@@ -784,7 +784,8 @@ Debugging tools
        there. It also takes ``within``.
    * - ``call double 21``
      - Calls a routine of the program, as ``jsr`` does, until it returns. Up to
-       three numbers after the address go into A, X, and Y.
+       three numbers after the address go into A, X, and Y. It also takes
+       ``within``.
    * - ``profile start``,
        ``profile stop "profile.json"``
      - Counts the instructions that the 6502 runs in between.
