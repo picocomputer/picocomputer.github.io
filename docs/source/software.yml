@@ -166,8 +166,7 @@ cosmicarc:
   title: Cosmic Arc
   author: Jason Rowe
   github: jasonfrowe/RP6502-Cosmic-Arc
-  link: https://jasonrowe.org/picocomputer/cosmic-arc.html
-  rom: https://jasonrowe.org/picocomputer/roms/CosmicArc.rp6502
+  rom: CosmicArc.rp6502
   delay: 10
   input: [keyboard, gamepad]
   arcade: true
@@ -287,14 +286,6 @@ gamepad:
   github: picocomputer/examples
   rom: https://picocomputer.github.io/examples/gamepad/gamepad.rp6502
   border: 1em
-  overlay: false
-  input: [gamepad]
-
-gamepadmapper:
-  title: Star Hopper Gamepad Mapper
-  author: Jason Rowe
-  github: jasonfrowe/RPDemo
-  rom: GamepadMapper.rp6502
   overlay: false
   input: [gamepad]
 
@@ -489,6 +480,7 @@ rpastrowing:
   author: Jason Rowe
   github: jasonfrowe/RP6502_Astro_Wing
   rom: RP6502_Astro_Wing.rp6502
+  docs: Astro_Wing_Manual_5x7.pdf
   input: [keyboard, gamepad]
   arcade: true
 
@@ -532,8 +524,7 @@ rpmegaraider:
   title: RP Mega Raider
   author: Jason Rowe
   github: jasonfrowe/RPMegaRaider
-  link: https://jasonrowe.org/picocomputer/megaraider.html
-  rom: https://jasonrowe.org/picocomputer/roms/RPMegaRaider.rp6502
+  rom: RPMegaRaider.rp6502
   input: [keyboard, gamepad]
   arcade: true
 
@@ -542,7 +533,7 @@ rpsopwith:
   author: Jason Rowe
   github: jasonfrowe/RPSopwith
   rom: RPSopwith.rp6502
-  docs: https://github.com/jasonfrowe/RPSopwith/raw/HEAD/docs/manual/Sopwith_Manual_5x7.pdf
+  docs: Sopwith_Manual_5x7.pdf
   input: [keyboard, gamepad]
   arcade: true
 
@@ -565,8 +556,8 @@ sheepdog:
   title: Sheepdog
   author: Jason Rowe
   github: jasonfrowe/RP6502-SheepDog
-  rom: https://jasonfrowe.github.io/RP6502-SheepDog/RP6502_SheepDog/RP6502_SheepDog.rp6502
-  docs: https://github.com/jasonfrowe/RP6502-SheepDog/raw/HEAD/docs/manual/SheepDog_RP6502_Manual_5x7.pdf
+  rom: RP6502_SheepDog.rp6502
+  docs: SheepDog_RP6502_Manual_5x7.pdf
   input: [keyboard, gamepad]
   arcade: true
 
@@ -602,8 +593,8 @@ sonar:
   title: Sonar
   author: Jason Rowe
   github: jasonfrowe/RP6502_Sonar
-  rom: https://jasonfrowe.github.io/RP6502_Sonar/RP6502_Sonar/RP6502_Sonar.rp6502
-  docs: https://github.com/jasonfrowe/RP6502_Sonar/raw/HEAD/docs/manual/Sonar_RP6502_Manual_5x7.pdf
+  rom: RP6502_Sonar.rp6502
+  docs: Sonar_RP6502_Manual_5x7.pdf
   input: [keyboard, gamepad]
   arcade: true
   featured: true
