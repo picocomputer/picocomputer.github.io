@@ -289,6 +289,14 @@ gamepad:
   overlay: false
   input: [gamepad]
 
+gamepadmapper:
+  title: Gamepad Mapper
+  author: Jason Rowe
+  github: jasonfrowe/RPDemo
+  rom: GamepadMapper.rp6502
+  overlay: false
+  input: [gamepad]
+
 hass:
   title: Handy Assembler
   author: WojciechGw
