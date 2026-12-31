@@ -243,6 +243,9 @@ work.
      - \-
      - Run silent, without opening an audio device. The sound generators
        still run, so a program behaves as it does with sound.
+   * - ``--fullscreen``
+     - \-
+     - Open the window fullscreen.
    * - ``--debug``
      - \-
      - The on-screen machine debugger. It also holds the window open
@@ -382,9 +385,16 @@ in hexadecimal. F5 continues, F6 pauses, F11 steps into and F10 steps over
 while Debug Control or the Disassembler has the focus. At other times those
 keys are the program's.
 
+The File menu opens another ROM with the file dialog of your desktop. On
+Linux the dialog is ``zenity`` or ``kdialog``, and the menu item is gray when
+neither is installed.
+
 The Options menu sets window and UI scale, the theme and the transparency of
-the windows, and it shows the loaded ROM's own help. The emulator keeps these
-settings and the layout of the windows for the next run.
+the windows, it switches between the window and fullscreen, and it shows the
+loaded ROM's own help. The emulator keeps the scale, the theme, the
+transparency and the layout of the windows for the next run. Options > Host
+has windows about the emulator itself: the time of each frame it draws, and
+the keyboard and mouse events that your desktop sends it.
 
 .. _emu-dap:
 
