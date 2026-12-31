@@ -372,10 +372,10 @@ The on-screen debugger
 
 ``--debug`` opens the machine debugger over the emulated screen. Some of its
 windows show the program: the source, the instructions, the call stack, the
-variables, the breakpoints, the memory and the segments. The others show the
-machine: the CPU and the VIA with their pins, the RIA's registers, an audio
-scope, a stopwatch and a memory heatmap. A debug session of VS Code has the
-on-screen debugger too.
+variables, the breakpoints, the profile, the memory and the segments. The
+others show the machine: the CPU and the VIA with their pins, the RIA's
+registers, an audio scope, a stopwatch and a memory heatmap. A debug session
+of VS Code has the on-screen debugger too.
 
 The Disassembler shows memory the way a listing of RP6ASM shows a program:
 the address, the bytes, the cycles and the source. A line of assembly that
@@ -411,6 +411,13 @@ Breakpoints lists the breakpoints, with those that VS Code set. It adds a
 breakpoint at a symbol or an address. It also stops the program when a byte
 or a word of memory equals a value, or is more or less than it, and when an
 IRQ or an NMI arrives.
+
+Profiler counts the instructions that run, as the script command
+:ref:`profile <emu-scripting>` does, and shows the counts while it counts.
+Start clears the counts. Each function has the times it was called, the
+instructions it ran, their cycles, and its share of all the cycles. A click on
+a column sorts by it. A function opens to its instructions, and a branch has
+the times it was taken where a function has its calls.
 
 Memory shows RAM, XRAM or the XSTACK as bytes and as text. A byte of RAM has
 the color of its segment, and the last column has the symbols that begin in
