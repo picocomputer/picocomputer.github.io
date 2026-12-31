@@ -433,6 +433,14 @@ segments, and lists the segments. The bar ``(anonymous)`` has the segments
 that are in no region. A segment of an overlay that is not loaded is drawn as
 an outline. A click on a segment shows it in Memory.
 
+A click in any of these windows chooses a place in memory: an instruction, a
+line of source, a variable, a byte or a segment. Every window that has the
+place marks it and brings it into view, so a click on a variable shows its
+bytes in Memory, and a click on a line of source shows its instructions in
+the Disassembler. The mark is fainter than the yellow row with the arrow,
+which stays the instruction that runs. A window that moves to the place stops
+following the program until you tick Follow again.
+
 The windows of the program open beside and below the emulated screen, which
 makes room for them. Drag a window by its title to move it, or to dock it at
 another side or as a tab of another window.
