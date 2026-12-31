@@ -395,6 +395,17 @@ F10 steps over, and F9 sets or removes a breakpoint on the row you clicked
 last, while the Disassembler has the focus. At other times those keys are the
 program's.
 
+Source shows a source file of the program, with the same arrow and the same
+breakpoints. A click on the number of a line shows its instructions in the
+Disassembler.
+
+While the program is paused, Call Stack lists the function it is in and the
+functions that called it. A click on one shows it in the Disassembler, and Variables
+then shows its local variables above the global ones. Variables shows each
+value by its type, and a struct, an array or a pointer opens to its parts. A
+value that changes is yellow for a moment. These windows show what VS Code
+shows in a debug session.
+
 Execution History lists the instructions that ran last, the newest first.
 
 Breakpoints lists the breakpoints, with those that VS Code set. It adds a
