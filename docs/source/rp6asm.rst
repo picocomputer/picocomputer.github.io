@@ -1436,7 +1436,7 @@ reaches $8000. The segments need no address of their own, and when one of them
 grows, the ones after it move.
 
 Segments that you don't put in a region are in the anonymous region. The
-:ref:`on-screen debugger <emu-overlay>` of the emulator shows them in a row
+:ref:`on-screen debugger <emu-overlay>` of the emulator shows them in a bar
 named ``(anonymous)``.
 
 ``.region`` begins no segment. Instructions that follow it without a

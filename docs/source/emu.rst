@@ -370,13 +370,12 @@ answer.
 The on-screen debugger
 ----------------------
 
-``--debug`` opens the machine debugger over the emulated screen: the CPU
-and VIA with their pins, the RIA's registers, an audio scope,
-disassembly, execution history, breakpoints, a stopwatch, memory editors
-for RAM and XRAM and XSTACK, a memory heatmap, and a map of the program in
-memory. The map has a row for each region, and the row ``(anonymous)`` has the
-segments that are in no region. In a region of overlays, the overlay that is
-loaded is bright. A debug session of VS Code has the on-screen debugger too.
+``--debug`` opens the machine debugger over the emulated screen. Some of its
+windows show the program: the source, the instructions, the call stack, the
+variables, the breakpoints, the memory and the segments. The others show the
+machine: the CPU and the VIA with their pins, the RIA's registers, an audio
+scope, a stopwatch and a memory heatmap. A debug session of VS Code has the
+on-screen debugger too.
 
 The Disassembler shows memory the way a listing of RP6ASM shows a program:
 the address, the bytes, the cycles and the source. A line of assembly that
@@ -412,6 +411,17 @@ Breakpoints lists the breakpoints, with those that VS Code set. It adds a
 breakpoint at a symbol or an address. It also stops the program when a byte
 or a word of memory equals a value, or is more or less than it, and when an
 IRQ or an NMI arrives.
+
+Memory shows RAM, XRAM or the XSTACK as bytes and as text. A byte of RAM has
+the color of its segment, and the last column has the symbols that begin in
+the row. Point at a byte to see its symbol, its segment, its overlay and its
+source line. Click a byte and type hex digits to change it. A byte that
+changes is yellow for a moment.
+
+Memory Segments draws each region as a bar from $0000 to $FFFF with its
+segments, and lists the segments. The bar ``(anonymous)`` has the segments
+that are in no region. A segment of an overlay that is not loaded is drawn as
+an outline. A click on a segment shows it in Memory.
 
 The File menu opens another ROM with the file dialog of your desktop. On
 Linux the dialog is ``zenity`` or ``kdialog``, and the menu item is gray when
