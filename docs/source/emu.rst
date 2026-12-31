@@ -400,11 +400,11 @@ breakpoints. A click on the number of a line shows its instructions in the
 Disassembler.
 
 While the program is paused, Call Stack lists the function it is in and the
-functions that called it. A click on one shows it in the Disassembler, and Variables
-then shows its local variables above the global ones. Variables shows each
-value by its type, and a struct, an array or a pointer opens to its parts. A
-value that changes is yellow for a moment. These windows show what VS Code
-shows in a debug session.
+functions that called it. A click on one shows it in the Disassembler, and
+Variables then shows its local variables above the global ones. Variables
+shows each value by its type, and a struct, an array or a pointer opens to
+its parts. A value that changes is yellow for a moment. These windows show
+what VS Code shows in a debug session.
 
 Execution History lists the instructions that ran last, the newest first.
 
