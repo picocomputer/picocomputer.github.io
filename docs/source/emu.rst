@@ -441,9 +441,7 @@ neither is installed.
 The Options menu sets window and UI scale, the theme and the transparency of
 the windows, it switches between the window and fullscreen, and it shows the
 loaded ROM's own help. The emulator keeps the scale, the theme, the
-transparency and the layout of the windows for the next run. Options > Host
-has windows about the emulator itself: the time of each frame it draws, and
-the keyboard and mouse events that your desktop sends it.
+transparency and the layout of the windows for the next run.
 
 .. _emu-dap:
 
