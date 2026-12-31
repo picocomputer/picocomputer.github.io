@@ -608,6 +608,14 @@ spaceinvaders:
   input: [keyboard, gamepad]
   arcade: true
 
+spacewar:
+  title: Spacewar
+  author: Jason Rowe
+  github: jasonfrowe/RP_SpaceWar
+  rom: RP_SpaceWar.rp6502
+  input: [keyboard, gamepad]
+  arcade: true
+
 spookyracers:
   title: Spooky Racers
   author: Happy-Ferret
