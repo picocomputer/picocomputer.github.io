@@ -445,6 +445,10 @@ can be typed before the program loads the overlay. While the overlay is not
 loaded, the row says so, as in ``$4000  overlay 'castle' is not loaded``, and
 other code at that address runs without a stop.
 
+A symbol that several overlays have, such as a routine in each of two
+overlays that take turns, makes one breakpoint that is in each of them. Its
+row shows the place in the overlay that is loaded.
+
 In a debug session, the on-screen debugger and the editor share breakpoints.
 The column Whose says ``editor`` for a breakpoint that the editor shows too,
 and ``emulator`` for one that only the on-screen debugger has:
@@ -568,7 +572,9 @@ tab of another window.
 
 The File menu opens another ROM with the file dialog of your desktop. On
 Linux the dialog is ``zenity`` or ``kdialog``, and the menu item is gray when
-neither is installed.
+neither is installed. The on-screen debugger reads the ELF file beside
+the opened ROM, and a breakpoint made from a symbol is placed again by its
+name.
 
 The Options menu sets window and UI scale, the theme and the transparency of
 the windows, it switches between the window and fullscreen, and it shows the
