@@ -407,8 +407,8 @@ what VS Code shows in a debug session.
 
 Execution History lists the instructions that ran last, the newest first,
 each with the cycles it took. An instruction that ran again and again with
-nothing between, as a branch to itself does while it waits, is on one row,
-with the number of times after its address and the cycles of all of them.
+nothing between, as a branch to itself does while it waits, is on one row
+with the cycles of all its times.
 
 Breakpoints lists the breakpoints, with those that VS Code set. It adds a
 breakpoint at a symbol or an address. It also stops the program when a byte
