@@ -378,12 +378,29 @@ memory. The map has a row for each region, and the row ``(anonymous)`` has the
 segments that are in no region. In a region of overlays, the overlay that is
 loaded is bright. A debug session of VS Code has the on-screen debugger too.
 
-Debug Control shows where the program is, with the function and the source
-line when the ELF file has them. Its buttons pause, continue and step the
-program, and it sets a breakpoint at a symbol of the program or at an address
-in hexadecimal. F5 continues, F6 pauses, F11 steps into and F10 steps over
-while Debug Control or the Disassembler has the focus. At other times those
-keys are the program's.
+The Disassembler shows memory the way a listing of RP6ASM shows a program:
+the address, the bytes, the cycles and the source. A line of assembly that
+made one instruction is shown as you wrote it. A line of C, or a line of
+assembly that made several instructions, is shown above its instructions,
+and those are written with the symbols of the program. The source and the
+symbols come from the ELF file. Without it, the Disassembler shows the
+instructions with their addresses, and an instruction is bright once it has
+run.
+
+An arrow marks the instruction that runs next, and the line above the table
+says where that is. The buttons pause, continue and step the program. A click
+in the first column sets or removes a breakpoint. To see another place, type a
+symbol or an address in hexadecimal. F5 continues, F6 pauses, F11 steps into,
+F10 steps over, and F9 sets or removes a breakpoint on the row you clicked
+last, while the Disassembler has the focus. At other times those keys are the
+program's.
+
+Execution History lists the instructions that ran last, the newest first.
+
+Breakpoints lists the breakpoints, with those that VS Code set. It adds a
+breakpoint at a symbol or an address. It also stops the program when a byte
+or a word of memory equals a value, or is more or less than it, and when an
+IRQ or an NMI arrives.
 
 The File menu opens another ROM with the file dialog of your desktop. On
 Linux the dialog is ``zenity`` or ``kdialog``, and the menu item is gray when
