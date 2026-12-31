@@ -373,9 +373,18 @@ disassembly, execution history, breakpoints, a stopwatch, memory editors
 for RAM and XRAM and XSTACK, a memory heatmap, and a map of the program in
 memory. The map has a row for each region, and the row ``(anonymous)`` has the
 segments that are in no region. In a region of overlays, the overlay that is
-loaded is bright. The Options menu sets window and UI scale and the theme, and
-it shows the loaded ROM's own help. A debug session of VS Code has the
-on-screen debugger too.
+loaded is bright. A debug session of VS Code has the on-screen debugger too.
+
+Debug Control shows where the program is, with the function and the source
+line when the ELF file has them. Its buttons pause, continue and step the
+program, and it sets a breakpoint at a symbol of the program or at an address
+in hexadecimal. F5 continues, F6 pauses, F11 steps into and F10 steps over
+while Debug Control or the Disassembler has the focus. At other times those
+keys are the program's.
+
+The Options menu sets window and UI scale, the theme and the transparency of
+the windows, and it shows the loaded ROM's own help. The emulator keeps these
+settings and the layout of the windows for the next run.
 
 .. _emu-dap:
 
