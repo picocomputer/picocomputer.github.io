@@ -321,9 +321,10 @@ The on-screen debugger
 and VIA with their pins, the RIA's registers, an audio scope,
 disassembly, execution history, breakpoints, a stopwatch, memory editors
 for RAM and XRAM and XSTACK, a memory heatmap, and a map of the program in
-memory. The map has a row for each region of overlays, where the overlay that
-is loaded is bright. The Options menu sets window and UI scale and the theme,
-and it shows the loaded ROM's own help.
+memory. The map has a row for each region, and the row ``(anonymous)`` has the
+segments that are in no region. In a region of overlays, the overlay that is
+loaded is bright. The Options menu sets window and UI scale and the theme, and
+it shows the loaded ROM's own help.
 
 .. _emu-dap:
 
@@ -829,7 +830,7 @@ stdout.
 
 .. code-block:: text
 
-  game.txt:5: expected uint8(lives) == 2; it is 3 == 2
+  game.txt:5: expected uint8(lives) == 2, got 3 == 2
   PC=$034A A=$03 X=$02 Y=$01 SP=$F9 P=$07 OP=$18 BUSY=$00 RESB=1 SEED=3086780169 MEMSEED=1727826350 ROM=FS:/home/user/game/build/game.rp6502
 
 With ``--script -``, the emulator reads the lines from stdin, so a program in
@@ -841,7 +842,7 @@ line without a value answers ``ok null``. After a failure, the script goes on:
 
   wait "Press Enter"         -> ok null
   uint8(lives)               -> ok 3
-  expect uint8(lives) == 2   -> fail "expected uint8(lives) == 2; it is 3 == 2"
+  expect uint8(lives) == 2   -> fail "expected uint8(lives) == 2, got 3 == 2"
   stdout                     -> ok "\n"
 
 Comments and empty lines get no answer. The end of stdin ends the emulator.

@@ -239,8 +239,7 @@ Branches
 
 A branch such as ``beq`` is two bytes, and it reaches from 128 bytes back to
 127 bytes ahead of the next instruction. A label farther away than that is an
-error, and the message says what to write instead. For ``beq``, that is
-``jeq``.
+error. Write ``jeq`` in place of ``beq`` there.
 
 ``jeq`` does the same as ``beq`` and reaches everywhere. When the label is
 near, it is a ``beq``. When the label is too far, it is a ``bne`` that skips a
@@ -457,8 +456,8 @@ this way:
 
            * = $0200
 
-A program like that can be assembled as it is. RP6ASM names such a segment
-after its address, in hexadecimal: ``anon_0200``. That name is in the ELF
+A program like that can be assembled as it is. The name of the segment is
+``org_`` and its address in hexadecimal: ``org_0200``. That name is in the ELF
 file, in error messages, and in the table of the memory.
 
 What has an address stays there, and the segments without one go in the first
@@ -700,6 +699,9 @@ the source. ``-m`` shows the result:
 The column ``left`` shows that ``main`` can grow by 31036 bytes before it
 reaches $8000. The segments need no address of their own, and when one of them
 grows, the ones after it move.
+
+Segments that you don't put in a region are in the anonymous region. The
+debugger shows them in a row named ``(anonymous)``.
 
 ``.region`` only describes memory. The lines after it go where the lines before
 it went, so a ``.segment`` has to come before the first instruction.
@@ -2162,7 +2164,7 @@ of ``== 0`` in ``test_counts``, that is:
 
 .. code-block:: text
 
-   score.asm:21: error: expected emu("uint8(score)") == 1; it is 0 == 1
+   score.asm:21: error: expected emu("uint8(score)") == 1, got 0 == 1
    PC=$0203 A=$00 X=$00 Y=$00 SP=$FD P=$06 OP=$00 BUSY=$00 RESB=1 SEED=...
 
 A test with the parameter ``rom`` gets the path of the ROM and starts the

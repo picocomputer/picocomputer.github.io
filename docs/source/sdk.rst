@@ -952,7 +952,7 @@ is defined:
 
 .. code-block:: text
 
-  ambiguous name 'LEVELS': src/shop.c/LEVELS src/upgrades.c/LEVELS
+  symbol 'LEVELS' is ambiguous: src/shop.c/LEVELS src/upgrades.c/LEVELS
 
 Copy the one you want into the lookup, as in ``define(src/shop.c/LEVELS)``.
 The part before the last ``/`` is the path of the source file from the top
@@ -1138,7 +1138,7 @@ When a test fails, the emulator prints the reason, then a status line:
 
 .. code-block:: text
 
-  src/gamepad/tests/connect.txt:5: expected xram.uint8(0) == $D0; it is 172 == 208
+  src/gamepad/tests/connect.txt:5: expected xram.uint8(0) == $D0, got 172 == 208
   PC=$FFF3 A=$18 X=$FF Y=$00 SP=$EB P=$04 OP=$18 BUSY=$00 RESB=1 SEED=1924711803 MEMSEED=3733940630 ROM=FS:/home/user/my-project/build/cc65/debug/gamepad/gamepad.rp6502
 
 A failed Python test shows the same in a ``ScriptError`` at the end of a
@@ -2017,8 +2017,8 @@ This table lists the changes that break an older project:
      - The name by itself is ambiguous with both compilers, and the
        numbered name is gone. Use a path, as in
        ``address(src/sound.c/hit)``.
-   * - ``emu.sym.ambiguous``, and ``KeyError`` with ``is ambiguous``
-     - ``KeyError`` with ``ambiguous name`` and a path for each
+   * - ``emu.sym.ambiguous``
+     - ``KeyError`` with ``is ambiguous`` and a path for each
        meaning. ``name in emu.sym`` is true only for a name with one
        value.
    * - ``rp6502.py emu``, ``rp6502.py execute``, ``rp6502.py web``
