@@ -294,6 +294,8 @@ while the program runs, so you can change a game as you play it:
   uint8(lives) = 99
   screenshot "level2.png"
 
+``help`` is an introduction, ``help commands`` lists the commands, and
+``help run`` explains one of them.
 ``pause`` pauses the program, and ``continue`` resumes it. When the program is
 paused, a line that runs it, such as ``run 10``, pauses it again at the end.
 
@@ -340,7 +342,8 @@ path of the ELF file with the debug information. Without it, that is the
 instruction. ``stopOnExit`` is on by default and keeps the session alive after
 the program ends, so the final screen remains on display. The program's
 ``stdout`` and ``stderr`` reach the Debug Console as output events of those two
-categories, so VS Code shows ``stderr`` in red.
+categories, so VS Code shows ``stderr`` in red. A line appears there once it is
+complete, without its escape sequences.
 
 
 .. _emu-scripting:
@@ -432,11 +435,12 @@ Checks and time
        ``wait uint8(lives) < 3 within 60``
      - Runs the program until the expression is true. It is checked at once,
        and then after every frame.
-   * - ``run``, ``run 60``
-     - Runs the program for one frame, or for 60.
+   * - ``run 60``
+     - Runs the program for 60 frames, which is one second.
 
-``within`` is the most frames that a command may take, 600 by default. A
-``wait`` that takes longer fails.
+``within`` is the most frames that ``wait``, ``run to``, or ``input`` may take.
+Without it, that is 600 frames, or ten seconds. A command that takes longer
+fails.
 
 As in Python, ``False``, ``None``, 0, and an empty string or list count as
 false, and all other values as true.
@@ -675,8 +679,8 @@ Clipboard, picture, and sound
      - The CRC-32 of the canvas, a number that changes when any pixel does. Print
        it once when the picture is right, then check for that number.
    * - ``wav "beep.wav" 60``
-     - Runs 60 frames and writes their sound, 16-bit stereo at 48 kHz. Without
-       a number, it is one frame. With ``--mute``, the file is silent.
+     - Runs 60 frames and writes their sound, 16-bit stereo at 48 kHz. With
+       ``--mute``, the file is silent.
 
 A test in Python can look into the files. This one reads the picture with
 `Pillow <https://pillow.readthedocs.io>`__, which is not part of Python, and
@@ -723,7 +727,8 @@ Program
    * - ``state save "file"``,
        ``state load "file"``
      - Saves the whole machine, and brings it back. The picture is the old one
-       until the next frame.
+       until the next frame. A state can't be saved while the program has a file
+       open for writing.
    * - ``status``
      - The fields below. Each is also a value, as in ``status.pc``.
 
