@@ -66,33 +66,31 @@ dates of FAT. The C libraries build the POSIX ``stat()`` and
 ``readdir()`` functions on these calls, and ``statvfs()`` on
 ``f_getfree()``.
 
-Each section below declares a call as C has it, as assembly has it, or both:
+Each section below declares a call as C has it, as assembly has it, or both.
+These are the declarations of `STAT`_:
 
-.. c:function:: C int an_api_call (const char* path, f_stat_t* dirent)
-   :no-index-entry:
-   :no-contents-entry:
+.. code-block:: text
 
-.. asm:: an_api_call path: string -> return: int8, pop: f_stat_t
-   :no-link:
-   :no-contents-entry:
+   C   int f_stat (const char* path, f_stat_t* dirent)
+   ASM f_stat path: string → return: int8, pop: f_stat_t
 
 ``C`` marks a function of the C libraries of cc65 and llvm-mos. ``ASM`` marks
 a macro of :doc:`rp6asm`. A program writes the values in the order of the
-declaration, without the types. ``an_api_call`` is made up for this example. It
-takes the path of a file, and gives back an ``f_stat_t``:
+declaration, without the types. ``f_stat`` takes the path of a file, and gives
+back an ``f_stat_t``, the directory entry of the file:
 
 .. tab:: C
 
    .. code-block:: c
 
       f_stat_t entry;
-      int result = an_api_call("scores.dat", &entry);
+      int result = f_stat("scores.dat", &entry);
 
 .. tab:: ASM
 
    .. code-block:: rp6asm
 
-              an_api_call "scores.dat"
+              f_stat "scores.dat"
               bmi failed
               xstack_pop entry, #f_stat_t.size
 
@@ -1971,9 +1969,9 @@ This call of ``ria_attr_set`` runs the 6502 at 4 MHz:
            jsr RIA_SPIN
            bmi failed
 
-``xreg`` is the only call that differs. Its last value goes on the XSTACK too, 16
-bits like the ones before it, and ``RIA_A`` and ``RIA_X`` carry nothing. Its
-operation ID is $01.
+``xreg`` is the only call that differs. Its last value goes on the XSTACK too,
+16 bits like the ones before it, and ``RIA_A`` and ``RIA_X`` carry nothing.
+Its operation ID is $01.
 
 ``val`` is an ``int32``, but 4000 fits in 16 bits, so the example pushes only
 two bytes, as `Short Stacking`_ describes.
@@ -2142,9 +2140,9 @@ file this way needs no buffer for the data:
 
 A cc65 program needs a chain of time calls to keep all 64 bits of the time,
 because its 32-bit ``time_t`` cannot hold them. It makes the calls of
-`TIME_GET`_ and `LOCALTIME`_ and leaves their data on the XSTACK. Then it pushes
-the format with its 0, calls `STRFTIME`_, and pops as many bytes as that call
-returns.
+`TIME_GET`_ and `LOCALTIME`_ and leaves their data on the XSTACK. Then it
+pushes the format with its 0, calls `STRFTIME`_, and pops as many bytes as
+that call returns.
 
 Any call that returns seconds, `TIME_GET`_ or `MKTIME`_, chains into
 `GMTIME`_, `LOCALTIME`_, or `TIME_SET`_. Any call that returns a

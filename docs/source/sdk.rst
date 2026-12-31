@@ -26,6 +26,10 @@ same "Hello, world!" program four times: in C, in the assembly syntax of
 cc65, in the assembly syntax of llvm-mos, and in BASIC. The C program
 builds with either compiler.
 
+The SDK also has :doc:`rp6asm`, an assembler made for the Picocomputer. A
+project in RP6ASM needs neither compiler. :ref:`CMake Projects <rp6asm-cmake>`
+on the RP6ASM page shows how to set one up.
+
 .. image:: _static/sdk/build-light.svg
    :class: only-light
    :width: 700
@@ -255,7 +259,8 @@ Side Bar.
 A C program goes in ``src/main.c``, and a BASIC program goes in
 ``src/main.bas``. To write in assembly, replace ``src/main.c`` in
 ``CMakeLists.txt`` with ``src/main-cc65.s`` for cc65 or
-``src/main-llvm-mos.s`` for llvm-mos.
+``src/main-llvm-mos.s`` for llvm-mos. To write for :doc:`rp6asm`, see
+:ref:`CMake Projects <rp6asm-cmake>` on its page.
 
 .. image:: _static/sdk/preset-light.png
    :class: only-light
@@ -611,9 +616,9 @@ layout. :doc:`rp6asm` has no layout: a line with ``.bss`` in ``.xram`` makes
 room for the device.
 
 The compiler supplies ``rp6502.h`` for C and ``rp6502.inc`` for assembly, and
-RP6ASM supplies ``rp6asm.inc``. They provide the API calls, including ``xreg()`` and the XRAM functions,
-but none of the XRAM structures, so your copy is the only definition the
-program uses. Register numbers, field offsets, and sizes never change, so
+RP6ASM supplies ``rp6asm.inc``. They provide the API calls, including
+``xreg()`` and the XRAM functions, but none of the XRAM structures, so your
+copy is the only definition the program uses. Register numbers, field offsets, and sizes never change, so
 a change to the SDK never breaks your copy. Only names can change in the
 manual, and you can rename anything in your copy.
 

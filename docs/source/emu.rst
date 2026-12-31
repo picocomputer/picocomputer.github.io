@@ -156,7 +156,7 @@ work.
      - Description
    * - ``--help``
      - \-
-     - Print the options and the lines of a script, then exit.
+     - Print the options and the help of the script language, then exit.
    * - ``--list-options``
      - \-
      - Print each option on a line, as ``--name``, or ``--name=`` when it
@@ -283,24 +283,7 @@ A breakpoint can have a condition, such as ``lives == 3``, and a hit count,
 such as ``5``, or ``%3`` for every third time. In a condition or a watch, the
 name of a variable is its value, ``$A`` is a register, and hex is ``0xFF``. A
 breakpoint whose condition has an error stops the program, and the Debug
-Console says what is wrong.
-
-In the Debug Console, type the lines of a `script <Scripting_>`_. They work
-while the program runs, so you can change a game as you play it:
-
-.. code-block:: text
-
-  lives                     # its address, type, and value
-  uint8(lives) = 99
-  screenshot "level2.png"
-
-``help`` is an introduction, ``help commands`` lists the commands, and
-``help run`` explains one of them.
-
-``pause`` pauses the program, and ``continue`` resumes it. The commands that run
-the program to a certain point, which are ``run``, ``run to``, ``wait``,
-``call``, and ``wav``, pause it there, so you can look at the registers and the
-variables. After ``input``, a program that was running goes on.
+Console shows the error.
 
 You can set a breakpoint in an :ref:`overlay <rp6asm-overlays>` before the
 program loads it. In the debugger, the addresses of XRAM begin at $10000, so
@@ -317,6 +300,65 @@ What the debugger knows depends on the language:
 - For RP6ASM, structs expand, and the call stack is exact. It ends early at a
   routine that changes the stack in a way that the assembler can't follow.
 
+.. _emu-debug-console:
+
+The Debug Console
+-----------------
+
+The Debug Console of VS Code shows what the program writes to ``stdout`` and
+``stderr``. At its prompt, you can type a line of the `script language
+<Scripting_>`_ to look at the machine or to change it, and the answer appears
+under the line. This works while the program runs, so you can change a game as
+you play it.
+
+.. list-table::
+   :widths: 38 62
+   :header-rows: 1
+
+   * - Line
+     - What it does
+   * - ``help``
+     - Introduces the language. ``help commands`` and ``help expressions``
+       list what you can type, and ``help`` with a word from those lists, such
+       as ``help run``, explains that word.
+   * - ``uint8(lives)``
+     - Shows the byte at ``lives``, a variable of the program.
+   * - ``uint8(lives) = 99``
+     - Changes it.
+   * - ``status``
+     - Shows the registers of the 6502, and more. ``status.a`` is A alone.
+   * - ``pause``, ``continue``
+     - Pause the program and continue it, as the buttons of VS Code do.
+   * - ``run 60``
+     - Runs the program for 60 frames, which is a second, and pauses it.
+   * - ``run to draw_score``
+     - Runs the program until the 6502 gets to ``draw_score``, and pauses it
+       there.
+   * - ``wait uint8(lives) == 0``
+     - Runs the program until the last life is lost, and pauses it.
+   * - ``call double 21``
+     - Runs the routine ``double`` with 21 in A, and pauses the program.
+       ``status.a`` then shows what the routine left in A.
+   * - ``screenshot "level2.png"``
+     - Saves the picture.
+
+`Commands`_ and `Expressions`_ describe these lines and all the others.
+
+``run``, ``run to``, ``wait``, ``call``, and ``wav`` run the program to a
+certain point. They pause it there, so that you can look at the registers and
+the variables before it goes on. ``input`` only types, so a program that was
+running stays running.
+
+A name has two meanings in VS Code. In a watch, a hover, or the condition of a
+breakpoint, ``lives`` is the value of the variable. In the Debug Console,
+``lives`` is the address of the variable, as in ``lives + 1``, and
+``uint8(lives)`` is its value.
+
+The output of the program shows a line at a time, once the line is complete,
+and without its escape sequences. ``stdout`` at the prompt shows all of it,
+also a line that is not complete yet, such as a question that waits for an
+answer.
+
 .. _emu-overlay:
 
 The on-screen debugger
@@ -329,7 +371,8 @@ for RAM and XRAM and XSTACK, a memory heatmap, and a map of the program in
 memory. The map has a row for each region, and the row ``(anonymous)`` has the
 segments that are in no region. In a region of overlays, the overlay that is
 loaded is bright. The Options menu sets window and UI scale and the theme, and
-it shows the loaded ROM's own help.
+it shows the loaded ROM's own help. A debug session of VS Code has the
+on-screen debugger too.
 
 .. _emu-dap:
 
@@ -358,9 +401,18 @@ Scripting
 
    Scripting is beta and may change.
 
-A script drives a program with no one at the keyboard, and checks what the
-program does. This one tests a game, as a script and as a Python program that
-sends the lines of a script:
+The emulator has a language for testing and inspecting a program. A script
+works the machine as a person does: it types, holds keys down, and moves the
+mouse. It also reads and changes what a person can't reach, such as memory and
+the registers of the 6502. The same lines work in three places:
+
+- In `The Debug Console`_ of VS Code, where you type them while you debug.
+- In a file, which tests a program with no one at the keyboard. See `Scripts
+  in a File`_.
+- From a program, such as a test in Python. See `Scripts from a Program`_.
+
+This script tests a game. The Python test sends the same lines, and checks more
+with a loop:
 
 .. tab:: Script
 
@@ -409,141 +461,621 @@ run both as tests of a project.
 
   rp6502-emu --script tests/start.txt game.rp6502
 
-A line of a script is one of these:
+Lines
+-----
 
-- A command, such as ``wait "Level 1"``.
-- An assignment, such as ``uint8(lives) = 1``.
-- An expression, such as ``uint8(lives) + 1``. The script prints its value
-  as JSON, and ``emu()`` returns it.
+Each line is a command or an expression. `Commands`_ do things: they run the
+program, type into it, and check what it did. `Expressions`_ show things:
+memory, registers, and what the program printed. ``=`` after an expression
+changes what it shows.
 
-Values are written as in Python, and ``#`` starts a comment. `Symbols and
-expressions`_ has the details.
+.. code-block:: text
 
-A script runs headless. Between two lines, no time passes for the program. The
-commands that run it count in frames, 60 to a second, so ``run 600`` is ten
-seconds for the program, however fast the computer is.
+  wait "Level 1"            # a command
+  uint8(lives)              # an expression, which shows 3
+  uint8(lives) = 1          # the game now has one life left
 
-Checks and time
----------------
+``#`` starts a comment. A line that begins with the word of a command is that
+command. Anything in parentheses is an expression, so for a program with a
+routine named ``run``, write ``(run)``.
+
+The value of an expression is shown as JSON. A script in a file prints it, the
+Debug Console shows it as the answer, and ``emu()`` in Python returns it.
+
+A line fails when it has a mistake, when the machine can't do it, or when a
+check such as ``expect`` is false. A script in a file ends at its first line
+that fails. The Debug Console shows the reason and takes the next line.
+
+Frames
+------
+
+Commands that run the program count time in frames. There are 60 frames in a
+second, so ``run 600`` runs the program for ten seconds of its own time,
+however fast the computer is.
+
+``wait``, ``run to``, ``call``, and ``input`` run the program until something
+happens. When it has not happened after 600 frames, the line fails. ``within``
+at the end of the line sets another limit:
+
+.. code-block:: text
+
+  wait "Game over" within 1200
+
+A script in a file or from a program runs without a window, and the program
+runs only during a command that runs it. Between two lines, no time passes for
+the program. In the Debug Console, the program runs in its window as always,
+unless it is paused.
+
+Commands
+--------
 
 .. list-table::
-   :widths: 45 55
+   :widths: 50 50
    :header-rows: 1
 
-   * - Line
+   * - Command
      - What it does
-   * - ``expect uint8(lives) == 3``
+   * - ``expect <expression>``
      - Fails unless the expression is true.
-   * - ``wait uint8(lives) < 3``,
-       ``wait uint8(lives) < 3 within 60``
-     - Runs the program until the expression is true. It is checked at once,
-       and then after every frame.
-   * - ``run 60``
-     - Runs the program for 60 frames, which is one second.
+   * - ``wait <expression> (within <frames>)``
+     - Runs the program until the expression is true.
+   * - ``run <frames>``
+     - Runs the program for that many frames.
+   * - ``run to <address> (within <frames>)``
+     - Runs the program until the 6502 gets to the address.
+   * - ``call <address> (<a>) (<x>) (<y>) (within <frames>)``
+     - Runs a routine until it returns.
+   * - ``input "<text>"|<key> ... (within <frames>)``
+     - Types into the console.
+   * - ``peek <memory>``
+     - Reads memory the way the 6502 does.
+   * - ``poke <memory> <value>``
+     - Writes memory the way the 6502 does.
+   * - ``load "<rom>"``
+     - Loads a ROM and starts it.
+   * - ``start``, ``stop``
+     - Start the program again, and stop it.
+   * - ``state save "<file>"``, ``state load "<file>"``
+     - Save the whole machine, and load it.
+   * - ``screenshot "<file>"``
+     - Saves the picture.
+   * - ``wav "<file>" <frames>``
+     - Runs the program and records the sound.
+   * - ``profile start``, ``profile stop "<file>"``
+     - Count the instructions that run in between, and save the counts.
+   * - ``pause``, ``continue``
+     - Pause the program and continue it, in the Debug Console.
+   * - ``help (<word>)``
+     - Explains the language, or a word of it.
 
-``within`` is the most frames that ``wait``, ``run to``, ``call``, or ``input``
-may take. Without it, that is 600 frames, or ten seconds. A command that takes
-longer fails.
+A word in ``< >`` stands for what you write there. A part in parentheses can
+be left out. The path of a file is in double quotes. A path that isn't absolute
+starts at the directory that the emulator started in.
 
-As in Python, ``False``, ``None``, 0, and an empty string or list count as
-false, and all other values as true.
+expect
+^^^^^^
 
-Console
--------
+.. code-block:: text
+
+  expect <expression>
+
+Fails unless the expression is true. As in Python, ``False``, ``None``, 0, and
+an empty string or list count as false, and every other value counts as true.
+The message of a failure shows the values. With 2 lives left, ``expect
+uint8(lives) == 3`` fails with:
+
+.. code-block:: text
+
+  expected uint8(lives) == 3, got 2 == 3
+
+Text by itself is looked for in ``stdout``, after the text that was found
+last. `stdout, stderr, and console`_ describes how text is used up.
+
+.. code-block:: text
+
+  expect "Ready"
+  expect "error" not in stderr
+  expect uint8(board, 3) == [1, 2, 0]
+
+wait
+^^^^
+
+.. code-block:: text
+
+  wait <expression> (within <frames>)
+
+Runs the program until the expression is true. The expression is checked at
+once, and then after every frame. Text by itself is looked for in ``stdout``,
+as with ``expect``.
+
+.. code-block:: text
+
+  wait "Ready"
+  wait "login:" in console
+  wait uint8(lives) == 0 within 60
+
+run and run to
+^^^^^^^^^^^^^^
+
+.. code-block:: text
+
+  run <frames>
+  run to <address> (within <frames>)
+
+``run`` runs the program for a number of frames. ``run to`` runs it until the
+6502 gets to the instruction at an address, and stops it before that
+instruction runs. The address is a number, or a symbol such as a label or a
+function. A label in an :ref:`overlay <rp6asm-overlays>` counts only while its
+overlay is loaded.
+
+.. code-block:: text
+
+  run 60
+  run to main
+  run to $0300 within 120
+
+``run to main`` at the start of a script lets the program set itself up first.
+
+call
+^^^^
+
+.. code-block:: text
+
+  call <address> (<a>) (<x>) (<y>) (within <frames>)
+
+Calls a routine of the program, as ``jsr`` does, and runs it until it returns.
+The numbers after the address go into A, X, and Y. Afterward, ``status`` has
+what the routine left in the registers. This checks a routine that doubles A:
+
+.. code-block:: text
+
+  run to main
+  call double 21
+  expect status.a == 42
+
+The program then goes on from where it was, with the registers that it had
+before the call. A call that takes too long is undone, and the line fails.
+
+input
+^^^^^
+
+.. code-block:: text
+
+  input "<text>"|<key> ... (within <frames>)
+
+Types into the console. Text is in double quotes. A key is written by its
+name, with ``+ctrl``, ``+shift``, ``+alt``, or ``+cmd`` after it. ``+cmd`` is
+the Cmd key of a Mac. `keyboard`_ lists the names.
 
 .. code-block:: text
 
   wait "Would you like instructions?"
-  input "no\r"
+  input "no" enter
   wait "end of a road"
-  input "take lamp" enter
-  wait "I see no lamp here"
+  input "take lamp\r"
+  input up up enter
+  input c+ctrl
+
+Enter is the key ``enter``, or ``\r`` in text. ``input eof`` ends ``stdin``
+once the program has read everything typed. A read then returns 0 bytes.
+
+A key sends what it sends on a US keyboard, whatever layout the machine is set
+to, and :doc:`term` lists what every key sends. ``+ctrl`` sends the control
+character, and ``+alt`` puts ESC in front. With ``keyboard.num = 1``, ``input
+kp8`` is an 8, and otherwise it is the up arrow. A key that sends nothing, such
+as ``capslock`` or ``lshift``, is an error.
+
+``input`` doesn't hold a key down. For a program that reads which keys are
+down, as a game does, use `keyboard`_.
+
+peek and poke
+^^^^^^^^^^^^^
+
+.. code-block:: text
+
+  peek <memory>
+  poke <memory> <value>
+
+Read and write memory the way the 6502 does, so a register of the RIA or the
+VIA does what it does for a program. ``<memory>`` is written as in
+`Memory`_, and ``<value>`` is a number or a list of numbers.
+
+.. code-block:: text
+
+  peek uint8($FFE2)               # takes a character from RX
+  poke uint8($FFE1) 'A'           # sends an A to the console
+  poke xram.uint8(XRAM_PSG + 6) 0 # ends a note of the PSG
+
+In XRAM, ``poke`` writes as the registers RW0 and RW1 do, so the sound
+generators hear it. Nothing else in the language triggers a register. A line
+such as ``uint8($FFE2)`` shows what is in RX and leaves it there.
+
+load, start, and stop
+^^^^^^^^^^^^^^^^^^^^^
+
+.. code-block:: text
+
+  load "<rom>"
+  start
+  stop
+
+``stop`` stops the program. If a :ref:`launcher <api-launcher>` started it,
+the launcher runs again. ``start`` starts a stopped program from its
+beginning, with memory as the program left it. ``load`` loads a ROM and starts
+it. The program must be stopped before ``load``, and afterward the symbols are
+those of the new ROM.
+
+.. code-block:: text
+
+  stop
+  load "adventure.rp6502"
+
+state
+^^^^^
+
+.. code-block:: text
+
+  state save "<file>"
+  state load "<file>"
+
+Saves the whole machine to a file, and loads it. The program goes on from
+where it was when the state was saved. The picture is the old one until the
+next frame. A state can't be saved while the program has a file open for
+writing.
+
+.. code-block:: text
+
+  state save "level2.state"
+  state load "level2.state"
+
+screenshot
+^^^^^^^^^^
+
+.. code-block:: text
+
+  screenshot "<file>"
+
+Saves the canvas as a PNG file. To check a picture without a file, use
+``crc(screenshot)``, as `crc`_ describes.
+
+.. code-block:: text
+
+  screenshot "title.png"
+
+wav
+^^^
+
+.. code-block:: text
+
+  wav "<file>" <frames>
+
+Runs the program for a number of frames and saves the sound of those frames as
+a WAV file, 16-bit stereo at 48 kHz. With ``--mute``, the file is silent.
+
+.. code-block:: text
+
+  wav "jump.wav" 60
+
+profile
+^^^^^^^
+
+.. code-block:: text
+
+  profile start
+  profile stop "<file>"
+
+Counts the instructions that the 6502 runs between ``start`` and ``stop``, and
+saves the counts as a JSON file. The file is a list with an entry for each
+instruction that ran:
 
 .. list-table::
-   :widths: 35 65
+   :widths: 25 75
    :header-rows: 1
 
-   * - Line
-     - What it does
-   * - ``wait "Ready"``,
-       ``expect "Ready"``
-     - Looks for the text in ``stdout``. It is short for ``"Ready" in stdout``.
-   * - ``expect "Error" not in stderr``
-     - Fails if the text is there.
-   * - ``stdout``, ``stderr``
-     - What the program wrote to that stream.
-   * - ``console``
-     - Everything the console outputs: ``stdout`` and ``stderr``, with a
-       carriage return before each newline, the line editor's echo of what is
-       typed, and the messages of the system.
-   * - ``stdout = ""``
-     - Throws away what the program wrote so far.
-   * - ``input "RUN\r"``
-     - Types the text. ``\r`` is Enter.
-   * - ``input up enter``,
-       ``input c+ctrl``
-     - Sends what a terminal sends for the keys, with ``+ctrl``, ``+shift``,
-       ``+alt``, or ``+cmd``, the Cmd key of a Mac. See `Key names`_.
-   * - ``input eof``
-     - Ends stdin once the program has read everything typed. Then a read
-       returns 0 bytes.
+   * - Field
+     - Value
+   * - ``address``
+     - The address of the instruction.
+   * - ``runs``
+     - How many times it ran.
+   * - ``cycles``
+     - The cycles that it took in all.
+   * - ``taken``
+     - How many times it branched, or ``null`` for an instruction that is not
+       a branch.
+   * - ``function``
+     - The function or routine that it is in.
+   * - ``line``
+     - Its source file and line.
+   * - ``overlay``
+     - Its overlay, or ``null``.
 
-Text is used up as a script finds it. When ``wait`` or ``expect`` finds a text
-with ``in``, everything up to the end of that text is gone, and the next line
-sees only what came after it. ``stdout`` alone on a line prints all of it and
-uses it up, and so do ``stderr`` and ``console``. The three are used up
-separately. When 64 KB of a stream is unused, only the last 4 KB is kept.
+This test in Python prints the ten instructions that took the most time:
 
-Text is Unicode, so ``expect "café"`` finds the word in any code page that has
-an é.
+.. code-block:: python
 
-Memory
-------
+  import json
+  import rp6502
+
+  with rp6502.Emu() as emu:
+      emu("""
+          run to main
+          profile start
+          run 60
+          profile stop "profile.json"
+      """)
+
+  with open("profile.json") as file:
+      profile = json.load(file)
+  profile.sort(key=lambda entry: entry["cycles"], reverse=True)
+  for entry in profile[:10]:
+      print(entry["cycles"], entry["function"], entry["line"])
+
+pause and continue
+^^^^^^^^^^^^^^^^^^
+
+.. code-block:: text
+
+  pause
+  continue
+
+Pause the program and continue it, as the buttons of VS Code do. Only the
+Debug Console has these two commands. A script in a file has no need of them,
+because its program runs only during a command.
+
+help
+^^^^
+
+.. code-block:: text
+
+  help (<word>)
+
+``help`` introduces the language. ``help commands`` and ``help expressions``
+list what you can type, and ``help`` with a word from those lists explains
+that word. ``?`` is short for ``help``.
+
+.. code-block:: text
+
+  help
+  help commands
+  help wait
+
+Expressions
+-----------
 
 .. list-table::
    :widths: 45 55
    :header-rows: 1
 
-   * - Line
-     - What it does
+   * - Expression
+     - What it is
+   * - ``lives``
+     - A symbol of the program.
+   * - ``uint8(<address>)``
+     - A number in memory, of 8 to 64 bits.
+   * - ``uint8(<address>, <count>)``
+     - A list of numbers in memory.
+   * - ``xram.uint8(<address>)``
+     - A number in XRAM.
+   * - ``stdout``, ``stderr``, ``console``
+     - What the program printed.
+   * - ``clipboard``
+     - The text on the clipboard.
+   * - ``status``
+     - The registers of the 6502, the exit code, and more.
+   * - ``keyboard``
+     - The keys that are down.
+   * - ``pad[0]``
+     - A gamepad, from ``pad[0]`` to ``pad[3]``.
+   * - ``mouse``
+     - The mouse.
+   * - ``tablet``
+     - The pointer and touch.
+   * - ``crc(<value>)``
+     - The CRC-32 of a value.
+
+The `operators <Operators_>`_ are those of Python, as in ``uint8(lives) * 2 +
+1`` and ``"error" in stdout``. ``=`` changes memory, a register, or a device,
+and so do ``+=`` and the other assignments of Python.
+
+.. _emu-symbols:
+
+Symbols
+^^^^^^^
+
+A script can use the symbols of the program: its variables, functions, and
+labels, and the constants of its ``#define`` lines or of its assembly source.
+The emulator reads them from the ELF file beside the ROM, such as
+``hello.elf`` for ``hello.rp6502``. A project made with the :doc:`sdk` writes
+that file with every build, and so does :doc:`rp6asm`.
+
+The symbol of a variable, a function, or a label is its address, and a
+constant is its number. So ``lives == 3`` asks whether the variable is at
+address 3, and ``uint8(lives) == 3`` asks whether it holds a 3.
+
+A symbol alone on a line shows what is known about it. For a C program built
+with llvm-mos, that is the address, the type, and the value:
+
+.. code-block:: text
+
+  lives
+  {"address": 1253, "type": "uint8", "value": 3}
+
+For cc65 and for assembly, it is the address and the size, as in
+``{"address": 1253, "size": 1, "type": null}``.
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Expression
+     - What it is
+   * - ``player.x``
+     - The address of the member ``x`` of the struct ``player``.
+   * - ``player_t.x``
+     - How many bytes ``x`` is from the start of a ``player_t``.
+   * - ``player_t.size``
+     - The size of a ``player_t``, in bytes.
+   * - ``address(lives)``
+     - The address of ``lives``.
+   * - ``define(LEVELS)``
+     - The number of the constant ``LEVELS``.
+   * - ``sizeof(scores)``
+     - The size of ``scores``, in bytes.
+   * - ``countof(scores)``
+     - The number of elements in the array ``scores``.
+
+The words of the script language, such as ``mouse``, come before a symbol of
+the same name, so a variable named ``mouse`` is ``address(mouse)``. When two
+source files define the same name, :ref:`sdk-sizes-and-paths` shows how to
+pick one.
+
+A cc65 program has no names for the members of a struct. A compiler that
+optimizes can leave a variable out, or keep it in another form, and then a
+line that uses the variable fails with a message that says so.
+
+Memory
+^^^^^^
+
+.. list-table::
+   :widths: 45 55
+   :header-rows: 1
+
+   * - Expression
+     - What it is
    * - ``uint8(lives)``
-     - The number at the address of ``lives``.
+     - The byte at the address of ``lives``.
+   * - ``int16($0200)``
+     - A 16-bit number that can be negative.
    * - ``uint16(scores, 8)``
      - A list of 8 numbers.
    * - ``xram.uint8(XRAM_PSG, 32)``
      - A list of 32 bytes in XRAM.
-   * - ``castle.uint8($4000)``
-     - A number in the :ref:`overlay <rp6asm-overlays>` named ``castle``.
-       ``uint8(door)`` is enough for a name in the overlay. It is an error
-       while the overlay is not loaded.
    * - ``uint8(lives) = 99``,
        ``uint8(lives) -= 1``
      - Changes the number.
    * - ``uint8(board) = [1, 2, 0]``
-     - Changes the first three numbers of ``board``.
-   * - ``peek uint8($FFE2)``
-     - Reads as the 6502 does.
-   * - ``poke uint8($FFE1) 'A'``
-     - Writes as the 6502 does. In XRAM, it writes as RW0 and RW1 do.
+     - Changes three numbers, from the address of ``board`` up.
 
 The types are ``uint8``, ``uint16``, ``uint24``, and so on to ``uint64``, and
-``int8`` to ``int64`` for numbers that can be negative. The name says how many
-bits a number has. The low byte comes first.
+``int8`` to ``int64`` for numbers that can be negative. The name has the
+number of bits. In memory, the low byte comes first.
 
-The name of a variable by itself is its address, so ``lives == 3`` asks whether
-the variable is at address 3. An address counts bytes, so ``scores[3]`` of a
-``uint16_t`` array is ``uint16(scores + 3 * 2)``.
+An address counts bytes, so element 3 of a ``uint16_t`` array is
+``uint16(scores + 3 * 2)``, or ``uint16(scores, 8)[3]``.
 
-Only ``peek`` and ``poke`` trigger the actions of a register: ``peek
-uint8($FFE2)`` takes the byte from RX, and ``poke uint8($FFE1) 'A'`` sends an
-``A`` to stdout. The PSG and the OPL2 work the same way:
-``poke xram.uint8(XRAM_PSG + 6) 0`` ends a note, and an assignment does not.
+A symbol in XRAM needs ``xram.`` in front. A symbol in an :ref:`overlay
+<rp6asm-overlays>` needs nothing in front, and it is an error while its
+overlay is not loaded. For a number instead of a symbol, the name of the
+overlay goes in front, as in ``castle.uint8($4000)``.
 
-Keyboard
---------
+An assignment changes memory and triggers no register, so a sound generator
+does not hear it. `peek and poke`_ read and write the way the 6502 does.
 
-``input`` types for a program that reads the console. A program that reads the
-:ref:`keyboard <ria-keyboard>` needs to find a key held down:
+stdout, stderr, and console
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. list-table::
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Expression
+     - What it is
+   * - ``stdout``
+     - What the program wrote to ``stdout``.
+   * - ``stderr``
+     - What the program wrote to ``stderr``.
+   * - ``console``
+     - Everything the console outputs: ``stdout`` and ``stderr``, with a
+       carriage return before each newline, the line editor's echo of what is
+       typed, and the messages of the system.
+
+Text is used up as a script finds it. When ``wait`` or ``expect`` finds a text
+with ``in``, everything up to the end of that text is gone, and the next line
+sees only what came after it. A second ``wait "Ready"`` therefore waits for
+the program to print "Ready" again. ``not in`` uses nothing up.
+
+.. code-block:: text
+
+  wait "Would you like instructions?"
+  input "no" enter
+  wait "end of a road"
+  expect "error" not in stderr
+
+A stream alone on a line shows all of its text and uses it up. An expression
+with more in it, such as ``stdout[-20:]`` for the last 20 characters, uses
+nothing up. ``stdout = ""`` throws the text away. The three streams are used
+up separately.
+
+A stream keeps the text that nothing has used. When that is more than 64 KB,
+only the last 4 KB is kept.
+
+Text is Unicode, so ``expect "café"`` finds the word in any code page that has
+an é.
+
+clipboard
+^^^^^^^^^
+
+The text on the clipboard of the VGA terminal, where Ctrl-Shift-C copies and
+Ctrl-Shift-V pastes. This pastes a line into BASIC:
+
+.. code-block:: text
+
+  clipboard = "PRINT 6*7"
+  input v+ctrl+shift enter
+  wait "42"
+
+A script in a file or from a program has a clipboard of its own, so the
+clipboard of the computer does not change. In the Debug Console, an assignment
+also puts the text on the clipboard of the computer.
+
+status
+^^^^^^
+
+``status`` alone shows all its fields, and ``status.pc`` shows one.
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Field
+     - Value
+   * - ``pc``, ``a``, ``x``, ``y``, ``sp``, ``p``
+     - The registers of the 6502. An assignment sets one, as in ``status.a =
+       5``.
+   * - ``op``, ``busy``
+     - The registers OP and BUSY of the RIA.
+   * - ``running``
+     - ``True`` while the 6502 runs.
+   * - ``exit``
+     - The exit code of the program. It is ``None`` until the program exits,
+       and stays ``None`` when ``stop`` ends it.
+   * - ``seed``
+     - The seed of the random numbers that the program draws. An assignment
+       sets it. To give a program the same numbers from its start, set the
+       seed on the first line of the script.
+   * - ``memseed``, ``memfill``
+     - The seed of the random fill of RAM and XRAM, or the byte of
+       ``--memfill``. The other is ``None``.
+   * - ``rom``
+     - The path of the ROM.
+
+.. code-block:: text
+
+  wait status.exit != None
+  expect status.exit == 0
+
+RAM and XRAM hold unknown values until a program writes them. To find a program
+that reads memory too early, the emulator fills both from a new seed on every
+run. To repeat a failed run, give the emulator ``--memseed`` and ``--seed``
+with the numbers that the failure printed. The clock and the files on ``SAVE:``
+are not repeated.
+
+keyboard
+^^^^^^^^
+
+The keys that are down, for a program that reads the :ref:`keyboard
+<ria-keyboard>` to find which keys are held. To type text, use `input`_.
 
 .. list-table::
    :widths: 45 55
@@ -557,25 +1089,26 @@ Keyboard
    * - ``keyboard.lctrl = 1``,
        ``keyboard.c = 1``
      - Holds both keys down.
-   * - ``keyboard["1"]``,
-       ``keyboard[0x2C]``
-     - A digit key, and a key by its keycode.
+   * - ``keyboard["1"] = 1``,
+       ``keyboard[0x2C] = 1``
+     - Holds down a digit key, and a key by its keycode.
    * - ``keyboard.caps = 1``
      - Turns the lock on. The locks are ``num``, ``caps``, and ``scroll``, and
        they start off.
    * - ``keyboard``
-     - All keys that are down and all locks that are on, such as
+     - Shows the keys that are down and the locks that are on, such as
        ``{"space": true, "num": true}``.
 
 A key stays down until the script releases it. The program reads the key only
-while it runs, so put a ``run`` or a ``wait`` in between.
+while it runs, so a script in a file needs a ``run`` or a ``wait`` in between:
 
-.. _emu-key-names:
+.. code-block:: text
 
-Key names
-^^^^^^^^^
+  keyboard.space = 1
+  run 2
+  keyboard.space = 0
 
-``input`` and ``keyboard`` take the same names. Letters are ``a`` to ``z``,
+``keyboard`` and ``input`` take the same names. Letters are ``a`` to ``z``,
 digits are ``0`` to ``9``, function keys are ``f1`` to ``f12``, and keypad
 digits are ``kp0`` to ``kp9``. The rest are:
 
@@ -604,17 +1137,14 @@ digits are ``kp0`` to ``kp9``. The rest are:
      - ``lctrl`` ``lshift`` ``lalt`` ``lsuper`` ``rctrl`` ``rshift``
        ``ralt`` ``rsuper``
 
-Keycodes are the usage codes of the USB HID specification, from 4 to 255.
+A keycode is the usage code of a key in the USB HID specification, from 4 to
+255.
 
-``input`` sends the characters of a US keyboard, whatever layout the machine is
-set to, and follows the locks: with ``keyboard.num = 1``, ``input kp8`` is an
-8, and otherwise it is the up arrow. ``+alt`` puts ESC in front, and ``+ctrl``
-sends the control byte, so ``input leftbracket+ctrl`` is an ESC. A key that
-sends nothing, such as ``capslock`` or ``lshift``, is an error in ``input``.
-:doc:`term` lists what every key sends.
+pad
+^^^
 
-Gamepads, mouse, and tablet
----------------------------
+The four :ref:`gamepads <ria-gamepads>`, ``pad[0]`` to ``pad[3]``. A gamepad
+must be connected before anything else is set.
 
 .. code-block:: text
 
@@ -624,263 +1154,105 @@ Gamepads, mouse, and tablet
   pad[0].start = 0
   pad[0].lx = -128          # the left stick, all the way left
 
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Fields
+     - Value
+   * - ``connected``
+     - 1 connects a gamepad with nothing pressed, and 0 disconnects it.
+   * - ``type``
+     - ``"western"``, ``"eastern"``, ``"playstation"``, or ``None``.
+   * - ``sticks``
+     - ``True`` for a gamepad with analog sticks.
+   * - ``a b c x y z l1 r1 l2 r2 l3 r3 select start home``
+     - The buttons. 1 presses a button, and 0 releases it.
+   * - ``up down left right``
+     - The D-pad.
+   * - ``lx ly rx ry``
+     - The sticks, from -128 to 127.
+   * - ``lt rt``
+     - The triggers, from 0 to 255.
+
+``pad[0]`` alone shows only the fields that are not 0, false, or empty, and so
+do ``keyboard``, ``mouse``, and ``tablet``.
+
+mouse
+^^^^^
+
+The :ref:`mouse <ria-mouse>`. A mouse reports how far it moved, so a script
+adds to ``x`` and ``y``.
+
+.. code-block:: text
+
   mouse.x += 10             # move right by 10
   mouse.left = 1
 
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Fields
+     - Value
+   * - ``x y wheel pan``
+     - How far each has moved since the start.
+   * - ``left right middle back forward``
+     - The buttons.
+
+tablet
+^^^^^^
+
+The :ref:`tablet <ria-tablet>`, a pointer that has a place on the canvas, and
+touch.
+
+.. code-block:: text
+
   tablet.x = 160
   tablet.y = 120
+  tablet.left = 1
   tablet.touch = [[10, 20], [30, 40]]
 
 .. list-table::
-   :widths: 20 80
+   :widths: 35 65
    :header-rows: 1
 
-   * - Device
-     - Fields
-   * - ``pad[0]`` to ``pad[3]``
-     - ``connected``, and ``type``, which is ``"western"``, ``"eastern"``,
-       ``"playstation"``, or ``None``, and ``sticks``, which is true for a
-       gamepad with analog sticks.
-
-       The buttons ``a b c x y z l1 r1 l2 r2 l3 r3 select start home``, and
-       ``up down left right`` of the D-pad.
-
-       The sticks ``lx ly rx ry``, from -128 to 127, and the triggers
-       ``lt rt``, from 0 to 255.
-   * - ``mouse``
-     - ``x y wheel pan`` count how far each has moved since the start. The
-       buttons are ``left right middle back forward``.
-   * - ``tablet``
-     - ``x y`` is a place on the canvas. ``wheel pan`` and the buttons are
-       those of the mouse. ``hover`` is true while there is a pointer, and
-       ``touch`` is a list of up to eight fingers, each ``[x, y]``.
-
-A gamepad must be connected first. ``pad[0].connected = 1`` connects one with
-nothing pressed. A name alone, such as ``pad[0]``, shows only the fields that
-are not 0, false, or empty.
-
-``tablet.x``, ``tablet.y``, or a button puts the pointer of a mouse or a pen
-there, and ``tablet.hover = 0`` takes it away. ``tablet.touch = []`` lifts the
-fingers. The mouse moves the pointer of the tablet, as it does on a desktop.
-
-Clipboard, picture, and sound
------------------------------
-
-.. list-table::
-   :widths: 40 60
-   :header-rows: 1
-
-   * - Line
-     - What it does
-   * - ``clipboard``,
-       ``clipboard = "LIST"``
-     - The clipboard of the script. The computer's own does not change.
-   * - ``screenshot "title.png"``
-     - Writes the canvas to a file.
-   * - ``crc(screenshot)``,
-       ``expect crc(screenshot) == 4095608525``
-     - The CRC-32 of the canvas, a number that changes when any pixel does. Print
-       it once when the picture is right, then check for that number.
-   * - ``wav "beep.wav" 60``
-     - Runs 60 frames and writes their sound, 16-bit stereo at 48 kHz. With
-       ``--mute``, the file is silent.
-
-A test in Python can look into the files. This one reads the picture with
-`Pillow <https://pillow.readthedocs.io>`__, which is not part of Python, and
-the sound with ``wave``, which is:
-
-.. code-block:: python
-
-  import array
-  import wave
-  import rp6502
-  from PIL import Image
-
-  with rp6502.Emu() as emu:
-      emu("""
-          run 30
-          screenshot "title.png"
-          wav "beep.wav" 60
-      """)
-
-  with Image.open("title.png") as picture:
-      print(picture.size, picture.getpixel((0, 0)))
-
-  with wave.open("beep.wav") as sound:
-      samples = array.array("h", sound.readframes(sound.getnframes()))
-      print("left", max(samples[0::2]), "right", max(samples[1::2]))
-
-Program
--------
-
-.. list-table::
-   :widths: 40 60
-   :header-rows: 1
-
-   * - Line
-     - What it does
-   * - ``stop``
-     - Stops the program. If a :ref:`launcher <api-launcher>` started it, the
-       launcher runs again.
-   * - ``start``
-     - Starts the stopped program from its beginning, with memory as it is.
-   * - ``load "game.rp6502"``
-     - Loads a program and starts it. The machine must be stopped. The names in
-       the script are then those of that program.
-   * - ``state save "file"``,
-       ``state load "file"``
-     - Saves the whole machine, and brings it back. The picture is the old one
-       until the next frame. A state can't be saved while the program has a file
-       open for writing.
-   * - ``status``
-     - The fields below. Each is also a value, as in ``status.pc``.
-
-.. list-table::
-   :widths: 30 70
-   :header-rows: 1
-
-   * - Field of ``status``
+   * - Fields
      - Value
-   * - ``pc a x y sp p``
-     - The registers of the 6502. ``status.a = 5`` sets one.
-   * - ``op busy``
-     - The registers OP and BUSY of the RIA.
-   * - ``running``
-     - Whether the 6502 runs.
-   * - ``exit``
-     - The exit code. It is ``None`` until the program exits, and stays
-       ``None`` when ``stop`` ends it.
-   * - ``seed``
-     - The seed of the random numbers that the program draws.
-       ``status.seed = 7`` sets it. To give a program the same numbers from its
-       start, do that on the first line of the script.
-   * - ``memseed``, ``memfill``
-     - The seed of the random fill of RAM and XRAM, or the byte of
-       ``--memfill``. The other is ``None``.
-   * - ``rom``
-     - The path of the ROM.
+   * - ``x y``
+     - The place of the pointer on the canvas.
+   * - ``wheel pan``
+     - How far each has moved since the start.
+   * - ``left right middle back forward``
+     - The buttons.
+   * - ``hover``
+     - ``True`` while there is a pointer. 0 takes the pointer away.
+   * - ``touch``
+     - A list of up to eight fingers, each ``[x, y]``. ``[]`` lifts them.
 
-RAM and XRAM hold unknown values until a program writes them. To find a program
-that reads memory too early, the emulator fills both from a new seed on every
-run. To repeat a failed run, give the emulator ``--memseed`` and ``--seed``
-with the numbers that the failure printed. The clock and the files on ``SAVE:``
-are not repeated.
+An assignment to ``x``, to ``y``, or to a button puts the pointer of a mouse or
+a pen there. The mouse moves the pointer of the tablet too, as it does on a
+desktop.
 
-Debugging tools
----------------
+crc
+^^^
 
-.. list-table::
-   :widths: 40 60
-   :header-rows: 1
-
-   * - Line
-     - What it does
-   * - ``lives``
-     - A name alone prints everything that is known about it, such as
-       ``{"address": 1253, "type": "uint8", "value": 3}``. For a cc65 program,
-       that is the address and the size.
-   * - ``run to main``
-     - Runs until the 6502 gets to the instruction at that address, and stops
-       there. It also takes ``within``.
-   * - ``call double 21``
-     - Calls a routine of the program, as ``jsr`` does, until it returns. Up to
-       three numbers after the address go into A, X, and Y. It also takes
-       ``within``.
-   * - ``profile start``,
-       ``profile stop "profile.json"``
-     - Counts the instructions that the 6502 runs in between.
-
-After a call, ``status`` has what the routine left in the registers. The
-program then goes on with its own registers, from where it stood. This checks
-a routine that doubles A:
+``crc(<value>)`` is the CRC-32 of a value, a number that changes when
+anything in the value does. The value is a string, numbers in memory, or a
+list of bytes. ``crc(screenshot)`` is the CRC-32 of the canvas, so a test can
+check a picture without a file. Show the number once when the picture is
+right, then check for that number:
 
 .. code-block:: text
 
-  run to main
-  call double 21
-  expect status.a == 42
+  crc(screenshot)
+  expect crc(screenshot) == 4095608525
+  crc(xram.uint8(0, 4096))
 
-``run to main`` lets the program set itself up first.
+Operators
+^^^^^^^^^
 
-The file of a profile is a JSON list with an entry for each instruction that
-ran. This prints the ten instructions that took the most time:
-
-.. code-block:: python
-
-  import json
-  import rp6502
-
-  with rp6502.Emu() as emu:
-      emu("""
-          run to main
-          profile start
-          run 60
-          profile stop "profile.json"
-      """)
-
-  with open("profile.json") as file:
-      profile = json.load(file)
-  profile.sort(key=lambda entry: entry["cycles"], reverse=True)
-  for entry in profile[:10]:
-      print(entry["cycles"], entry["function"], entry["line"])
-
-``runs`` is how many times the instruction ran, ``cycles`` is what it took in
-all, and ``taken`` is how many times it branched. ``address``, ``overlay``,
-``function``, and ``line`` say where it is. A value that does not apply is
-``None``, such as ``taken`` for an instruction that is not a branch.
-
-Scripts from a file or a program
---------------------------------
-
-With ``--script game.txt``, the first line that fails ends the script, and the
-exit code of the emulator is 1. The reason and the status of the machine are on
-stderr. After them, what the program wrote and the script did not use is on
-stdout.
-
-.. code-block:: text
-
-  game.txt:5: expected uint8(lives) == 2, got 3 == 2
-  PC=$034A A=$03 X=$02 Y=$01 SP=$F9 P=$07 OP=$18 BUSY=$00 RESB=1 SEED=3086780169 MEMSEED=1727826350 ROM=FS:/home/user/game/build/game.rp6502
-
-With ``--script -``, the emulator reads the lines from stdin, so a program in
-any language can drive it. Every line gets one line of answer on stdout once it
-has finished: ``ok`` and the value, or ``fail`` and the reason, both as JSON. A
-line without a value answers ``ok null``. After a failure, the script goes on:
-
-.. code-block:: text
-
-  wait "Press Enter"         -> ok null
-  uint8(lives)               -> ok 3
-  expect uint8(lives) == 2   -> fail "expected uint8(lives) == 2, got 3 == 2"
-  stdout                     -> ok "\n"
-
-Comments and empty lines get no answer. The end of stdin ends the emulator.
-
-.. _emu-symbols:
-
-Symbols and expressions
------------------------
-
-A script can use the names of the program: its variables, functions, and
-labels, which are addresses, and the numbers of its ``#define`` lines or
-assembly constants. The emulator reads them from the ELF file beside the ROM,
-such as ``hello.elf`` for ``hello.rp6502``. Every build of a project made with
-the :doc:`sdk` writes one.
-
-``player.x`` is the address of the member ``x`` of the struct ``player``.
-``player_t.x`` is how far ``x`` is from the start of any ``player_t``, and
-``player_t.size`` is the size of one. A cc65 program has no names for the
-members of a struct. A compiler that optimizes can leave a variable out, or
-keep it in another form, and then a line that uses it fails and says so.
-
-``address(name)``, ``define(name)``, ``sizeof(name)``, and ``countof(name)``
-each look up one value of a name. :ref:`sdk-sizes-and-paths` describes them,
-and what to do when two source files use the same name. The words of the script
-language, such as ``mouse``, come before a variable of that name, which is
-``address(mouse)``. A function named ``run`` is ``(run)`` at the start of a
-line.
-
-Expressions are Python's, for whole numbers, strings, lists, ``True``,
+Expressions are those of Python, for whole numbers, strings, lists, ``True``,
 ``False``, and ``None``. They give the same result as in Python, or an error,
 with two exceptions: ``$FF`` is hex, and ``'A'`` is the number 65, as in C, so
 a string is always in double quotes. For a C programmer, these are the
@@ -903,5 +1275,62 @@ differences:
 - ``"a" in stdout`` looks for a string in a string, and ``3 in [1, 3]`` for a
   value in a list. ``stdout[-20:]`` is the last 20 characters, and
   ``uint8(board, 9)[0]`` is the first number of a list.
-- ``crc(value)`` is the CRC-32 of a string or of numbers in memory, as in
-  ``crc(xram.uint8(0, 4096))``.
+
+There are no variables. A test that needs them is written in Python, as
+`Scripts from a Program`_ shows.
+
+Scripts in a File
+-----------------
+
+``--script`` and a file runs the lines of the file, without a window:
+
+.. code-block:: text
+
+  rp6502-emu --script tests/start.txt game.rp6502
+
+The value of each expression is printed on a line of stdout. After the last
+line, the emulator exits with code 0. The first line that fails ends the
+script, and the exit code is 1. The reason and the status of the machine are
+on stderr. After them, what the program wrote and the script did not use is on
+stdout.
+
+.. code-block:: text
+
+  tests/start.txt:6: expected uint8(lives) == 3, got 2 == 3
+  PC=$034A A=$03 X=$02 Y=$01 SP=$F9 P=$07 OP=$18 BUSY=$00 RESB=1 SEED=3086780169 MEMSEED=1727826350 ROM=FS:/home/user/game/build/game.rp6502
+
+:ref:`Testing <sdk-testing>` on the SDK page shows how to run the scripts of a
+project as its tests. An :doc:`rp6asm` program can have :ref:`its tests
+<rp6asm-testing>` at the end of its own source.
+
+Scripts from a Program
+----------------------
+
+With ``--script -``, the emulator reads the lines from stdin, so a program in
+any language can drive it. Every line gets one line of answer on stdout once it
+has finished: ``ok`` and the value, or ``fail`` and the reason, both as JSON. A
+line without a value answers ``ok null``. After a failure, the script goes on:
+
+.. code-block:: text
+
+  wait "Press Enter"         -> ok null
+  uint8(lives)               -> ok 3
+  expect uint8(lives) == 2   -> fail "expected uint8(lives) == 2, got 3 == 2"
+  stdout                     -> ok "\n"
+
+Comments and empty lines get no answer. The end of stdin ends the emulator.
+
+A test in Python does not need to do this itself. ``rp6502.Emu`` of
+``tools/rp6502.py`` starts the emulator, ``emu()`` sends lines and returns the
+value of the last one, and a line that fails raises ``ScriptError``:
+
+.. code-block:: python
+
+  import rp6502
+
+  with rp6502.Emu() as emu:
+      emu('wait "Level 1"')
+      lives = emu("uint8(lives)")
+      emu(f"uint8(lives) = {lives + 1}")
+
+:ref:`Testing <sdk-testing>` on the SDK page describes ``rp6502.Emu``.
