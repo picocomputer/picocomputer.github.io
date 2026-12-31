@@ -156,7 +156,6 @@ blockout:
 championshippacman:
   title: Championship Pac-Man
   author: Jason Rowe
-  github: jasonfrowe/RPPacman
   link: https://jasonrowe.org/picocomputer/pacman.html
   rom: https://jasonrowe.org/picocomputer/roms/RPPacMan.rp6502
   input: [keyboard, gamepad]
