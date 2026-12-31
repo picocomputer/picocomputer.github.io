@@ -136,6 +136,10 @@ push and pop data.
 
 The fields are:
 
+- ``Operation`` is the operation ID. A program that makes the API call itself,
+  without the C library, writes it to the RIA register ``RIA_OP``, as
+  :ref:`Making an API Call <api-call>` describes. A section without this field
+  makes no API call of its own.
 - ``C proto`` is the header that declares the C function.
 - ``errno`` lists every errno that the section can set, from the API call
   or from the C library. `Errno Translations`_ gives the number of each.
@@ -293,6 +297,7 @@ XREG
    call fails. A refusal usually means that the value is not valid, but
    it can also mean that the machine does not have the feature.
 
+   :Operation: RIA_OP_XREG 0x01
    :C proto: rp6502.h
    :param device: PIX device ID. 0:RIA, 1:VGA, 2-6:unassigned
    :param channel: PIX channel. 0-15
@@ -346,6 +351,7 @@ ARGV
 
       06 00 0A 00 00 00 41 42 43 00 44 45 46 00
 
+   :Operation: RIA_OP_ARGV 0x08
    :returns: Size of the argv data. -1 on error.
    :errno: EINVAL
 
@@ -430,6 +436,7 @@ EXEC
    path and the arguments together take more than 512 bytes, or when its
    ``.sav`` cannot be used, as :ref:`Save Files <port-sav>` describes.
 
+   :Operation: RIA_OP_EXEC 0x09
    :C proto: rp6502.h
    :returns: Does not return on success. -1 on error.
    :errno: EACCES, EBUSY, EINVAL, ENOSYS
@@ -453,6 +460,7 @@ EXIT
    :doc:`emu` exits with the same exit code, unless it runs with
    ``--debug``. The other machines stay stopped.
 
+   :Operation: RIA_OP_EXIT 0xFF
    :C proto: stdlib.h
    :param status: The exit code. 0 is success, and any other value is an
       error.
@@ -518,6 +526,7 @@ OPEN
         - O_EXCL
         - With O_CREAT, fail when the file exists.
 
+   :Operation: RIA_OP_OPEN 0x14
    :C proto: fcntl.h
    :param path: Path of the file or the device stream.
    :param oflag: Options, ORed together.
@@ -535,6 +544,7 @@ CLOSE
 
    ``close()`` closes a file descriptor.
 
+   :Operation: RIA_OP_CLOSE 0x15
    :C proto: fcntl.h
    :param fildes: File descriptor from open().
    :returns: 0 on success. -1 on error.
@@ -552,6 +562,7 @@ DUP
    lowest one free. The two descriptors share one read/write position, and
    the file closes when the last of them closes.
 
+   :Operation: RIA_OP_DUP 0x12
    :C proto: unistd.h
    :param fildes: File descriptor.
    :returns: The new file descriptor. -1 on error.
@@ -574,6 +585,7 @@ DUP2
    close. If ``fildes`` and ``fildes2`` are the same descriptor, ``dup2()``
    changes nothing.
 
+   :Operation: RIA_OP_DUP2 0x13
    :C proto: unistd.h
    :param fildes: File descriptor.
    :param fildes2: The descriptor it is to have.
@@ -615,6 +627,7 @@ READ_XSTACK
               bmi failed
               xstack_pop buffer       ; as many as were read
 
+   :Operation: RIA_OP_READ_XSTACK 0x16
    :C proto: rp6502.h
    :param buf: Destination of the data.
    :param count: Number of bytes to read. 0x200 max.
@@ -635,6 +648,7 @@ READ_XRAM
    ``read_xram()`` reads up to ``count`` bytes from a file into XRAM at
    ``xaddr``.
 
+   :Operation: RIA_OP_READ_XRAM 0x17
    :C proto: rp6502.h
    :param xaddr: Destination address in XRAM.
    :param count: Number of bytes to read. 0x7FFF max.
@@ -675,6 +689,7 @@ WRITE_XSTACK
               xstack_push buffer, #128
               write_xstack fd
 
+   :Operation: RIA_OP_WRITE_XSTACK 0x18
    :C proto: rp6502.h
    :param buf: Source of the data.
    :param count: Number of bytes to write. 0x200 max.
@@ -692,6 +707,7 @@ WRITE_XRAM
 
    ``write_xram()`` writes ``count`` bytes from XRAM at ``xaddr`` to a file.
 
+   :Operation: RIA_OP_WRITE_XRAM 0x19
    :C proto: rp6502.h
    :param xaddr: Source address in XRAM.
    :param count: Number of bytes to write. 0x7FFF max.
@@ -730,6 +746,31 @@ LSEEK
 
                  f_lseek #0, #SEEK_END, fd
 
+   cc65 and llvm-mos give SEEK_SET, SEEK_CUR, and SEEK_END different
+   values, so each compiler has its own operation ID. RP6ASM uses the one of
+   llvm-mos:
+
+   .. list-table::
+      :header-rows: 1
+      :widths: 25 25 25
+
+      * -
+        - RIA_OP_LSEEK_LLVM
+        - RIA_OP_LSEEK_CC65
+      * - RIA_OP_LSEEK
+        - 0x1D
+        - 0x1A
+      * - SEEK_SET
+        - 0
+        - 2
+      * - SEEK_CUR
+        - 1
+        - 0
+      * - SEEK_END
+        - 2
+        - 1
+
+   :Operation: See the table above.
    :C proto: f_lseek: rp6502.h, lseek: unistd.h
    :param offset: Distance in bytes from the position that ``whence``
       selects.
@@ -754,6 +795,7 @@ SYNCFS
    devices, it waits until the data has played or been sent. For ``CON:``
    and ``TTY:``, it waits until the terminals show the text.
 
+   :Operation: RIA_OP_SYNCFS 0x1E
    :C proto: unistd.h
    :param fildes: File descriptor from open().
    :returns: 0 on success. -1 on error.
@@ -770,6 +812,7 @@ ISATTY
    ``isatty()`` returns 1 when a file descriptor is the console, a ``CON:``
    or a ``TTY:``, whichever descriptor it is on.
 
+   :Operation: RIA_OP_ISATTY 0x11
    :C proto: unistd.h
    :param fildes: File descriptor.
    :returns: 1 for the console, and 0 for any other file descriptor. For a
@@ -812,6 +855,7 @@ STAT
          .segment BUFFERS, bss
          entry:  .bss f_stat_t
 
+   :Operation: RIA_OP_STAT 0x1F
    :C proto: rp6502.h
    :param path: Path of a file or a directory.
    :param dirent: The returned f_stat_t data.
@@ -831,6 +875,7 @@ REMOVE
    type of the entry first. The removal fails with EACCES on a read-only
    file.
 
+   :Operation: RIA_OP_REMOVE 0x1B
    :C proto: stdio.h
    :param name: Path of the file or the directory to remove.
    :returns: 0 on success. -1 on error.
@@ -879,6 +924,7 @@ RENAME
    directory by a file, fails with EACCES. A move to another drive fails
    with ENODEV.
 
+   :Operation: RIA_OP_RENAME 0x1C
    :C proto: stdio.h
    :param oldname: Path of the file or directory to rename.
    :param newname: New path.
@@ -898,6 +944,7 @@ CHMOD
    changes only the attributes whose bits are set in ``mask``, and it does
    not change the Directory attribute.
 
+   :Operation: RIA_OP_CHMOD 0x26
    :C proto: rp6502.h
    :param path: Path of a file or a directory.
    :param attr: New attributes.
@@ -918,6 +965,7 @@ UTIME
    ``fdate`` of 0 keeps the modification date and time, and a ``crdate`` of
    0 keeps the creation date and time.
 
+   :Operation: RIA_OP_UTIME 0x27
    :C proto: rp6502.h
    :param path: Path of a file or a directory.
    :param fdate: Modification date.
@@ -937,6 +985,7 @@ MKDIR
 
    ``f_mkdir()`` creates a directory.
 
+   :Operation: RIA_OP_MKDIR 0x28
    :C proto: rp6502.h
    :param name: Path of the directory to make.
    :returns: 0 on success. -1 on error.
@@ -955,6 +1004,7 @@ OPENDIR
 
    ``f_opendir()`` opens a directory and returns a directory descriptor for it.
 
+   :Operation: RIA_OP_OPENDIR 0x20
    :C proto: rp6502.h
    :param name: Path of a directory.
    :returns: Directory descriptor. -1 on error.
@@ -972,6 +1022,7 @@ READDIR
    <api-directory-entries>` of a directory. At the end of the
    directory, it succeeds with an empty ``fname``.
 
+   :Operation: RIA_OP_READDIR 0x21
    :C proto: rp6502.h
    :param dirent: The returned f_stat_t data.
    :param dirdes: Directory descriptor from f_opendir().
@@ -988,6 +1039,7 @@ CLOSEDIR
 
    ``f_closedir()`` closes a directory descriptor.
 
+   :Operation: RIA_OP_CLOSEDIR 0x22
    :C proto: rp6502.h
    :param dirdes: Directory descriptor from f_opendir().
    :returns: 0 on success. -1 on error.
@@ -1004,6 +1056,7 @@ TELLDIR
    ``f_telldir()`` returns the read position of a directory descriptor, as
    a location for ``f_seekdir()``.
 
+   :Operation: RIA_OP_TELLDIR 0x23
    :C proto: rp6502.h
    :param dirdes: Directory descriptor from f_opendir().
    :returns: Location. -1 on error.
@@ -1020,6 +1073,7 @@ SEEKDIR
    ``f_seekdir()`` restores the read position of a directory descriptor to
    a location from ``f_telldir()``.
 
+   :Operation: RIA_OP_SEEKDIR 0x24
    :C proto: rp6502.h
    :param loc: Location from f_telldir().
    :param dirdes: Directory descriptor from f_opendir().
@@ -1037,6 +1091,7 @@ REWINDDIR
    ``f_rewinddir()`` sets the read position of a directory descriptor to
    the start of the directory.
 
+   :Operation: RIA_OP_REWINDDIR 0x25
    :C proto: rp6502.h
    :param dirdes: Directory descriptor from f_opendir().
    :returns: 0 on success. -1 on error.
@@ -1056,6 +1111,7 @@ CHDIR
    ``chdir()`` changes the current directory. On a host with named drives,
    it also changes the drive.
 
+   :Operation: RIA_OP_CHDIR 0x29
    :C proto: unistd.h
    :param name: Path of the directory to make current.
    :returns: 0 on success. -1 on error.
@@ -1076,6 +1132,7 @@ GETCWD
    than 255 bytes, as it can be in the directory that the :doc:`emu` was
    started from, ``getcwd()`` fails with ERANGE.
 
+   :Operation: RIA_OP_GETCWD 0x2B
    :C proto: unistd.h
    :param buf: The returned path.
    :param size: Size of ``buf``.
@@ -1098,6 +1155,7 @@ GETLABEL
    ``SAVE:`` (see :ref:`Saves <port-save>`). On the :doc:`emu`, it fails
    with ENOSYS on the host's own drives, ``FS:`` or ``A:`` to ``Z:``.
 
+   :Operation: RIA_OP_GETLABEL 0x2D
    :C proto: rp6502.h
    :param drive: Device name of the drive, such as ``MSC0:``.
    :param label: The returned label.
@@ -1119,6 +1177,7 @@ SETLABEL
    :ref:`Saves <port-save>`). On the :doc:`emu`, it fails with ENOSYS on
    the host's own drives, ``FS:`` or ``A:`` to ``Z:``.
 
+   :Operation: RIA_OP_SETLABEL 0x2C
    :C proto: rp6502.h
    :param name: Device name of the drive, then the label, such as
       ``MSC0:GAMES``.
@@ -1137,6 +1196,7 @@ GETFREE
    drive, in 512-byte blocks. In assembly, the free space comes off the
    XSTACK first, and then the total space.
 
+   :Operation: RIA_OP_GETFREE 0x2E
    :C proto: rp6502.h
    :param drive: Device name of the drive, such as ``MSC0:``.
    :param free: The returned free space.
@@ -1169,6 +1229,7 @@ RLN_LASTKEY
 
    In assembly, the action comes off the XSTACK first, and then the key.
 
+   :Operation: RIA_OP_RLN_LASTKEY 0x30
    :C proto: rp6502.h
    :param key: The returned bytes, with no terminator. ``key`` must hold
       32 bytes.
@@ -1193,6 +1254,7 @@ RLN_PEEK
 
    In assembly, the position comes off the XSTACK first, and then the text.
 
+   :Operation: RIA_OP_RLN_PEEK 0x31
    :C proto: rp6502.h
    :param peek: The returned text. ``peek`` must hold
       ``RIA_ATTR_RLN_LENGTH`` + 1 bytes, 256 at most.
@@ -1229,6 +1291,7 @@ RLN_POKE
    ``^@`` to ``^_``, but does not put it in the text. CR (``\r``) shows
    nothing.
 
+   :Operation: RIA_OP_RLN_POKE 0x32
    :C proto: rp6502.h
    :param poke: String to send to the line editor, with a length of at
       most 512 in C, or 255 in assembly.
@@ -1253,6 +1316,7 @@ TIME_GET
    ERANGE when the seconds do not fit. A cc65 program keeps all 64 bits
    when it leaves the time on the XSTACK, as `Chaining API Calls`_ describes.
 
+   :Operation: RIA_OP_TIME_GET 0x3F
    :C proto: time.h
    :returns: In C, the current time, or -1 on error. In assembly, 0, or -1 on
       error.
@@ -1272,6 +1336,7 @@ TIME_SET
    32 bits, so it declares ``time`` as an ``unsigned long``, and a cc65
    program can set only the years 1970 to 2106.
 
+   :Operation: RIA_OP_TIME_SET 0x3E
    :C proto: rp6502.h
    :param time: Seconds since 1970-01-01T00:00:00Z.
    :returns: 0 on success. -1 on error.
@@ -1302,6 +1367,7 @@ GMTIME
          int16_t tm_isdst; /* >0 DST, 0 no DST, <0 unknown */
       };
 
+   :Operation: RIA_OP_GMTIME 0x3A
    :C proto: time.h
    :returns: In C, a pointer to a static struct tm, or NULL on error. In
       assembly, 0, or -1 on error.
@@ -1319,6 +1385,7 @@ LOCALTIME
    broken-down time, in the time zone of the machine. On an :doc:`pico`,
    the time zone is a :ref:`setting <pico-settings>` of the monitor.
 
+   :Operation: RIA_OP_LOCALTIME 0x3B
    :C proto: time.h
    :returns: In C, a pointer to a static struct tm, or NULL on error. In
       assembly, 0, or -1 on error.
@@ -1335,6 +1402,7 @@ MKTIME
    ``mktime()`` converts local broken-down time to seconds since the Unix
    epoch.
 
+   :Operation: RIA_OP_MKTIME 0x3C
    :C proto: time.h
    :returns: In C, seconds since the Unix epoch, or -1 on error. In assembly,
       0, or -1 on error.
@@ -1457,6 +1525,7 @@ STRFTIME
    ``%d`` is ``05``. The ``%E`` and ``%O`` modifiers have no effect.
    Anything else after a ``%`` is copied as it is.
 
+   :Operation: RIA_OP_STRFTIME 0x3D
    :C proto: time.h
    :returns: Length of the result. 0 when the result is empty or does not fit.
       On error, 0 in C, or -1 in assembly.
@@ -1490,6 +1559,7 @@ ATTR_GET
    ``ria_attr_get()`` returns the value of a RIA attribute. It fails with
    EINVAL for an unknown ID. `RIA Attributes`_ lists the attributes.
 
+   :Operation: RIA_OP_ATTR_GET 0x0A
    :C proto: rp6502.h
    :param id: Attribute ID. One of the ``RIA_ATTR_*`` constants.
    :returns: The value. -1 on error.
@@ -1519,6 +1589,7 @@ ATTR_SET
 
                  ria_attr_set #4000, #RIA_ATTR_PHI2_KHZ
 
+   :Operation: RIA_OP_ATTR_SET 0x0B
    :C proto: rp6502.h
    :param val: New value.
    :param id: Attribute ID. One of the ``RIA_ATTR_*`` constants.
@@ -1552,6 +1623,7 @@ DROP
    call returned, with one instruction instead of a loop of pops. It is
    ``STZ RIA_OP``, and the only API call that does not need a `SPIN`_.
 
+   :Operation: RIA_OP_DROP_XSTACK 0x00
    :C proto: rp6502.h
 
 
