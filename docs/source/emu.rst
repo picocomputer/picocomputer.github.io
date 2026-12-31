@@ -423,15 +423,17 @@ a column sorts by it. A function opens to its instructions, and a branch has
 the times it was taken where a function has its calls.
 
 Memory shows RAM, XRAM or the XSTACK as bytes and as text. A byte of RAM has
-the color of its segment, and the last column has the symbols that begin in
-the row. Point at a byte to see its symbol, its segment, its overlay and its
-source line. Click a byte and type hex digits to change it. A byte that
-changes is yellow for a moment.
+the color of its segment, faint, and bright where it is part of the place
+that is chosen. The last column has the symbols that begin in the row. Point
+at a byte to see its symbol, its segment, its overlay and its source line.
+Click a byte and type hex digits to change it; a byte of an instruction
+chooses the whole instruction. A byte that changes is yellow for a moment.
 
 Memory Segments draws each region as a bar from $0000 to $FFFF with its
 segments, and lists the segments. The bar ``(anonymous)`` has the segments
 that are in no region. A segment of an overlay that is not loaded is drawn as
-an outline. A click on a segment shows it in Memory.
+an outline, and the segment that has the chosen place is bright. A click on
+a segment chooses all of it.
 
 A click in any of these windows chooses a place in memory: an instruction, a
 line of source, a variable, a byte or a segment. Every window that has the
