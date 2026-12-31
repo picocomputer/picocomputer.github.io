@@ -296,8 +296,11 @@ while the program runs, so you can change a game as you play it:
 
 ``help`` is an introduction, ``help commands`` lists the commands, and
 ``help run`` explains one of them.
+
 ``pause`` pauses the program, and ``continue`` resumes it. When the program is
 paused, a line that runs it, such as ``run 10``, pauses it again at the end.
+``run to`` and ``call`` always leave the program paused, so you can look at the
+registers and the variables there.
 
 You can set a breakpoint in an :ref:`overlay <rp6asm-overlays>` before the
 program loads it. In the debugger, the addresses of XRAM begin at $10000, so
