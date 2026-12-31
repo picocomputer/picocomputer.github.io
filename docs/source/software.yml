@@ -156,7 +156,6 @@ blockout:
 championshippacman:
   title: Championship Pac-Man
   author: Jason Rowe
-  github: jasonfrowe/RPPacman
   link: https://jasonrowe.org/picocomputer/pacman.html
   rom: https://jasonrowe.org/picocomputer/roms/RPPacMan.rp6502
   input: [keyboard, gamepad]
@@ -166,8 +165,7 @@ cosmicarc:
   title: Cosmic Arc
   author: Jason Rowe
   github: jasonfrowe/RP6502-Cosmic-Arc
-  link: https://jasonrowe.org/picocomputer/cosmic-arc.html
-  rom: https://jasonrowe.org/picocomputer/roms/CosmicArc.rp6502
+  rom: CosmicArc.rp6502
   delay: 10
   input: [keyboard, gamepad]
   arcade: true
@@ -272,6 +270,14 @@ furelise:
   border: 1em
   autoplay: auto
 
+galaxy:
+  title: Galaxy
+  author: Jason Rowe
+  github: jasonfrowe/RPGalaxy
+  rom: RPGalaxy.rp6502
+  delay: 10
+  input: [keyboard, gamepad]
+
 gameoflife:
   title: Game of Life
   author: Grzegorz Rakoczy
@@ -291,7 +297,7 @@ gamepad:
   input: [gamepad]
 
 gamepadmapper:
-  title: Star Hopper Gamepad Mapper
+  title: Gamepad Mapper
   author: Jason Rowe
   github: jasonfrowe/RPDemo
   rom: GamepadMapper.rp6502
@@ -306,6 +312,13 @@ hass:
   docs: https://github.com/WojciechGw/cc65-rp6502os/raw/HEAD/docs/hass-manual-en.txt
   overlay: false
   input: [keyboard]
+
+homemonitor:
+  title: Home Monitor
+  author: Jason Rowe
+  github: jasonfrowe/home_monitor
+  rom: homemonitor.rp6502
+  input: [keyboard, gamepad]
 
 loderunner:
   title: Lode Runner
@@ -401,6 +414,16 @@ petsciirobots:
   arcade: true
   featured: true
 
+picocomputerarcade:
+  title: Picocomputer Arcade
+  author: Jason Rowe
+  github: jasonfrowe/RP6502_Arcade
+  rom: Arcade.rp6502
+  zip: Arcade.zip
+  image: https://github.com/jasonfrowe/RP6502_Arcade/raw/HEAD/images/Screenshot.png
+  input: [keyboard, gamepad]
+  filesystem: true
+
 picomanor:
   title: Pico Manor
   author: Happy-Ferret
@@ -489,6 +512,7 @@ rpastrowing:
   author: Jason Rowe
   github: jasonfrowe/RP6502_Astro_Wing
   rom: RP6502_Astro_Wing.rp6502
+  docs: Astro_Wing_Manual_5x7.pdf
   input: [keyboard, gamepad]
   arcade: true
 
@@ -532,8 +556,7 @@ rpmegaraider:
   title: RP Mega Raider
   author: Jason Rowe
   github: jasonfrowe/RPMegaRaider
-  link: https://jasonrowe.org/picocomputer/megaraider.html
-  rom: https://jasonrowe.org/picocomputer/roms/RPMegaRaider.rp6502
+  rom: RPMegaRaider.rp6502
   input: [keyboard, gamepad]
   arcade: true
 
@@ -542,7 +565,7 @@ rpsopwith:
   author: Jason Rowe
   github: jasonfrowe/RPSopwith
   rom: RPSopwith.rp6502
-  docs: https://github.com/jasonfrowe/RPSopwith/raw/HEAD/docs/manual/Sopwith_Manual_5x7.pdf
+  docs: Sopwith_Manual_5x7.pdf
   input: [keyboard, gamepad]
   arcade: true
 
@@ -565,8 +588,8 @@ sheepdog:
   title: Sheepdog
   author: Jason Rowe
   github: jasonfrowe/RP6502-SheepDog
-  rom: https://jasonfrowe.github.io/RP6502-SheepDog/RP6502_SheepDog/RP6502_SheepDog.rp6502
-  docs: https://github.com/jasonfrowe/RP6502-SheepDog/raw/HEAD/docs/manual/SheepDog_RP6502_Manual_5x7.pdf
+  rom: RP6502_SheepDog.rp6502
+  docs: SheepDog_RP6502_Manual_5x7.pdf
   input: [keyboard, gamepad]
   arcade: true
 
@@ -602,8 +625,8 @@ sonar:
   title: Sonar
   author: Jason Rowe
   github: jasonfrowe/RP6502_Sonar
-  rom: https://jasonfrowe.github.io/RP6502_Sonar/RP6502_Sonar/RP6502_Sonar.rp6502
-  docs: https://github.com/jasonfrowe/RP6502_Sonar/raw/HEAD/docs/manual/Sonar_RP6502_Manual_5x7.pdf
+  rom: RP6502_Sonar.rp6502
+  docs: Sonar_RP6502_Manual_5x7.pdf
   input: [keyboard, gamepad]
   arcade: true
   featured: true
@@ -614,6 +637,14 @@ spaceinvaders:
   github: ogodfrey/space-invaders-rp6502
   rom: space-invaders.rp6502
   delay: 2
+  input: [keyboard, gamepad]
+  arcade: true
+
+spacewar:
+  title: Spacewar
+  author: Jason Rowe
+  github: jasonfrowe/RP_SpaceWar
+  rom: RP_SpaceWar.rp6502
   input: [keyboard, gamepad]
   arcade: true
 
