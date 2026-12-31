@@ -45,7 +45,7 @@ Save this as ``hello.asm`` in the directory of a project:
 
    .include "rp6asm.inc"
 
-   start:  ldx #0
+   reset:  ldx #0
    loop:   lda message,x
            beq done
    wait:   bit RIA_READY       ; bit 7 set: ready to send
@@ -71,7 +71,7 @@ has the symbols and the source lines of the program, for the :ref:`debugger
 Projects`_ shows how to build a project instead, so that F5 in VS Code
 assembles the program and debugs it.
 
-The program starts at the label ``start``. ``.include`` brings in
+The program starts at the label ``reset``. ``.include`` brings in
 ``rp6asm.inc``, which has the names of the Picocomputer. Two of them are
 RIA_READY and RIA_TX, :ref:`registers of the RIA <ria-uart>`. Bit 7 of
 RIA_READY is set when the console can take a character. The program waits for
@@ -314,7 +314,7 @@ assembler instead of to the 6502. These directives put data in the program:
 
    title:  .byte "SCORE", 0        ; text, with a 0 to mark its end
    powers: .byte 1, 2, 4, 8
-   jumps:  .word start, clear      ; the addresses of two labels
+   jumps:  .word fill, clear       ; the addresses of two labels
    buffer: .res 256
    blanks: .res 40, ' '            ; 40 spaces
    blanks_end:
@@ -405,7 +405,7 @@ it:
    :caption: squares.asm
 
    .segment CODE
-   start:  ldx #5
+   reset:  ldx #5
            lda squares,x
            sta screen
    wait:   bra wait
@@ -473,7 +473,7 @@ of zero page:
    lives:  .bss 1
 
    .segment CODE
-   start:  lda #3
+   reset:  lda #3
            sta lives
 
 ``at=`` gives the address of a segment. It goes on the first line of the
@@ -486,8 +486,8 @@ Lines for Another Segment
 
 ``.in`` sends only the lines up to its ``.end`` to a segment, here the
 ``ZEROPAGE`` of the example before. Afterward, the lines go where they went
-before. A subroutine can keep its variables next to
-its instructions this way:
+before. A subroutine can keep its variables next to its instructions this
+way:
 
 .. code-block:: rp6asm
 
@@ -502,13 +502,25 @@ its instructions this way:
    @done:  sta seed
            rts
 
+The segment must have a ``.segment`` line, which can be anywhere in the
+program. An ``.in`` can be inside another ``.in``, and each ``.end`` goes back
+to where the lines went before its ``.in``. A ``.segment`` or a ``* =``
+between ``.in`` and its ``.end`` is an error.
+
 Several files can add to the same segment. Here, each file of a game adds its
-commands to a table. ``order=1`` puts the lines after all the others in the
-segment, wherever they are in the source, and ``order=-1`` puts them before:
+commands to a table. ``order=first`` puts the lines before all the others in
+the segment, wherever they are in the source, and ``order=last`` puts them
+after all the others:
 
 .. code-block:: rp6asm
 
-   .in COMMANDS, order=1
+   .segment COMMANDS
+
+   .in COMMANDS, order=first
+   commands:
+   .end
+
+   .in COMMANDS, order=last
            .word 0                 ; marks the end of the table
    .end
 
@@ -519,6 +531,8 @@ segment, wherever they are in the source, and ``order=-1`` puts them before:
    .in COMMANDS
            .word open_door
    .end
+
+A segment can have one ``order=first`` and one ``order=last``.
 
 
 Fixed Addresses
@@ -559,8 +573,7 @@ its name, with commas between them:
      - The segment ends just before this address. RP6ASM works out where it
        begins.
    * - ``in=main``
-     - The segment is part of ``main``, which is a region or an overlay. See
-       `Regions`_ and `Overlays`_.
+     - The segment is part of the region ``main``. See `Regions`_.
    * - ``bss``
      - The segment is for variables that ``.bss`` makes room for, and isn't in
        the ROM.
@@ -610,7 +623,7 @@ multiple of 256. This table begins at one, so that never happens.
 Where a Program Starts
 ======================
 
-A program starts at the label ``start``. The label can be anywhere in the
+A program starts at the label ``reset``. The label can be anywhere in the
 source, so the subroutines can come first:
 
 .. code-block:: rp6asm
@@ -620,12 +633,21 @@ source, so the subroutines can come first:
            sta RIA_TX
            rts
 
-   start:  lda #'A'                ; the program starts here
+   reset:  lda #'A'                ; the program starts here
            jsr putc
 
-A program needs a ``start``, unless it sets the reset vector itself. Without
-either, the ROM has no reset vector and can't start. Such a ROM can still be
-added to another ROM, as `Building from Python`_ shows.
+A program has only one ``reset``. That is also so in `Namespaces`_ and
+`Overlays`_, where a name can otherwise be used again.
+
+Without a ``reset``, the ROM has no reset vector and can't start. RP6ASM
+writes the ROM and prints a warning:
+
+.. code-block:: text
+
+   hello.asm:1:1: warning: ROM cannot start: symbol 'reset' is not defined
+
+Such a program can still be part of another ROM, as `Building from Python`_
+shows.
 
 
 Vectors
@@ -653,15 +675,17 @@ byte first. ``rp6asm.inc`` has names for them:
      - $FFFE
      - The handler for interrupts, and for the instruction ``brk``.
 
-RP6ASM puts the address of ``start`` in the reset vector. To start somewhere
-else, set the vector yourself. ``.word`` adds the address of a label:
+RP6ASM puts the address of ``reset`` in the reset vector. A program sets the
+other two vectors itself. ``* =`` begins at the address of the vector, and
+``.word`` adds the address of a label:
 
 .. code-block:: rp6asm
 
-           * = RESET_VECTOR
-           .word main
+           * = IRQ_VECTOR
+           .word tick
 
-The other two vectors are always set this way.
+A program written for another assembler may set the reset vector this way
+too. It then has no ``reset``, because a program that has both is an error.
 
 
 Interrupts
@@ -684,7 +708,7 @@ whatever else it does:
            .word tick
 
    .segment CODE
-   start:  lda #RIA_IRQ_VSYNC      ; an interrupt 60 times a second
+   reset:  lda #RIA_IRQ_VSYNC      ; an interrupt 60 times a second
            sta RIA_IRQ
            cli                     ; let interrupts in
    wait:   lda seconds
@@ -873,6 +897,36 @@ The first loop adds four ``lsr`` instructions to the program, and the second
 adds 30 addresses. A label inside a loop is private to each turn of the loop.
 
 
+The Words after .end
+--------------------
+
+When loops and other directives are inside one another, it is hard to see
+which line an ``.end`` closes. An ``.end`` may repeat the beginning of that
+line: the directive without its dot, and as many of the words after it as you
+like.
+
+.. code-block:: rp6asm
+
+   board:
+   .for row in range(30)
+   .for column in range(40)
+           .byte (row + column) % 2
+   .end for column
+   .end for row in range(30)
+
+The words must be those of the line that the ``.end`` closes, as they are
+written there. Spaces and commas make no difference. With the two ``.end``
+lines the other way around, RP6ASM stops with these errors:
+
+.. code-block:: text
+
+   board.asm:5:10: error: '.end for row in range(30)' does not match '.for column in range(40)' on line 3
+   board.asm:6:10: error: '.end for column' does not match '.for row in range(30)' on line 2
+
+Every directive that has an ``.end`` can be closed this way, as in ``.end
+if``, ``.end macro add``, ``.end in ZEROPAGE``, and ``.end xram``.
+
+
 Macros
 ======
 
@@ -1043,13 +1097,13 @@ prints the date and the time, such as "Tuesday, December 29, 2026, 15:07:20":
 
    .include "rp6asm.inc"
 
-   start:  time
+   reset:  time
            localtime
            strftime "%A, %B %d, %Y, %H:%M:%S%n"
            write_xstack #STDOUT
            ria_exit #0
 
-Each line after ``start`` makes an :doc:`API call <api>`. ``time`` returns the
+Each line after ``reset`` makes an :doc:`API call <api>`. ``time`` returns the
 seconds since 1970, ``localtime`` turns them into a date and a time,
 ``strftime`` turns those into text, and ``write_xstack`` writes the text to the
 console. Each call leaves its data on the :ref:`XSTACK <api-call>`, a stack of
@@ -1075,7 +1129,7 @@ between them. This program reads the last 10 bytes of a file into ``scores``:
    scores: .bss 10
 
    .segment CODE
-   start:  open_file "scores.dat", #O_RDONLY
+   reset:  open_file "scores.dat", #O_RDONLY
            bmi failed
            sta fd
            f_lseek #-10, #SEEK_END, fd
@@ -1180,8 +1234,7 @@ The API calls add a segment named ``RP6ASM`` to the program, which shows in
 the table of ``-m``. It holds the strings of the calls, the text and the files
 that ``.word`` stores, and the routines that the macros use, about 200 bytes
 when a program uses all of them. It goes in memory after the other segments.
-A program with `Overlays`_ says where this segment goes, as that section
-shows.
+`The RP6ASM Segment and Overlays`_ shows how a program puts it elsewhere.
 
 
 Why a Call Failed
@@ -1232,7 +1285,7 @@ extended RAM. This program shows a picture:
            .word picture, $FFFF        ; its pixels, the built-in palette
    .end
 
-   start:  xreg 1, 0, 0, 1                 ; the 320x240 canvas
+   reset:  xreg 1, 0, 0, 1                 ; the 320x240 canvas
            xreg 1, 0, 1, 3, 2, config, 0   ; mode 3 with 16 colors, plane 0
    wait:   bra wait
 
@@ -1382,7 +1435,7 @@ A program opens the second asset as ``ROM:level2``. This program reads the map,
    .end
 
    .segment CODE
-   start:  jsr load
+   reset:  jsr load
            ria_exit #0
 
    load:   open_file "ROM:level2", #O_RDONLY
@@ -1414,7 +1467,7 @@ is a map of the memory of the program:
    squares: .byte 0, 1, 4, 9, 16, 25
 
    .segment CODE
-   start:  lda #5
+   reset:  lda #5
            sta number
            ldx number
            lda squares,x
@@ -1434,10 +1487,6 @@ the source. ``-m`` shows the result:
 The column ``left`` shows that ``main`` can grow by 31036 bytes before it
 reaches $8000. The segments need no address of their own, and when one of them
 grows, the ones after it move.
-
-Segments that you don't put in a region are in the anonymous region. The
-:ref:`on-screen debugger <emu-overlay>` of the emulator shows them in a bar
-named ``(anonymous)``.
 
 ``.region`` begins no segment. Instructions that follow it without a
 ``.segment`` are not in the region.
@@ -1468,6 +1517,11 @@ These are the options of a region:
    * - ``end=$FF00``
      - The region ends just before this address. RP6ASM works out where it
        begins.
+   * - ``in=data``
+     - The region is inside the region ``data``. See `A Region in a Region`_.
+   * - ``align=256``
+     - The address where the region begins is rounded up to a multiple of
+       this number. With ``end=``, the address where it ends is rounded down.
    * - ``min=``
      - The lowest address where the region can begin. It is for a region with
        ``end=``, which begins at a lower address when its segments get longer.
@@ -1480,8 +1534,11 @@ These are the options of a region:
      - All the segments in the region, in order. For one segment, the
        parentheses can be left out.
 
-A region needs ``at=``, ``after=``, or ``end=``. `Addresses and Sizes`_ lists
-the numbers that a program can get from a region, such as ``main.size``.
+A region needs ``at=``, ``after=``, ``end=``, or ``in=``. With both ``at=``
+and ``end=``, it reaches from the first address to the second. Otherwise, a
+region without ``size=`` is as large as what is in it, rounded up to a
+multiple of its ``align=`` when it has one. `Addresses and Sizes`_ lists the
+numbers that a program can get from a region, such as ``main.size``.
 
 With ``end=``, the last segment of the region ends just before the address,
 and the others are before it. This driver is at the end of RAM, however large
@@ -1500,6 +1557,35 @@ it is:
    playing: .bss 1
 
 
+A Region in a Region
+--------------------
+
+``in=`` puts a region inside another region, so that a part of it has a name
+and a place of its own:
+
+.. code-block:: rp6asm
+
+   .region data, at=$8000, end=$9000
+   .region tables, in=data, holds=(SINE, COLORS)
+   .region buffers, in=data, end=data.end, holds=(LINE, SOUND)
+
+``tables`` has no address of its own, so it begins where ``data`` begins.
+``buffers`` ends where ``data`` ends. ``at=``, ``after=``, ``end=``, and
+``align=`` place an inner region as they place any other. It is an error when
+an inner region is not inside the outer one, or when two of them overlap.
+``-m`` shows the inner regions below the outer one:
+
+.. code-block:: text
+
+   $8000-$8FFF    4096    3504  data, a region
+   $8000-$8103     260    3244    tables, a region
+   $8000-$80FF     256              SINE
+   $8100-$8103       4              COLORS
+   $8DB0-$8FFF     592    3244    buffers, a region
+   $8DB0-$8DFF      80              LINE, bss
+   $8E00-$8FFF     512              SOUND, bss
+
+
 .. _rp6asm-overlays:
 
 Overlays
@@ -1516,34 +1602,37 @@ of only one level at a time, so its levels can be overlays:
 
    .region level, at=$4000, size=$0400
 
-   .overlay castle, in=level, holds=(CASTLE, CASTLE_DATA)
-   .overlay cave, in=level, holds=(CAVE)
-
-   .segment CASTLE
-   castle_run:
-           lda #'A'
+   .overlay castle, in=level
+   .segment ROOM
+   run:    lda #'A'
            sta doors
            lda doors
            jmp putc
-
-   .segment CASTLE_DATA, bss
+   .segment THINGS, bss
    doors:  .bss 1
+   .end
 
-   .segment CAVE
-   cave_run:
-           lda #'B'
+   .overlay cave, in=level
+   .segment ROOM
+   run:    lda #'B'
            jmp putc
+   .end
 
-``.overlay`` lists the segments that make up an overlay, in the order that they
-have in memory. Segments with ``bss`` come last. ``in=`` is the region where
-the overlay runs. All the overlays of a region begin at its first address,
-because only one of them is there at a time. Without ``size=``, the region is
-as large as its largest overlay. A region is either for segments or for
-overlays.
+The lines from ``.overlay`` to its ``.end`` are the overlay. Its segments and
+its labels are its own, so the castle and the cave both have a segment
+``ROOM`` and a label ``run``. The segments of an overlay go in memory in the
+order in which they first appear, and those with ``bss`` are all first or all
+last. Bytes or labels before the first ``.segment`` of an overlay are an
+error.
 
-As with a region, a segment can name its overlay instead, as in ``.segment
-CASTLE, in=castle``. An overlay can also have its own ``end=``, ``min=``,
-``max=``, and ``size=``.
+``in=`` is the region where the overlay runs. Both overlays begin at the first
+address of the region, because only one of them is there at a time. They take
+turns. Without ``size=``, the region is as large as its largest overlay.
+
+Inside an overlay, its labels are used as they are. Outside, the name of the
+overlay and a dot go before them: ``castle.run`` and ``cave.run``. A name that
+the overlay doesn't have is looked for outside it, so both overlays can use
+the ``putc`` of the program.
 
 An overlay is not in the region when the program starts. The program copies it
 there when it needs it. So that there is something to copy, the source has to
@@ -1552,7 +1641,7 @@ name of an overlay stands for its bytes. `Overlays in Extended RAM`_ and
 `Overlays in Files`_ show both.
 
 Segments with ``bss`` have no bytes to copy. After the castle is loaded,
-``doors`` has an unknown value, so ``castle_run`` stores one before it uses
+``doors`` has an unknown value, so ``castle.run`` stores one before it uses
 ``doors``.
 
 
@@ -1587,7 +1676,11 @@ that the program can use:
 
 The castle has 11 bytes of instructions and one byte for ``doors``. So
 ``castle.data`` is 11, ``castle.bss`` is 1, and ``castle.size`` is 12. The size
-of an overlay is always the sum of the other two.
+of an overlay in a region is always the sum of the other two.
+
+The name of the overlay goes before the name of its segment, as in
+``castle.ROOM.size``. A label of an overlay can't be named ``start``, ``end``,
+``size``, ``data``, or ``bss``.
 
 
 Overlays in Extended RAM
@@ -1605,14 +1698,14 @@ program starts. This is the rest of ``levels.asm``:
    .end
 
    .segment CODE
-   start:  lda #<castle_copy
+   reset:  lda #<castle_copy
            sta RIA_ADDR0
            lda #>castle_copy
            sta RIA_ADDR0+1
            ldx #<castle.data
            ldy #>(castle.data+255)
            jsr load
-           jsr castle_run
+           jsr castle.run
            lda #<cave_copy
            sta RIA_ADDR0
            lda #>cave_copy
@@ -1620,7 +1713,7 @@ program starts. This is the rest of ``levels.asm``:
            ldx #<cave.data
            ldy #>(cave.data+255)
            jsr load
-           jsr cave_run
+           jsr cave.run
            ria_exit #0
 
    load:   lda #1                  ; from extended RAM at RIA_ADDR0
@@ -1645,8 +1738,8 @@ program starts. This is the rest of ``levels.asm``:
            sta RIA_TX
            rts
 
-The labels in an overlay are the addresses that it has in the region, where it
-runs. ``castle_copy`` is where its bytes are kept.
+The program prints ``AB``. The labels in an overlay are the addresses that it
+has in the region, where it runs. ``castle_copy`` is where its bytes are kept.
 
 X and Y tell ``load`` how many bytes to copy. X counts down to 0, first from
 the low byte of ``castle.data``, and then through 256 bytes at a time. Y is how
@@ -1657,31 +1750,54 @@ included even when it is shorter than 256.
 Data Overlays
 -------------
 
-An overlay can also be data in extended RAM. ``in=`` then names a label there,
-and the ``.bss`` at that label makes the room:
+An overlay can also be data in extended RAM. A ``.region`` between ``.xram``
+and its ``.end`` is a region of extended RAM, and overlays go in it with
+``in=``:
 
 .. code-block:: rp6asm
 
    .xram
-   words:  .bss MESSAGES.size
+   .region words, at=$C000, size=$0400
    .end
 
-   .overlay MESSAGES, in=words, holds=(TEXT)
-   .asset "english", word(words), MESSAGES
-
+   .overlay english, in=words
    .segment TEXT
    hello:  .byte "Hello", 0
    bye:    .byte "Goodbye", 0
+   .end
+
+   .overlay german, in=words
+   .segment TEXT
+   hello:  .byte "Hallo", 0
+   bye:    .byte "Auf Wiedersehen", 0
+   .end
+
+   .asset "english", word(words.start), english
+   .asset "german", word(words.start), german
 
 ``word()`` makes two bytes from a number, low byte first, where ``.word``
-can't be written. Here, the first two bytes of the asset are the address of
-``words``. The program reads those two bytes first, and then reads the rest of
-the asset to that address in extended RAM with ``read_xram``. ``hello`` and
-``bye`` are the addresses that the messages have there.
+can't be written. Here, the first two bytes of each asset are the address of
+the region. The program reads those two bytes first, and then reads the rest
+of the asset to that address in extended RAM with ``read_xram``.
+``german.bye`` is the address that the message has there.
 
 Such an overlay holds data only, because the 6502 can't run instructions in
-extended RAM. Several overlays can name the same label, such as one for each
-language. They take turns there, as in a region.
+extended RAM. The two languages take turns in ``words``, as the levels do in
+their region. A region of extended RAM is for overlays, and a segment can't
+name it with ``in=``. The other lines of the ``.xram`` are not in the region:
+they go on from the address of the lines before it. ``-m`` shows the region
+in the table of extended RAM:
+
+.. code-block:: text
+
+   XRAM          bytes    left
+   $0000-$BFFF   49152          (free)
+   $C000-$C3FF    1024    1002  words, a region
+   $C000-$C00D      14    1010    english, an overlay, data 14 + bss 0, in the asset "english"
+   $C000-$C00D      14              TEXT
+   $C000-$C015      22    1002    german, an overlay, data 22 + bss 0, in the asset "german"
+   $C000-$C015      22              TEXT
+   $C400-$FFFF   15360          (free)
 
 
 Overlays in Files
@@ -1708,12 +1824,12 @@ before ``load``:
    count:  .bss 2
 
    .segment CODE
-   start:  open_file "ROM:castle", #O_RDONLY
+   reset:  open_file "ROM:castle", #O_RDONLY
            jsr read
-           jsr castle_run
+           jsr castle.run
            open_file "ROM:cave", #O_RDONLY
            jsr read
-           jsr cave_run
+           jsr cave.run
            ria_exit #0
 
    read:   sta fd                  ; the file descriptor
@@ -1740,9 +1856,9 @@ only has to be as large as the largest ``.data``.
 Private Labels
 --------------
 
-The program must load an overlay before it uses a label in it. ``castle_run``
-and ``cave_run`` are both $4000, so while the cave is loaded, ``jsr
-castle_run`` runs the code of the cave.
+The program must load an overlay before it uses a label in it. ``castle.run``
+and ``cave.run`` are both $4000, so while the cave is loaded, ``jsr
+castle.run`` runs the code of the cave.
 
 ``public=`` lists the labels of an overlay that the rest of the program can
 use. The others are private to the overlay, and using one from outside is an
@@ -1750,11 +1866,279 @@ error:
 
 .. code-block:: rp6asm
 
-   .overlay castle, in=level, holds=(CASTLE, CASTLE_DATA), public=(castle_run)
+   .overlay castle, in=level, public=(run)
 
-Now ``sta doors`` works only in ``CASTLE`` and ``CASTLE_DATA``.
-``unsafe(doors)`` uses a private label anyway. ``public=()`` makes all the
-labels private. ``public=`` does the same after the name of a segment.
+With this line, ``doors`` can be used only between the ``.overlay`` of the
+castle and its ``.end``. ``unsafe(castle.doors)`` uses a private label anyway.
+``public=()`` makes all the labels private. ``public=`` does the same after
+the name of a segment.
+
+
+More Lines for an Overlay
+-------------------------
+
+An ``.overlay`` with a name that was used before adds to that overlay. This
+way, the lines that place the overlays can be together at the top of the
+source, and the code of an overlay can be in a file of its own. The options
+are on one of the ``.overlay`` lines only. The lines begin with a ``.segment``
+every time:
+
+.. code-block:: rp6asm
+
+   .overlay castle
+   .segment ROOM
+   unlock: inc doors
+           inc keys
+           rts
+
+   .in ZEROPAGE
+   keys:   .bss 1                  ; stays when the cave is loaded
+   .end
+   .end
+
+An overlay can't have a segment with the name of a segment outside it.
+``.in`` reaches the segment outside, here the ``ZEROPAGE`` of the program.
+``keys`` is in zero page, which no overlay replaces. Its name still belongs
+to the overlay, so it is ``castle.keys`` outside.
+
+Outside the overlay, ``.in castle.ROOM`` adds lines to its segment ``ROOM``.
+A label on those lines belongs to where it is written, so this one is
+``motto`` and not ``castle.motto``:
+
+.. code-block:: rp6asm
+
+   .in castle.ROOM
+   motto:  .byte "Hold the gate", 0
+   .end
+
+After the ``.end`` of an overlay, the lines go where they went before the
+``.overlay``. A ``* =`` between ``.overlay`` and its ``.end`` is an error.
+
+
+Placing an Overlay
+------------------
+
+These are the options of an overlay:
+
+.. list-table::
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Option
+     - What it does
+   * - ``in=level``
+     - The region where the overlay runs. `Overlays in an Overlay`_ describes
+       an overlay without it.
+   * - ``at=$4100``
+     - The overlay begins at this address in the region. Without ``at=``,
+       ``after=``, and ``end=``, it begins at the first address of the
+       region.
+   * - ``after=castle``
+     - The overlay begins where ``castle`` ends, which is a segment or an
+       overlay of the region.
+   * - ``end=level.end``
+     - The overlay ends just before this address.
+   * - ``align=256``
+     - The address where the overlay begins is rounded up to a multiple of
+       this number. With ``end=``, the address where it ends is rounded down.
+   * - ``min=``, ``max=``, ``size=``
+     - The limits of the overlay, as for a segment in `Placing a Segment`_.
+   * - ``public=``
+     - The labels that the rest of the program can use. See `Private
+       Labels`_.
+   * - ``loaded=``, ``is=``
+     - The byte that says whether the overlay is in memory. See `The
+       Sentinel`_.
+   * - ``with=``
+     - What the overlay is loaded with. See `Overlays That Are There at the
+       Start`_.
+
+Overlays of a region that begin at the same address take turns. So do
+overlays with ``end=`` that end at the same address. Overlays that don't
+overlap can be in memory at the same time. An overlay that overlaps another
+in any other way, or a segment of the region, is an error. With ``at=$4008``
+for the cave, that is:
+
+.. code-block:: text
+
+   levels.asm:15:1: error: overlay 'cave' overlaps overlay 'castle' by 4 bytes at $4008
+
+A region can hold segments, overlays, and regions together. With these lines
+in ``levels.asm``, the sound effects and one of two songs are in memory with
+either level:
+
+.. code-block:: rp6asm
+
+   .region level, at=$4000, size=$0400
+   .region songs, in=level, end=level.end, align=256
+
+   .overlay march, in=songs
+   .segment NOTES
+           .byte file("march.bin")     ; 300 bytes
+   .end
+
+   .overlay waltz, in=songs
+   .segment NOTES
+           .byte file("waltz.bin")     ; 200 bytes
+   .end
+
+   .overlay effects, in=level, end=songs.start
+   .segment NOTES
+           .byte file("effects.bin")   ; 100 bytes
+   .end
+
+   .asset "march", march
+   .asset "waltz", waltz
+   .asset "effects", effects
+
+``songs`` is at the end of ``level``. It has no size, so it is as large as the
+longer song, rounded up to a multiple of 256. The effects end where ``songs``
+begins, and the castle and the cave still take turns at the first address of
+``level``:
+
+.. code-block:: text
+
+   $4000-$43FF    1024     512  level, a region
+   $4000-$400B      12     400    castle, an overlay, data 11 + bss 1, in extended RAM
+   $4000-$400A      11              ROOM
+   $400B-$400B       1              THINGS, bss
+   $4000-$4004       5     407    cave, an overlay, data 5 + bss 0, in extended RAM
+   $4000-$4004       5              ROOM
+   $419C-$41FF     100     400    effects, an overlay, data 100 + bss 0, in the asset "effects"
+   $419C-$41FF     100              NOTES
+   $4200-$43FF     512     212    songs, a region
+   $4200-$432B     300     212      march, an overlay, data 300 + bss 0, in the asset "march"
+   $4200-$432B     300                NOTES
+   $4200-$42C7     200     312      waltz, an overlay, data 200 + bss 0, in the asset "waltz"
+   $4200-$42C7     200                NOTES
+
+
+The Sentinel
+------------
+
+The debugger shows the labels and the source lines of the overlay that is in
+memory. It finds that overlay by comparing the bytes in memory with the bytes
+of each overlay. A program can say which overlay is loaded instead, in a byte
+that it keeps for this: the **sentinel**. ``loaded=`` names the sentinel of
+an overlay:
+
+.. code-block:: rp6asm
+
+   .overlay castle, in=level, loaded=current, is=1
+
+   .overlay cave, in=level, loaded=current, is=2
+
+The castle is in memory while the byte at ``current`` is 1, and the cave while
+it is 2. Without ``is=``, an overlay is in memory while its sentinel is not 0.
+
+``loaded=`` adds no code. The program stores the values itself: 0 before it
+loads an overlay, and the number of the overlay afterward. The sentinel is a
+label in RAM, outside the overlay. RAM has unknown values when a program
+starts, so the program stores a 0 in the sentinel first. `A Map of Memory`_
+has such a program.
+
+
+Overlays That Are There at the Start
+------------------------------------
+
+``with=`` names a segment or a region that is always in memory. The overlay
+comes with it: its bytes are loaded with the program, to the place where the
+overlay runs. Code that runs only once can be such an overlay, and the first
+level that the program loads takes its place:
+
+.. code-block:: rp6asm
+
+   .overlay title, in=level, with=CODE
+   .segment ROOM
+   run:    lda #'T'
+           jmp putc
+   .end
+
+   .segment CODE
+   reset:  jsr title.run           ; it is there already
+
+The ROM has the bytes of such an overlay already, so its name after ``.byte``
+or in an ``.asset`` is an error.
+
+
+Overlays in an Overlay
+----------------------
+
+An overlay without ``in=`` is in no region. Each of its segments has an
+address of its own, or is in a region of the overlay. Such an overlay can
+have regions and overlays between its ``.overlay`` and its ``.end``. This ROM
+has a loader that stays in memory, and a game that the loader reads from an
+asset:
+
+.. code-block:: rp6asm
+   :caption: loader.asm
+
+   .include "rp6asm.inc"
+
+   .segment LOADER, end=$FF00              ; always there
+
+   .overlay game, loaded=playing
+   .segment VARIABLES, at=$00, bss
+   .region  level, at=$4000, size=$0400
+   .region  main, end=LOADER.start, holds=(CODE, TABLES)
+
+   .overlay castle, in=level
+   .segment ROOM
+   run:    inc lives
+           rts
+   .end
+
+   .overlay cave, in=level
+   .segment ROOM
+   run:    dec lives
+           rts
+   .end
+
+   .in VARIABLES
+   lives:  .bss 1
+   .end
+
+   .segment CODE
+   begin:  lda scores
+           sta lives
+           ria_exit lives
+
+   .segment TABLES
+   scores: .byte 3, 2, 1
+   .end overlay game
+
+   .asset "game", game
+   .asset "castle", game.castle
+   .asset "cave", game.cave
+
+   .segment LOADER
+   reset:  open_file "ROM:game", #O_RDONLY
+           sta fd
+           read_xstack #game.size, fd
+           xstack_pop game.start
+           close_file fd
+           inc playing
+           jmp game.begin
+
+   fd:     .byte 0
+   playing: .byte 0                        ; the sentinel of the game
+
+The regions and the overlays of ``game`` are its own, as its segments and
+labels are. Outside it, they are ``game.main``, ``game.castle``, and
+``game.castle.run``.
+
+After ``.byte`` or in an ``.asset``, ``game`` stands for the bytes of its own
+segments, ``CODE`` and ``TABLES``. They must follow one another in memory.
+``game.start`` is the address of the first of them, and ``game.size`` is how
+many there are. The castle and the cave are not among them, and have assets
+of their own.
+
+An overlay inside ``game`` can come ``with=`` a segment or a region of
+``game``. Its bytes are then among the bytes of ``game``, and must lie next to
+them in memory.
+
+The game here only copies a score to ``lives`` and ends, with the exit code
+3.
 
 
 The RP6ASM Segment and Overlays
@@ -1768,12 +2152,144 @@ puts it in a region that is always there:
 
    .segment RP6ASM, in=main
 
+The ``holds=`` of a region can name ``RP6ASM`` too, as in `A Map of Memory`_.
+
+
+A Map of Memory
+---------------
+
+The first lines of this program are a map: they say what is in memory, where,
+and when. The code comes after the map. The game has a forest and a tower,
+and one of them is in memory at a time:
+
+.. code-block:: rp6asm
+   :caption: adventure.asm
+
+   .include "rp6asm.inc"
+
+   ; ---- always there
+   .segment ZEROPAGE, at=$00, bss
+   .region  main, at=$0200, max=place.start, holds=(CODE, RP6ASM)
+
+   ; ---- the place where the player is
+   .region  place, at=$4000, size=$0200
+   .overlay forest, in=place, loaded=here, is=1, public=(enter)
+   .segment ROOM
+   .end overlay forest
+   .overlay tower, in=place, loaded=here, is=2, public=(enter)
+   .segment ROOM
+   .end overlay tower
+
+   .asset "forest", forest
+   .asset "tower", tower
+
+   .in ZEROPAGE
+   here:   .bss 1                  ; the sentinel
+   fd:     .bss 1
+   text:   .bss 2
+   .end
+
+   .segment CODE
+   reset:  stz here                ; neither is there yet
+           lda #1
+           jsr go
+           jsr forest.enter
+           lda #2
+           jsr go
+           jsr tower.enter
+           ria_exit #0
+
+   go:     pha                     ; A is the number of the place
+           stz here                ; neither is there while one loads
+           cmp #2
+           beq @tower
+           open_file "ROM:forest", #O_RDONLY
+           bra @read
+   @tower: open_file "ROM:tower", #O_RDONLY
+   @read:  sta fd
+           read_xstack #place.size, fd
+           xstack_pop place.start
+           close_file fd
+           pla
+           sta here
+           rts
+
+   say:    sta text                ; prints the text at A and X
+           stx text+1
+           ldy #0
+   @loop:  lda (text),y
+           beq @done
+   @wait:  bit RIA_READY
+           bpl @wait
+           sta RIA_TX
+           iny
+           bne @loop
+   @done:  rts
+
+   .overlay forest
+   .segment ROOM
+   enter:  lda #<words
+           ldx #>words
+           jmp say
+   words:  .byte "You are in a forest.\r\n", 0
+   .end
+
+   .overlay tower
+   .segment ROOM
+   enter:  lda #<words
+           ldx #>words
+           jmp say
+   words:  .byte "You are in a tower.\r\n", 0
+   .end
+
+``go`` reads the forest or the tower from its asset to the region.
+``read_xstack`` reads at most 512 bytes, which is the size of ``place``, and
+``xstack_pop`` copies as many as were read. The program prints:
+
+.. code-block:: text
+
+   You are in a forest.
+   You are in a tower.
+
+``-m`` shows the map, with the sentinel of each overlay and the asset that
+has its bytes:
+
+.. code-block:: text
+
+   RAM           bytes    left
+   $0000-$0003       4     252  ZEROPAGE, bss
+   $0004-$00FF     252          (free)
+   $0100-$01FF     256          (the stack)
+   $0200-$02EF     240   15632  main, a region
+   $0200-$029A     155            CODE
+   $029B-$02EF      85            RP6ASM
+   $02F0-$3FFF   15632          (free)
+   $4000-$41FF     512     482  place, a region
+   $4000-$401D      30     482    forest, an overlay, data 30 + bss 0, there while here = 1, in the asset "forest"
+   $4000-$401D      30              ROOM
+   $4000-$401C      29     483    tower, an overlay, data 29 + bss 0, there while here = 2, in the asset "tower"
+   $4000-$401C      29              ROOM
+   $4200-$FEFF   48384          (free)
+
+In an :ref:`emulator script <emu-scripting>`, a label of an overlay is an
+error while the sentinel says that the overlay is not loaded. This script
+stops in the forest, and its second line fails:
+
+.. code-block:: text
+
+   run to forest.enter
+   expect uint8(tower.words) == 89
+
+.. code-block:: text
+
+   adventure.txt:2: overlay 'tower' is not loaded
+
 
 Namespaces
 ==========
 
-Two labels can't have the same name, even in two segments or two overlays. A
-**namespace** keeps the names in one part of a program apart from the others.
+Two labels can't have the same name, even in two segments. A **namespace**
+keeps the names in one part of a program apart from the others.
 Here, the player and the enemies both have a ``move``:
 
 .. code-block:: rp6asm
@@ -1794,8 +2310,10 @@ Here, the player and the enemies both have a ``move``:
            jsr enemies.move
 
 Inside the namespace, its names are used as they are. Outside, the name of the
-namespace and a dot go before them. A namespace is only about names. The
-``.segment`` still says where the lines go.
+namespace and a dot go before them. A namespace is only about the names of
+labels and constants. The ``.segment`` still says where the lines go, and a
+segment, a region, or an overlay between ``.namespace`` and its ``.end`` keeps
+its name.
 
 ``public=`` lists the names that the rest of the program can use, as it does
 for an overlay:
@@ -1878,7 +2396,7 @@ This program uses the library:
 
    .include "rp6asm.inc"
 
-   start:  lda #$C0
+   reset:  lda #$C0
            jsr puthex
            ria_exit #0
 
@@ -1892,8 +2410,8 @@ own. Data that nothing else uses, such as ``digits``, belongs with its
 subroutine.
 
 The subroutines go in the segment that the ``.include`` is in. With ``.in``, a
-library has a segment of its own, and it doesn't matter where the program
-includes it:
+library names the segment for its subroutines, and it doesn't matter where the
+program includes it:
 
 .. code-block:: rp6asm
 
@@ -1906,9 +2424,9 @@ includes it:
    .end
    .end
 
-``TEXT`` goes in memory after the segments of the program. A program that wants
-it elsewhere has a ``.segment`` line for it, such as
-``.segment TEXT, in=main``.
+A program that includes this library must have a ``.segment`` line for
+``TEXT``, which says where the library goes, such as ``.segment TEXT,
+in=main``.
 
 
 Defaults
@@ -1957,10 +2475,10 @@ The option ``-m`` prints a table of the memory. This is the one for the
    $0260-$3FFF   15776          (free)
    $4000-$43FF    1024    1012  level, a region
    $4000-$400B      12    1012    castle, an overlay, data 11 + bss 1, in extended RAM
-   $4000-$400A      11              CASTLE
-   $400B-$400B       1              CASTLE_DATA, bss
+   $4000-$400A      11              ROOM
+   $400B-$400B       1              THINGS, bss
    $4000-$4004       5    1019    cave, an overlay, data 5 + bss 0, in extended RAM
-   $4000-$4004       5              CAVE
+   $4000-$4004       5              ROOM
    $4400-$FEFF   47872          (free)
 
    XRAM          bytes
@@ -1968,18 +2486,21 @@ The option ``-m`` prints a table of the memory. This is the one for the
    $000B-$000F       5          cave_copy
    $0010-$FFFF   65520          (free)
 
-The parts of a region or an overlay are indented below it. The column ``left``
-shows how many bytes something can still grow before it reaches its limit.
-After the name of an overlay are its ``.data`` and ``.bss``, and where its
-bytes are kept.
+The parts of a region or an overlay are indented below it, also when they are
+regions and overlays themselves. The column ``left`` shows how many bytes
+something can still grow before it reaches its limit. After the name of an
+overlay are its ``.data`` and ``.bss``, and where its bytes are kept. An
+overlay with a `sentinel <The Sentinel_>`_ has it there too, as in ``there
+while current = 1``, and an overlay with ``with=`` has what it comes with, as
+in ``with CODE``.
 
 A segment named ``org_`` and an address is one that ``* =`` began, as `Fixed
 Addresses`_ describes, or all of a program that has no ``.segment``. `The
 RP6ASM Segment`_ is the one that the API calls add.
 
-The table of extended RAM has a row for each label. When the ROM has assets, a
-third table shows the size of each one. The option ``-l`` puts the tables at
-the end of the listing.
+The table of extended RAM has a row for each label, and for each region with
+its overlays below it. When the ROM has assets, a third table shows the size
+of each one. The option ``-l`` puts the tables at the end of the listing.
 
 
 Checks and Warnings
@@ -2173,7 +2694,7 @@ The assembly source imports the function and uses it like an instruction:
 
    from shapes import copy
 
-   start:  copy position, old_position, 2
+   reset:  copy position, old_position, 2
            copy title, screen, 40
 
 The first ``copy`` becomes four instructions, and the second becomes the loop.
@@ -2199,7 +2720,7 @@ or the address. This function loads A with a number or from a variable:
 
    from load import load
 
-   start:  load #5
+   reset:  load #5
            load lives
 
 RP6ASM looks for ``shapes.py`` in the directory of the source that imports it,
@@ -2220,7 +2741,7 @@ A Python script can build a ROM itself. This one makes a ROM for each language:
        p = Program("src")
        p.asm("""
            .include "console.asm"  ; has putc and halt
-           start:  ldx #0
+           reset:  ldx #0
            loop:   lda text,x
                    beq done
                    jsr putc
@@ -2332,7 +2853,7 @@ runs the program:
 
    .include "rp6asm.inc"
 
-   start:  stz score
+   reset:  stz score
    main:   inc score
            bra main
 
@@ -2462,10 +2983,10 @@ Reserved Names
 ==============
 
 These names have a meaning already, so a label, a constant, a macro, a segment,
-or a namespace can't have them. Capitals and longer names make other names:
-``Map`` and ``level_map`` are not ``map``. A local label such as ``@next`` can
-have any of them. The field of a struct can have any but the keywords and
-``size``.
+a region, an overlay, or a namespace can't have them. Capitals and longer
+names make other names: ``Map`` and ``level_map`` are not ``map``. A local
+label such as ``@next`` can have any of them. The field of a struct can have
+any but the keywords and ``size``.
 
 The keywords of Python:
 
@@ -2556,6 +3077,8 @@ Index
      - `Addressing Modes`_
    * - ``.align``
      - `Alignment`_
+   * - ``align=``
+     - `Regions`_, `Placing an Overlay`_
    * - API call, ``open_file``, ``ria_exit``, ...
      - `API Calls`_
    * - ``asm()``
@@ -2565,7 +3088,7 @@ Index
    * - ``.asset``, ``ROM:``
      - `Assets`_, `Overlays in Files`_
    * - ``at=``, ``after=``, ``end=``
-     - `Placing a Segment`_, `Regions`_
+     - `Placing a Segment`_, `Regions`_, `Placing an Overlay`_
    * - ``bbr0``, ``bbs0``, ...
      - `Branches`_
    * - ``.bss``, ``bss``
@@ -2587,6 +3110,8 @@ Index
    * - ``.end``
      - `Conditions`_, `Loops`_, `Macros`_, and the other directives with lines
        in between
+   * - ``.end for``, the words after ``.end``
+     - `The Words after .end`_
    * - errno, ``RIA_ERRNO``, ``ENOENT``
      - `Why a Call Failed`_
    * - ``error()``, ``warning()``
@@ -2598,7 +3123,7 @@ Index
    * - ``.for``, ``range()``, repeating lines
      - `Loops`_
    * - ``holds=``
-     - `Regions`_, `Overlays`_
+     - `Regions`_
    * - ``-I``
      - `Programs in Several Files`_, `Options`_
    * - ``.if``
@@ -2606,19 +3131,21 @@ Index
    * - ``.in``
      - `Lines for Another Segment`_
    * - ``in=``
-     - `Placing a Segment`_, `Regions`_, `Overlays`_
+     - `Placing a Segment`_, `A Region in a Region`_, `Overlays`_
    * - ``.include``
      - `Programs in Several Files`_
    * - ``jeq``, ``jne``, ...
      - `Branches`_
    * - ``-l``, listing, ``+`` after the cycles
      - `Counting Cycles`_, `Options`_
+   * - ``loaded=``, ``is=``, sentinel
+     - `The Sentinel`_, `A Map of Memory`_
    * - ``-m``, memory table
      - `What Is in Memory`_, `Segments`_
    * - ``.macro``
      - `Macros`_
    * - ``min=``, ``max=``, ``size=``
-     - `Placing a Segment`_, `Regions`_
+     - `Placing a Segment`_, `Regions`_, `Placing an Overlay`_
    * - ``.namespace``
      - `Namespaces`_
    * - ``.once``
@@ -2632,7 +3159,7 @@ Index
    * - ``org_0200``
      - `Fixed Addresses`_, `What Is in Memory`_
    * - ``.overlay``
-     - `Overlays`_
+     - `Overlays`_, `More Lines for an Overlay`_, `Overlays in an Overlay`_
    * - ``print()``
      - `Values from Python`_
    * - ``Program``, ``BuildError``
@@ -2642,7 +3169,9 @@ Index
    * - ``raw``
      - `Instructions from Python`_
    * - ``.region``
-     - `Regions`_
+     - `Regions`_, `A Region in a Region`_, `Data Overlays`_
+   * - ``reset``
+     - `Where a Program Starts`_
    * - ``.res``
      - `Data`_, `Structs`_
    * - ``RESET_VECTOR``, ``IRQ_VECTOR``, ``NMI_VECTOR``
@@ -2661,8 +3190,6 @@ Index
      - `Structs`_
    * - ``.start``, ``.end``, ``.size``
      - `Placing a Segment`_, `Addresses and Sizes`_
-   * - ``start``
-     - `Where a Program Starts`_
    * - ``.struct``, ``.union``
      - `Structs`_
    * - ``--test``, ``test_...()``, ``emu``, ``rom``, ``RP6502_EMU``
@@ -2673,6 +3200,8 @@ Index
      - `Private Labels`_, `Namespaces`_
    * - ``.weak``
      - `Defaults`_
+   * - ``with=``
+     - `Overlays That Are There at the Start`_
    * - ``.word``
      - `Data`_, `Text`_, `Vectors`_
    * - ``word()``

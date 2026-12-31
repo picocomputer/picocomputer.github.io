@@ -372,7 +372,8 @@ The on-screen debugger
 
 ``--debug`` opens the machine debugger over the emulated screen. Some of its
 windows show the program: the source, the instructions, the call stack, the
-variables, the breakpoints, the profile, the memory and the segments. The
+variables, the execution history, the breakpoints, the profile, the memory
+and the segments. The
 others show the machine: the CPU and the VIA with their pins, the RIA's
 registers, an audio scope, a stopwatch and a memory heatmap. A debug session
 of VS Code has the on-screen debugger too.
@@ -390,13 +391,14 @@ An arrow marks the instruction that runs next, and the line above the table
 says where that is. The buttons pause, continue and step the program. A click
 in the first column sets or removes a breakpoint. To see another place, type a
 symbol or an address in hexadecimal. F5 continues, F6 pauses, F11 steps into,
-F10 steps over, and F9 sets or removes a breakpoint on the row you clicked
-last, while the Disassembler has the focus. At other times those keys are the
-program's.
+F10 steps over, and F9 sets or removes a breakpoint on the instruction that
+is chosen, while the Disassembler has the focus. At other times those keys
+are the program's.
 
 Source shows a source file of the program, with the same arrow and the same
-breakpoints. A click on the number of a line shows its instructions in the
-Disassembler.
+breakpoints. A click before the number of a line sets or removes the
+breakpoint of the line. A click on the number shows the instructions of the
+line in the Disassembler.
 
 While the program is paused, Call Stack lists the function it is in and the
 functions that called it. A click on one shows it in the Disassembler, and
@@ -410,10 +412,61 @@ each with the cycles it took. An instruction that ran again and again with
 nothing between, as a branch to itself does while it waits, is on one row
 with the cycles of all its times.
 
-Breakpoints lists the breakpoints, with those that VS Code set. It adds a
-breakpoint at a symbol or an address. It also stops the program when a byte
-or a word of memory equals a value, or is more or less than it, and when an
-IRQ or an NMI arrives.
+Breakpoints lists the breakpoints and makes new ones. Choose a kind, type a
+symbol or an address, and click Add.
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Kind
+     - Stops the program when
+   * - Run at
+     - The 6502 gets to the instruction there.
+   * - Byte at, Word at
+     - The byte or the word there becomes equal to a value. In place of
+       ``==``, the comparison can be ``!=``, ``>``, ``<``, ``>=`` or ``<=``.
+       The value is decimal, or hexadecimal with ``$`` in front.
+   * - Written at, Read at
+     - The program writes there, or reads there.
+   * - IRQ, NMI
+     - The interrupt arrives.
+
+A row of the table says what stops the program, where, and how many times it
+has. On switches a breakpoint off and on, and Remove removes it. When a
+breakpoint stops the program, its row is yellow, and the line above the table
+of the Disassembler says so, as in ``Paused at $022B again+3  tree.asm:44
+(breakpoint)``. For a kind other than Run at, the brackets have the
+breakpoint, as in ``(turns: byte == $05)``.
+
+A breakpoint in an :ref:`overlay <rp6asm-overlays>` stops the program only
+while that overlay is loaded. A symbol of an overlay, such as ``castle.run``,
+can be typed before the program loads the overlay. While the overlay is not
+loaded, the row says so, as in ``$4000  overlay 'castle' is not loaded``, and
+other code at that address runs without a stop.
+
+In a debug session, the on-screen debugger and the editor share breakpoints.
+The column Whose says ``editor`` for a breakpoint that the editor shows too,
+and ``emulator`` for one that only the on-screen debugger has:
+
+- A breakpoint that you make here on an instruction with a line of source
+  appears in the editor on that line, and is the editor's from then on,
+  unless the editor has a breakpoint on that line already.
+- Remove on a breakpoint of the editor removes it in the editor too. The On
+  switch of a breakpoint of the editor is gray.
+- An instruction breakpoint of the editor, such as one set in the Disassembly
+  view of VS Code, has no Remove, and its dot in the Disassembler and in
+  Source is blue. Only the editor removes it.
+- A breakpoint at an address that has no line of source is the emulator's,
+  and so is every Byte at, Word at, Written at, Read at, IRQ and NMI. Without
+  an editor, every breakpoint is the emulator's.
+
+``load`` in `The Debug Console`_ loads another build of the program, as
+`load, start, and stop`_ describes. A breakpoint of the emulator that was
+typed as a symbol moves to where the symbol is in that build, and one that
+was typed as an address stays at the address. When the build does not have
+the symbol, the breakpoint is off, and its row says so, as in ``turns is not
+in this program``.
 
 Profiler counts the instructions that run, as the script command
 :ref:`profile <emu-scripting>` does, and shows the counts while it counts.
@@ -429,23 +482,89 @@ at a byte to see its symbol, its segment, its overlay and its source line.
 Click a byte and type hex digits to change it; a byte of an instruction
 chooses the whole instruction. A byte that changes is yellow for a moment.
 
-Memory Segments draws each region as a bar from $0000 to $FFFF with its
-segments, and lists the segments. The bar ``(anonymous)`` has the segments
-that are in no region. A segment of an overlay that is not loaded is drawn as
-an outline, and the segment that has the chosen place is bright. A click on
-a segment chooses all of it.
+Memory Segments shows the memory map of the program as a tree. A row is a
+segment, a region or an :ref:`overlay <rp6asm-overlays>`, with its first
+address, its last address and its size in bytes. An overlay opens to the
+segments, the regions and the overlays that are written in it. A region opens
+to what is in it: its segments, the overlays that take turns there, and the
+regions that are in that region. A region of XRAM and its overlays have ``in
+XRAM`` in the last column. A program without regions and overlays, such as a
+C program, has only the rows of its segments.
+
+The bar ``now`` above the tree is memory from $0000 to $FFFF, with the
+segments that are in memory now. The other columns of the tree are:
+
+.. list-table::
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Column
+     - What it shows
+   * - There
+     - ``yes`` for an overlay that is in memory now, and ``no`` for one that
+       is not. A row that is not in memory is gray, with the rows in it.
+   * - How that is known
+     - How the debugger tells whether the overlay is there. The texts are
+       below.
+   * - Its bytes wait
+     - Where the bytes of the overlay or the region are until the program
+       loads them, when the assembler knows: ``in the asset dialect-5``, ``in
+       XRAM at $CB12``, or ``in startup.INITPARTS``, which is a segment of the
+       program.
+   * - Where
+     - A bar from $0000 to $FFFF with the segments of the row. A segment that
+       is not in memory now is an outline.
+
+The texts of How that is known have the names of the program. In these,
+``dialect`` and ``snd_in`` are labels, and ``main`` is a region:
+
+.. list-table::
+   :widths: 40 60
+   :header-rows: 1
+
+   * - How that is known
+     - What it means
+   * - ``there while dialect = 5``
+     - The overlay has a sentinel, the byte that ``loaded=`` names, which is
+       ``dialect`` here. The overlay is there while the sentinel is 5.
+   * - ``there while snd_in``
+     - The overlay is there while its sentinel is not 0.
+   * - ``there while dialect = 4, now 5``
+     - The sentinel is 5, so the overlay is not there.
+   * - ``there while snd_in, cave is there``
+     - The sentinel is not 0, but the overlay ``cave`` has the same sentinel,
+       and memory has the bytes of ``cave``.
+   * - ``there while dialect = 5, came with main``
+     - The overlay has a sentinel and ``with=main``. The sentinel says
+       whether it is there.
+   * - ``by its bytes``
+     - The overlay has no sentinel. It is there while memory has the bytes
+       of the overlay.
+   * - ``came with main``
+     - The overlay has ``with=main``. Its bytes were loaded with those of
+       ``main``, and they are still there.
+   * - ``came with main, and went``
+     - The program has written other bytes over that overlay.
+   * - ``nothing is loaded``
+     - On a region: none of the overlays of the region is there.
+
+A click on a row that is in memory chooses its bytes, and the segment that
+has the chosen place is bright.
 
 A click in any of these windows chooses a place in memory: an instruction, a
-line of source, a variable, a byte or a segment. Every window that has the
-place marks it and brings it into view, so a click on a variable shows its
-bytes in Memory, and a click on a line of source shows its instructions in
-the Disassembler. The mark is fainter than the yellow row with the arrow,
-which stays the instruction that runs. A window that moves to the place stops
-following the program until you tick Follow again.
+line of source, a variable, a byte, the place of a breakpoint, or a row of
+Memory Segments. Every window that has the place marks it and brings it into
+view, so a click on a variable shows its bytes in Memory, a click on a line of
+source shows its instructions in the Disassembler, and a click on an overlay
+shows its code in the Disassembler and in Source. The mark is fainter than the
+yellow row with the arrow, which stays the instruction that runs. A window
+that moves to the place stops following the program until you tick Follow
+again.
 
-The windows of the program open beside and below the emulated screen, which
-makes room for them. Drag a window by its title to move it, or to dock it at
-another side or as a tab of another window.
+The Debug and Hardware menus open and close the windows. The windows of the
+program open beside and below the emulated screen, which makes room for them.
+Drag a window by its title to move it, or to dock it at another side or as a
+tab of another window.
 
 The File menu opens another ROM with the file dialog of your desktop. On
 Linux the dialog is ``zenity`` or ``kdialog``, and the menu item is gray when
@@ -453,8 +572,8 @@ neither is installed.
 
 The Options menu sets window and UI scale, the theme and the transparency of
 the windows, it switches between the window and fullscreen, and it shows the
-loaded ROM's own help. The emulator keeps the scale, the theme, the
-transparency and the layout of the windows for the next run.
+loaded ROM's own help and the credits. The emulator keeps the scale, the
+theme, the transparency and the layout of the windows for the next run.
 
 .. _emu-dap:
 
@@ -467,10 +586,12 @@ launches the emulator and talks to it over the pipe.
 The launch request takes ``program``, ``args``, and optionally ``elf``, the
 path of the ELF file with the debug information. Without it, that is the
 ``.elf`` file beside the program. ``stopOnEntry`` breaks before the first
-instruction. ``stopOnExit`` is on by default and keeps the session alive after
-the program ends, so the final screen remains on display. The program's
-``stdout`` and ``stderr`` reach the Debug Console as output events of those two
-categories, so VS Code shows ``stderr`` in red.
+instruction, which is at ``reset`` in an :doc:`rp6asm` program, and in the
+start-up code that runs before ``main`` in a C program. ``stopOnExit`` is on
+by default and keeps the session alive after the program ends, so the final
+screen remains on display. The program's ``stdout`` and ``stderr`` reach the
+Debug Console as output events of those two categories, so VS Code shows
+``stderr`` in red.
 
 
 .. _emu-scripting:
