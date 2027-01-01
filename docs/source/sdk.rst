@@ -619,8 +619,8 @@ labeled ``xram.h`` or ``xram.inc`` and holds the structure of the device,
 its constants, and the macros for its extended register (XREG). Choose
 the C, ca65, llvm-mc, or RP6ASM tab, then use the "Copy to clipboard" button in
 the corner of the code block. Then add a member for the device to the
-layout. :doc:`rp6asm` has no layout: a line with ``.bss`` in a segment of
-``.xram`` makes room for the device.
+layout. In :doc:`rp6asm`, a line with ``.res`` in a segment of ``.xram`` makes
+room for the device.
 
 The compiler supplies ``rp6502.h`` for C and ``rp6502.inc`` for assembly, and
 RP6ASM supplies ``rp6asm.inc``. They provide the API calls, including
@@ -758,12 +758,12 @@ A type marked ``/* layout */`` is a block that goes in
       .end
 
       .struct keyboard_t
-      keys:   .res 32
+      keys:   .res uint8 * 32
       .end
 
       .xram
-      .segment KEYBOARD, type=bss
-      XRAM_KEYBOARD: .bss keyboard_t
+      .segment KEYBOARD
+      XRAM_KEYBOARD: .res keyboard_t
       .end
 
 Each ``XRAM_`` symbol is the XRAM address of one member of the layout.
@@ -903,7 +903,7 @@ set in the keyboard block. The Python test checks each key of a word:
       :caption: tests/keys.txt
 
       # The keyboard block has one bit for each HID keycode.
-      keyboard.space = 1
+      .keyboard.space = 1
       wait "Key down"
       expect uint8(xram(XRAM_KEYBOARD + $2C // 8)) == 1 << $2C % 8
 
@@ -918,11 +918,11 @@ set in the keyboard block. The Python test checks each key of a word:
           emu("run 2")
           for letter in "hello":
               keycode = ord(letter) - ord("a") + 4
-              emu(f"keyboard.{letter} = 1")
+              emu(f".keyboard.{letter} = 1")
               emu("run 2")
               keys = emu(f"uint8(xram(XRAM_KEYBOARD + {keycode // 8}))")
               assert keys & 1 << keycode % 8
-              emu(f"keyboard.{letter} = 0")
+              emu(f".keyboard.{letter} = 0")
 
 .. _sdk-sizes-and-paths:
 
@@ -930,8 +930,9 @@ Sizes and Paths
 ---------------
 
 A test often needs more than an address: the size of a table, the number
-of entries in it, or the value of a ``#define``. These four lookups work
-in emulator scripts and in Python tests:
+of entries in it, or the value of a ``#define``. A name alone is the address of a variable or a
+function, and the value of a ``#define``. These two lookups give the sizes, in
+emulator scripts and in Python tests:
 
 .. list-table::
    :widths: 30 70
@@ -939,10 +940,6 @@ in emulator scripts and in Python tests:
 
    * - Lookup
      - Value
-   * - ``address(<symbol>)``
-     - The address of a variable or a function.
-   * - ``define(<symbol>)``
-     - The value of a ``#define``.
    * - ``sizeof(<symbol>)``
      - The size of a variable, in bytes.
    * - ``countof(<symbol>)``
@@ -955,23 +952,23 @@ whole table:
 
   uint16(scores, countof(scores))
 
-In Python, the lookups are methods of ``emu.sym``, such as
-``emu.sym.countof("scores")``.
+In Python, ``emu.sym["scores"]`` is the address, and the lookups are methods,
+such as ``emu.sym.countof("scores")``.
 
 Two source files can define the same symbol differently, such as a
 ``static`` variable in each, or a ``#define`` with a different value in
-each. A lookup of that symbol fails, and the message lists each place it
+each. A line that uses that symbol fails, and the message lists each place it
 is defined:
 
 .. code-block:: text
 
   symbol 'LEVELS' is ambiguous: src/shop.c/LEVELS src/upgrades.c/LEVELS
 
-Copy the one you want into the lookup, as in ``define(src/shop.c/LEVELS)``.
-The part before the last ``/`` is the path of the source file from the top
-directory of the project. Paths also work in ``emu.sym[...]``, ``RAM()``, and
-``XRAM()``. In a script, write a path inside a lookup, because ``/`` outside
-one divides, as in ``expect uint8(address(src/game.c/hit)) == 1``.
+In a script, give one of them another name. In Python and in
+``CMakeLists.txt``, you can copy the one you want from the message, as in
+``emu.sym["src/shop.c/LEVELS"]``, ``RAM()``, and ``XRAM()``. The part before the
+last ``/`` is the path of the source file from the top directory of the
+project.
 
 
 Multiple ROMs
@@ -1116,9 +1113,9 @@ parser and ``rp6502.parse_args()``:
   with rp6502.Emu() as emu:
       for _ in range(args.rounds):
           emu("""
-              keyboard.space = 1
+              .keyboard.space = 1
               run 10
-              keyboard.space = 0
+              .keyboard.space = 0
               run 10
           """)
 
@@ -1977,13 +1974,13 @@ This table lists the changes that break an older project:
      - ``input "text"``, ``input c+ctrl``, ``input eof``. Enter is ``\r``, not
        ``\n``.
    * - ``wait "text" 60``, ``wait console "text"``, ``expect-not "text"``
-     - ``wait "text" within 60``, ``wait "text" in console``,
-       ``expect "text" not in stdout``. Before 0.47, ``wait "text"`` read the
+     - ``wait "text" within 60``, ``wait "text" in .console``,
+       ``expect "text" not in .stdout``. Before 0.47, ``wait "text"`` read the
        console.
    * - ``discard``
-     - ``stdout = ""``, and the same for ``stderr`` and ``console``.
+     - ``.stdout = ""``, and the same for ``.stderr`` and ``.console``.
    * - ``wait exit``, ``expect exit 2``, ``expect-exit 2``
-     - ``wait status.exit != None``, ``expect status.exit == 2``
+     - ``wait .status.exit != None``, ``expect .status.exit == 2``
    * - ``wait $0200 $07``, ``peek $0200 1 2``, ``dump $0200 4``
      - ``wait uint8($0200) == 7``, ``expect uint8($0200, 2) == [1, 2]``,
        ``uint8($0200, 4)``
@@ -1992,26 +1989,26 @@ This table lists the changes that break an older project:
    * - ``poke bus:$FFE1 $41``, ``poke xbus:$1200 1``
      - ``poke uint8($FFE1) $41``, ``poke uint8(xram($1200)) 1``
    * - ``press space``, ``release space``, ``lock caps on``
-     - ``keyboard.space = 1``, ``keyboard.space = 0``, ``keyboard.caps = 1``
+     - ``.keyboard.space = 1``, ``.keyboard.space = 0``, ``.keyboard.caps = 1``
    * - ``pad 0 connect western sticks``
-     - ``pad[0].connected = 1``, then ``pad[0].type = "western"`` and
-       ``pad[0].sticks = 1``.
+     - ``.pad[0].connected = 1``, then ``.pad[0].type = "western"`` and
+       ``.pad[0].sticks = 1``.
    * - ``pad 0 press a``, ``pad 0 stick 9 0 0 0``, ``pad 0 trigger 255 0``
-     - ``pad[0].a = 1``, ``pad[0].lx = 9``, ``pad[0].lt = 255``
+     - ``.pad[0].a = 1``, ``.pad[0].lx = 9``, ``.pad[0].lt = 255``
    * - ``mouse move 5 0``, ``mouse wheel 1``, ``mouse buttons 1``
-     - ``mouse.x += 5``, ``mouse.wheel += 1``, ``mouse.left = 1``
+     - ``.mouse.x += 5``, ``.mouse.wheel += 1``, ``.mouse.left = 1``
    * - ``tablet at 10 20 1``, ``tablet touch 10,20``, ``tablet clear``
-     - ``tablet.x = 10``, ``tablet.y = 20``, and ``tablet.left = 1``,
-       ``tablet.touch = [[10, 20]]``, ``tablet.hover = 0``
+     - ``.tablet.x = 10``, ``.tablet.y = 20``, and ``.tablet.left = 1``,
+       ``.tablet.touch = [[10, 20]]``, ``.tablet.hover = 0``
    * - ``clip set "text"``, ``expect clip "text"``
-     - ``clipboard = "text"``, ``expect clipboard == "text"``
+     - ``.clipboard = "text"``, ``expect .clipboard == "text"``
    * - ``shot "file.png"``, ``crc``
-     - ``screenshot "file.png"``, ``crc(screenshot)``
+     - ``screenshot "file.png"``, ``crc(.screenshot)``
    * - ``mark``, ``expect-same``, ``expect-changed``
-     - Compare ``crc(screenshot)`` with a number, or with an earlier one in a
+     - Compare ``crc(.screenshot)`` with a number, or with an earlier one in a
        Python test.
    * - ``seed 7``, ``sys run``, ``sys stop``, ``sys break``
-     - ``status.seed = 7``, ``start``, ``stop``, ``stop``
+     - ``.status.seed = 7``, ``start``, ``stop``, ``stop``
    * - ``let name = 5``
      - Write the number, or use a constant of the program. A Python test
        has variables.
@@ -2019,7 +2016,7 @@ This table lists the changes that break an older project:
      - None. Every line is answered, in JSON, and a failure does not end the
        script.
    * - ``emu.cmd("run 2")``, ``emu.status()["PC"]``
-     - ``emu("run 2")``, ``emu("status.pc")``. The answer is a value of Python,
+     - ``emu("run 2")``, ``emu(".status.pc")``. The answer is a value of Python,
        not text.
    * - The ``.sym`` file beside a ROM, and ``rp6502.py create --sym``
      - The ELF file beside it, and ``rp6502.py create --elf``. See `Program
@@ -2028,8 +2025,10 @@ This table lists the changes that break an older project:
        in a second file, read by its name, or by a numbered name such as
        ``hit.6``
      - The name by itself is ambiguous with both compilers, and the
-       numbered name is gone. Use a path, as in
-       ``address(src/sound.c/hit)``.
+       numbered name is gone. Give one of them another name.
+   * - ``address(hit)``, ``define(LEVELS)``, in a script or as methods of
+       ``emu.sym``
+     - ``hit``, ``LEVELS``. In Python, ``emu.sym["hit"]``.
    * - ``emu.sym.ambiguous``
      - ``KeyError`` with ``is ambiguous`` and a path for each
        meaning. ``name in emu.sym`` is true only for a name with one

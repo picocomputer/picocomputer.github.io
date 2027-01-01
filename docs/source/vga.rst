@@ -1099,42 +1099,42 @@ color byte of the two 4-bit depths.
       MODE1_8X16 = $08
 
       .struct mode1_config_t
-      x_wrap:           .res 1
-      y_wrap:           .res 1
-      x_pos_px:         .res 2
-      y_pos_px:         .res 2
-      width_chars:      .res 2
-      height_chars:     .res 2
-      xram_data_ptr:    .res 2
-      xram_palette_ptr: .res 2
-      xram_font_ptr:    .res 2
+      x_wrap:           .res uint8
+      y_wrap:           .res uint8
+      x_pos_px:         .res int16
+      y_pos_px:         .res int16
+      width_chars:      .res int16
+      height_chars:     .res int16
+      xram_data_ptr:    .res uint16
+      xram_palette_ptr: .res uint16
+      xram_font_ptr:    .res uint16
       .end
 
       .struct mode1_1bpp_data_t
-      glyph_code:       .res 1
+      glyph_code:       .res uint8
       .end
 
       .struct mode1_4bppr_data_t
-      glyph_code:       .res 1
-      fg_bg_index:      .res 1
+      glyph_code:       .res uint8
+      fg_bg_index:      .res uint8
       .end
 
       .struct mode1_4bpp_data_t
-      glyph_code:       .res 1
-      bg_fg_index:      .res 1
+      glyph_code:       .res uint8
+      bg_fg_index:      .res uint8
       .end
 
       .struct mode1_8bpp_data_t
-      glyph_code:       .res 1
-      fg_index:         .res 1
-      bg_index:         .res 1
+      glyph_code:       .res uint8
+      fg_index:         .res uint8
+      bg_index:         .res uint8
       .end
 
       .struct mode1_16bpp_data_t
-      glyph_code:       .res 1
-      user_data:        .res 1
-      fg_color:         .res 2
-      bg_color:         .res 2
+      glyph_code:       .res uint8
+      user_data:        .res uint8
+      fg_color:         .res uint16
+      bg_color:         .res uint16
       .end
 
 Glyphs are 8x8 or 8x16. For the built-in font, set ``xram_font_ptr`` to
@@ -1426,22 +1426,22 @@ the top left.
           return MODE2_CUSTOM | (height // 4 - 1) << 8 | (width // 4 - 1) << 4
 
       def MODE2_TILE(bpp, side):
-          """The bytes of a tile, as in .bss MODE2_TILE(4, 8) * 256."""
+          """The bytes of a tile, as in .res MODE2_TILE(4, 8) * 256."""
           return side * bpp // 8 * side
 
       def MODE2_CUSTOM_TILE(bpp, width, height):
           return (width * bpp + 7) // 8 * height
 
       .struct mode2_config_t
-      x_wrap:           .res 1
-      y_wrap:           .res 1
-      x_pos_px:         .res 2
-      y_pos_px:         .res 2
-      width_tiles:      .res 2
-      height_tiles:     .res 2
-      xram_data_ptr:    .res 2
-      xram_palette_ptr: .res 2
-      xram_tile_ptr:    .res 2
+      x_wrap:           .res uint8
+      y_wrap:           .res uint8
+      x_pos_px:         .res int16
+      y_pos_px:         .res int16
+      width_tiles:      .res int16
+      height_tiles:     .res int16
+      xram_data_ptr:    .res uint16
+      xram_palette_ptr: .res uint16
+      xram_tile_ptr:    .res uint16
       .end
 
 Tiles are 8x8 or 16x16, stored one after another. ``MODE2_TILE``
@@ -1647,14 +1647,14 @@ The configuration structure is ``mode3_config_t``:
       MODE3_VDOUBLE      = $20
 
       .struct mode3_config_t
-      x_wrap:           .res 1
-      y_wrap:           .res 1
-      x_pos_px:         .res 2
-      y_pos_px:         .res 2
-      width_px:         .res 2
-      height_px:        .res 2
-      xram_data_ptr:    .res 2
-      xram_palette_ptr: .res 2
+      x_wrap:           .res uint8
+      y_wrap:           .res uint8
+      x_pos_px:         .res int16
+      y_pos_px:         .res int16
+      width_px:         .res int16
+      height_px:        .res int16
+      xram_data_ptr:    .res uint16
+      xram_palette_ptr: .res uint16
       .end
 
 The bitmap is stored row by row from the top, and each row starts on a
@@ -1950,7 +1950,7 @@ A sprite later in the array covers the sprites before it.
           return bool(solid) << 31 | start << 16 | end
 
       def MODE4_IMAGE(log_size):
-          """The bytes of an image, for .bss."""
+          """The bytes of an image, for .res."""
           side = 1 << log_size
           return side * side * 2
 
@@ -1959,20 +1959,20 @@ A sprite later in the array covers the sprites before it.
           return side * side * 2 + side * 4
 
       .struct mode4_sprite_t
-      x_pos_px:         .res 2
-      y_pos_px:         .res 2
-      xram_sprite_ptr:  .res 2
-      log_size:         .res 1
-      has_opacity_metadata: .res 1
+      x_pos_px:         .res int16
+      y_pos_px:         .res int16
+      xram_sprite_ptr:  .res uint16
+      log_size:         .res uint8
+      has_opacity_metadata: .res uint8
       .end
 
       .struct mode4_asprite_t
-      transform:        .res 12
-      x_pos_px:         .res 2
-      y_pos_px:         .res 2
-      xram_sprite_ptr:  .res 2
-      log_size:         .res 1
-      has_opacity_metadata: .res 1
+      transform:        .res int16 * 6
+      x_pos_px:         .res int16
+      y_pos_px:         .res int16
+      xram_sprite_ptr:  .res uint16
+      log_size:         .res uint8
+      has_opacity_metadata: .res uint8
       .end
 
 A mode 4 image is always square, with sides of 2 to the power
@@ -2372,7 +2372,7 @@ holds more than 512 colors:
       MODE5_VDOUBLE = $80
 
       def MODE5_IMAGE(bpp, side):
-          """The bytes of an image, for .bss."""
+          """The bytes of an image, for .res."""
           return side * bpp // 8 * side
 
       def MODE5_SIZE(width, height):
@@ -2383,19 +2383,19 @@ holds more than 512 colors:
           return (width * bpp + 7) // 8 * height
 
       .struct mode5_sprite_t
-      x_pos_px:         .res 2
-      y_pos_px:         .res 2
-      xram_sprite_ptr:  .res 2
-      palette_ptr:      .res 2
+      x_pos_px:         .res int16
+      y_pos_px:         .res int16
+      xram_sprite_ptr:  .res uint16
+      palette_ptr:      .res uint16
       .end
 
       .struct mode5_csprite_t
-      x_pos_px:         .res 2
-      y_pos_px:         .res 2
-      xram_sprite_ptr:  .res 2
-      palette_ptr:      .res 2
-      width_height:     .res 1
-      attributes:       .res 1
+      x_pos_px:         .res int16
+      y_pos_px:         .res int16
+      xram_sprite_ptr:  .res uint16
+      palette_ptr:      .res uint16
+      width_height:     .res uint8
+      attributes:       .res uint8
       .end
 
 ``typedef MODE5_IMAGE(4, 16) image_t;`` declares a 4-bit color image of

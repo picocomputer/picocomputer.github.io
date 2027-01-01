@@ -471,7 +471,7 @@ lights.
       .end
 
       .struct keyboard_t
-      keys:   .res 32
+      keys:   .res uint8 * 32
       .end
 
 These are the standard USB keycodes, the same numbers that the USB
@@ -1574,12 +1574,12 @@ input, read the mouse from an interrupt handler every 8 ms or faster.
       .end
 
       .struct mouse_t
-      buttons: .res 1
-      x:      .res 1
-      y:      .res 1
-      wheel:  .res 1
-      pan:    .res 1
-      pad:    .res 1                  ; alignment, unused
+      buttons: .res uint8
+      x:      .res uint8
+      y:      .res uint8
+      wheel:  .res uint8
+      pan:    .res uint8
+      pad:    .res uint8                  ; alignment, unused
       .end
 
 
@@ -1714,8 +1714,8 @@ writes at most once every millisecond, so that third read is clean.
 
    .. code-block:: rp6asm
 
-      .segment BUFFERS, type=bss
-      tablet: .bss tablet_pointer_t
+      .segment BUFFERS
+      tablet: .res tablet_pointer_t
 
       .segment CODE
 
@@ -1983,25 +1983,25 @@ VGA terminal still selects and pastes text. To turn that off, clear
       .end
 
       .struct tablet_contact_t
-      flags:  .res 1
-      y_lo:   .res 1
-      x_lo:   .res 1
-      yx_hi:  .res 1
+      flags:  .res uint8
+      y_lo:   .res uint8
+      x_lo:   .res uint8
+      yx_hi:  .res uint8
       .end
 
       .struct tablet_pointer_t
-      cursor: .res 1
-      status: .res 1
-      wheel:  .res 1
-      pan:    .res 1
+      cursor: .res uint8
+      status: .res uint8
+      wheel:  .res uint8
+      pan:    .res uint8
       contact: .res tablet_contact_t
       .end
 
       .struct tablet_t
-      cursor: .res 1
-      status: .res 1
-      wheel:  .res 1
-      pan:    .res 1
+      cursor: .res uint8
+      status: .res uint8
+      wheel:  .res uint8
+      pan:    .res uint8
       contact: .res tablet_contact_t * TABLET_CONTACTS
       .end
 
@@ -2389,16 +2389,16 @@ Here's what each field holds:
       .end
 
       .struct gamepad_player_t
-      dpad:   .res 1
-      sticks: .res 1
-      btn0:   .res 1
-      btn1:   .res 1
-      lx:     .res 1
-      ly:     .res 1
-      rx:     .res 1
-      ry:     .res 1
-      l2:     .res 1
-      r2:     .res 1
+      dpad:   .res uint8
+      sticks: .res uint8
+      btn0:   .res uint8
+      btn1:   .res uint8
+      lx:     .res int8
+      ly:     .res int8
+      rx:     .res int8
+      ry:     .res int8
+      l2:     .res uint8
+      r2:     .res uint8
       .end
 
       .struct gamepad_t
@@ -2685,13 +2685,13 @@ logarithmic scale. A rate is how long a full change of volume takes:
       .end
 
       .struct psg_channel_t
-      freq:   .res 2
-      duty:   .res 1
-      attack: .res 1
-      decay:  .res 1
-      release_wave: .res 1
-      pan_gate: .res 1
-      reserved: .res 1
+      freq:   .res uint16
+      duty:   .res uint8
+      attack: .res uint8
+      decay:  .res uint8
+      release_wave: .res uint8
+      pan_gate: .res uint8
+      reserved: .res uint8
       .end
 
       .struct psg_t
@@ -2818,7 +2818,7 @@ interrupts, and status register. Time music with the VIA's timers or
       .end
 
       .struct opl_t
-      reg:    .res 256
+      reg:    .res uint8 * 256
       .end
 
 
