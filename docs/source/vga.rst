@@ -1098,6 +1098,12 @@ color byte of the two 4-bit depths.
       MODE1_8X8  = $00
       MODE1_8X16 = $08
 
+      def MODE1_FG_BG(fg, bg):
+          return fg << 4 | bg
+
+      def MODE1_BG_FG(bg, fg):
+          return bg << 4 | fg
+
       .struct mode1_config_t
       x_wrap:           .res uint8
       y_wrap:           .res uint8
@@ -1417,6 +1423,12 @@ the top left.
 
       MODE2_8X8   = $00
       MODE2_16X16 = $08
+
+      def MODE2_X_TRIM(cols):
+          return cols << 4
+
+      def MODE2_Y_TRIM(rows):
+          return rows << 8
 
       MODE2_CUSTOM  = $1000
       MODE2_HDOUBLE = $2000

@@ -2684,6 +2684,12 @@ logarithmic scale. A rate is how long a full change of volume takes:
               xreg $0, $1, $00, *settings
       .end
 
+      def PSG_FREQ_HZ(hz):
+          return hz * 3
+
+      def PSG_PAN(pan):
+          return pan * 2 & 0xFF
+
       .struct psg_channel_t
       freq:   .res uint16
       duty:   .res uint8

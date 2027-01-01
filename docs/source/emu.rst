@@ -950,7 +950,7 @@ The words with a dot in front are the parts of the machine. The dot keeps them
 apart from the names in your program.
 
 The `operators <Operators_>`_ are those of Python, as in ``uint8(lives) * 2 +
-1`` and ``"error" in stdout``. ``=`` changes memory, a register, or a device,
+1`` and ``"error" in .stdout``. ``=`` changes memory, a register, or a device,
 and so do ``+=``, ``-=``, ``*=``, ``//=``, ``%=``, ``&=``, ``|=``, ``^=``,
 ``<<=``, and ``>>=``.
 
@@ -999,7 +999,8 @@ overlay also shows where it is.
    * - ``sizeof(scores)``
      - The size of ``scores``, in bytes.
    * - ``countof(scores)``
-     - The number of elements in the array ``scores``.
+     - The number of elements in the array ``scores``. In assembly, it needs a
+       type, as in ``.res uint8 * 4``.
 
 A name without a dot in front is always from your program, so ``mouse`` is a
 variable of yours, and ``.mouse`` is the mouse. `Lines`_ shows what to write
@@ -1068,7 +1069,8 @@ a sound that is playing. `peek and poke`_ read and write the way the 6502 does.
    * - ``.console``
      - Everything the console outputs: ``stdout`` and ``stderr``, with a
        carriage return before each newline, the line editor's echo of what is
-       typed, and the messages of the system.
+       typed, and the messages of the system. Text gets here a little after
+       ``stdout``, as the machine sends it.
 
 What a script types is in ``.console`` and not in ``.stdout``.
 
@@ -1125,8 +1127,8 @@ program runs, and its exit code. ``.status`` alone shows all the fields, and
    * - Field
      - Value
    * - ``pc``, ``a``, ``x``, ``y``, ``sp``, ``p``
-     - The registers of the 6502. An assignment sets one, as in ``status.a =
-       5``.
+     - The registers of the 6502. An assignment sets one, as in
+       ``.status.a = 5``.
    * - ``op``, ``busy``
      - The registers OP and BUSY of the RIA.
    * - ``running``
@@ -1314,14 +1316,14 @@ the canvas, and touches the screen.
    * - ``left right middle back forward``
      - The buttons.
    * - ``hover``
-     - ``True`` while there is a pointer. 0 takes the pointer away.
+     - ``True`` while there is a pointer and no finger. 0 takes the pointer away.
    * - ``touch``
      - A list of up to eight fingers, each ``[x, y]``. ``[]`` lifts them.
 
 An assignment to ``x``, to ``y``, or to a button makes a pointer appear, as a
 mouse or a pen does. The first finger of ``touch`` moves the pointer to its
-place. The mouse moves the pointer of the tablet too, as it does on a
-desktop.
+place and holds down ``left``. The mouse moves the pointer of the tablet too,
+as it does on a desktop.
 
 crc
 ^^^
@@ -1411,7 +1413,7 @@ line without a value answers ``ok null``. After a failure, the script goes on:
   wait "Press Enter"         -> ok null
   uint8(lives)               -> ok 3
   expect uint8(lives) == 2   -> fail "expected uint8(lives) == 2, got 3 == 2"
-  .stdout                     -> ok "\n"
+    .stdout                    -> ok "\n"
 
 Comments and empty lines get no answer. The end of stdin ends the emulator.
 
@@ -1428,4 +1430,12 @@ value of the last one, and a line that fails raises ``ScriptError``:
       lives = emu("uint8(lives)")
       emu(f"uint8(lives) = {lives + 1}")
 
-:ref:`Testing <sdk-testing>` on the SDK page describes ``rp6502.Emu``.
+:ref:`Testing <sdk-testing>` on the SDK page describes ``rp6502.Emu``, and how
+a project runs such a test. To run it by hand, put the path of the emulator in
+the environment variable ``RP6502_EMU`` and give the test a ROM.
+``tools/rp6502.py`` must be where Python finds it:
+
+.. code-block:: text
+
+  export RP6502_EMU=build/rp6asm/hello/rp6502-emu
+  PYTHONPATH=tools python3 tests/start.py build/rp6asm/hello/hello.rp6502

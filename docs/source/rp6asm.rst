@@ -1333,9 +1333,7 @@ a number:
        says: one for an ``int8``, and four for an ``int32`` such as the
        ``offset`` of ``f_lseek``.
    * - ``uint8(count)``
-     - A variable of another size, here an unsigned byte. The sizes are
-       ``uint8``, ``uint16``, ``uint24``, ``uint32``, and ``uint64``, and
-       ``int8`` to ``int64`` for signed numbers.
+     - A variable of another size, here an unsigned byte. Any of the `types <Types_>`_ can go there.
    * - ``a``, ``ax``
      - What is in A, or in A and X. Only the last argument can be written this
        way.
@@ -1381,13 +1379,13 @@ between the XSTACK and memory:
    * - ``xstack_push buffer, #100``
      - Copies 100 bytes from ``buffer`` to the XSTACK.
    * - ``xstack_push buffer, uint8(count)``
-     - Copies as many bytes as the variable ``count`` says, which is a
-       ``uint8`` or a ``uint16``.
+     - Copies as many bytes as the variable ``count`` says. Write its type around
+       it, ``uint8`` or ``uint16``.
    * - ``xstack_push "Hello"``
      - Puts the bytes of a text on the XSTACK.
    * - ``xstack_pop buffer, #100``
-     - Copies 100 bytes from the XSTACK to ``buffer``. The number can be a
-       variable here too.
+     - Copies 100 bytes from the XSTACK to ``buffer``. ``uint8(count)`` works here
+       too.
    * - ``xstack_pop buffer``
      - Copies as many bytes as A and X say, such as all that ``read_xstack``
        just read.
@@ -1438,8 +1436,8 @@ it read, and returns 0 at the end of the file:
 
    failed: ria_exit #1
 
-With ``STDIN`` in place of ``fd``, ``read_xstack`` waits for the user to type a
-line and press Enter.
+``read_xstack #80, #STDIN`` reads from the keyboard: it waits for the user to
+type a line and press Enter.
 
 A longer text is easier to read in the source with a label. It is printed from
 memory, in the same way as the buffer above:
@@ -1569,10 +1567,9 @@ extended RAM. This program shows a picture:
 between ``.xram`` and ``.end`` are in the ROM, and are loaded into extended RAM
 before the program starts. ``picture`` and ``config`` are addresses in extended
 RAM. Without a ``.segment``, the lines go from $0000 on, so that is the address
-of ``picture``. :ref:`Mode 3 <vga-mode-3>` describes the values after
-``config``. The first of them must be at an even address, so ``.align 2`` comes
-before it. ``picture.bin`` is 38,400 bytes, half a byte for each pixel, with no
-header.
+of ``picture``. :ref:`Mode 3 <vga-mode-3>` describes the structure that begins
+at ``config``. It must be at an even address, so ``.align 2`` comes before it.
+``picture.bin`` is 38,400 bytes, half a byte for each pixel, with no header.
 
 Instructions such as ``lda`` can't reach extended RAM, so ``lda left`` is an
 error. A program goes through the :ref:`XRAM portals <ria-xram-portals>`,
@@ -1952,6 +1949,7 @@ These are the options of a region:
    * - ``align=256``
      - The address where the region begins is rounded up to a multiple of
        this number. With ``end=``, the address where it ends is rounded down.
+       Without a ``size=``, the size is rounded up to a multiple of it too.
    * - ``min=``
      - The lowest address where the region can begin. It is for a region with
        ``end=``, which begins at a lower address when its segments get longer.
@@ -1966,9 +1964,9 @@ These are the options of a region:
 
 A region needs ``at=``, ``after=``, ``end=``, or ``in=`` to say where it is.
 With both ``at=`` and ``end=``, it reaches from the first address to the
-second. Without a ``size=``, a region is as large as what is in it.
-`Addresses and Sizes`_ lists the numbers that a program can get from a region,
-such as ``main.size``.
+second. Without a ``size=`` or an ``align=``, a region is as large as what is
+in it. `Addresses and Sizes`_ lists the numbers that a program can get from a
+region, such as ``main.size``.
 
 With ``end=``, a region grows toward lower addresses. A music player can sit at
 the end of RAM this way, however large it gets, and the rest of memory stays in
@@ -2819,7 +2817,8 @@ for the program, such as a table that would take a long time to type:
 A line is Python when it starts with a word of Python such as ``def``,
 ``import``, ``from``, ``for``, or ``if``, without a dot. Lines of Python follow
 the rules of Python: indentation shows which lines belong to a function, and a
-comment starts with ``#``. Define a function before the line that uses it.
+comment starts with ``#``, and hexadecimal is ``0xFF``. Define a function
+before the line that uses it.
 
 Python can use the labels and constants of the program by their names. For this
 reason, a variable, a function, or a module of Python can't have the name of a
@@ -3190,12 +3189,12 @@ Options
 Reserved Names
 ==============
 
-These names have a meaning already, so a label, a constant, a macro, a segment,
-a region, an overlay, or a namespace can't have them. ``Map`` and
-``level_map`` are fine, because only ``map`` is reserved. A local label such as
-``@next`` can have any of them. The field of a struct can have any but the
-keywords and ``size``. A label in an overlay can't be ``start``, ``end``,
-``size``, ``data``, or ``res``.
+These names have a meaning already, so a label, a constant, a macro or its
+parameter, a struct, a segment, a region, an overlay, or a namespace can't have
+them. ``Map`` and ``level_map`` are fine, because only ``map`` is reserved. A
+local label such as ``@next`` can have any of them. The field of a struct can
+have any but the keywords and ``size``. A label in an overlay can't be
+``start``, ``end``, ``size``, ``data``, or ``res``.
 
 The keywords of Python:
 
