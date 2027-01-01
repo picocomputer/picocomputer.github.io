@@ -83,8 +83,10 @@ Start from the project template, open it in VS Code, and press F5. Hello
 world builds and runs in the emulator, with breakpoints and a call
 stack. No hardware, and nothing to buy.
 
-You write in C or 6502 assembly, with either compiler, cc65 or llvm-mos,
-or in Microsoft BASIC. The template comes with a hello world in each.
+You write in C, in 6502 assembly, or in Microsoft BASIC. C has two
+compilers, cc65 and llvm-mos. Assembly has their assemblers and
+:doc:`RP6ASM <rp6asm>`, an assembler made for the Picocomputer. The template
+comes with a hello world in each.
 
 When it's good, publish it as a web page, where anyone can play it in a
 browser. The steps are in :doc:`web`. Then add it to the :doc:`arcade`. For
@@ -106,15 +108,15 @@ These are the features of the standalone machine, the :doc:`pico`:
 
 - **CPU** — WDC 65C02 and a 65C22 VIA, 0.1 to 8.0 MHz, cycle accurate on
   every host
-- **Memory** — 64 KB of RAM and 64 KB of XRAM, loaded by DMA at up to
-  800 KB/sec while the 6502 keeps running. Nothing in RAM is reserved,
+- **Memory** — 64 KB of RAM and 64 KB of XRAM, loaded by DMA at over
+  1 MB/sec while the 6502 keeps running. Nothing in RAM is reserved,
   not even zero page
 - **I/O** — 32 registers, and that's all of them. Through them the 6502
   has access to the host, which handles USB, files, and the network
 - **Video** — three planes of tiles, bitmaps, and sprites in RGB555,
   programmable per scanline, with affine transforms on 16-bit sprites
-- **Sound** — eight oscillators with ADSR and stereo panning, or
-  a 9-voice OPL2 FM
+- **Sound** — eight stereo PSG channels with ADSR, nine OPL2 FM
+  channels, and stereo PCM at 48 kHz
 - **Storage** — USB flash drives, and 3.5-inch floppy drives if you
   have one
 - **Input** — keyboards, mice, tablets, and four gamepads, over USB or
@@ -141,6 +143,8 @@ can use.
 - :doc:`port`: the portability guide, covering sprite limits, gamepads and
   filesystems.
 - :doc:`basic`: programming in BASIC, with every statement and function.
+- :doc:`rp6asm`: programming in assembly with RP6ASM, from hello world to
+  overlays and tests.
 
 
 Get a Machine

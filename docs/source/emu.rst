@@ -400,19 +400,11 @@ region and overlay at its address, and which overlays are in memory at this
 moment. Run a program that has overlays and watch them come and go. It is a
 good way to learn how overlays work.
 
-While the program runs, the windows show it as it was a few times a second.
-Pause it to see the machine exactly as it is. When the emulator is slow,
-Timing shows what takes the time.
-
 Drag a window by its title to move it, or to dock it at another side or as a
 tab of another window. A right-click on a heading of a table hides and shows
 its columns. The Options menu has the scale, the theme and the transparency
 of the windows. The emulator keeps them, and the layout of the windows, for
 the next run.
-
-The File menu opens another ROM with the file dialog of your desktop. On
-Linux the dialog is ``zenity`` or ``kdialog``, and the menu item is gray when
-neither is installed.
 
 .. _emu-dap:
 
