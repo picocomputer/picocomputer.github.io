@@ -915,11 +915,11 @@ set in the keyboard block. The Python test checks each key of a word:
           emu("run 2")
           for letter in "hello":
               keycode = ord(letter) - ord("a") + 4
-              emu(f".keyboard.{letter} = 1")
+              emu(f"keyboard.{letter} = 1")
               emu("run 2")
               keys = emu(f"uint8(xram(XRAM_KEYBOARD + {keycode // 8}))")
               assert keys & 1 << keycode % 8
-              emu(f".keyboard.{letter} = 0")
+              emu(f"keyboard.{letter} = 0")
 
 .. _sdk-sizes-and-paths:
 
@@ -2001,7 +2001,7 @@ This table lists the changes that break an older project:
      - None. Every line is answered, in JSON, and a failure does not end the
        script.
    * - ``emu.cmd("run 2")``, ``emu.status()["PC"]``
-     - ``emu("run 2")``, ``emu(".status.pc")``. The answer is a value of Python,
+     - ``emu("run 2")``, ``emu("status.pc")``. The answer is a value of Python,
        not text.
    * - The ``.sym`` file beside a ROM, and ``rp6502.py create --sym``
      - The ELF file beside it, and ``rp6502.py create --elf``. See `Program

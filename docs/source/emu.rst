@@ -520,8 +520,8 @@ Lines
 
 Each line is a command or an expression. `Commands`_ do things: they run the
 program, type into it, and check what it did. `Expressions`_ show things:
-memory, registers, and what the program printed. ``=`` after an expression
-changes what it shows.
+memory, registers, and what the program printed. With ``=``, a line changes a
+value in memory, a register, or a device.
 
 .. code-block:: text
 
@@ -629,8 +629,10 @@ message of a failure shows the values. With 2 lives left, ``expect val(lives)
 
   expected val(lives) == 3, got 2 == 3
 
-Text by itself is looked for in ``stdout``, after the text that was found
-last. `stdout, stderr, and console`_ describes how text is used up.
+Text by itself is looked for in ``stdout``, after the text that was found last.
+`stdout, stderr, and console`_ describes how text is used up. In a longer
+expression, say where to look, as in ``expect "Ready" in stdout and val(lives)
+== 3``.
 
 .. code-block:: text
 
@@ -688,10 +690,11 @@ call
   call <address> (<a>) (<x>) (<y>) (within <frames>)
 
 ``call`` tests a routine by itself. It calls the routine as ``jsr`` does, and
-runs it until it returns. The numbers after the address go into A, X, and Y. A
-register without a number has the value that it has in the program at that
-moment. Afterward, ``status`` has what the routine left in the registers. This
-checks a routine that doubles A:
+runs it until it returns. The numbers after the address go into A, X, and Y.
+Put a negative number, or a calculation, in parentheses, as in ``call double
+(-1)``. A register without a number has the value that it has in the program at
+that moment. Afterward, ``status`` has what the routine left in the registers.
+This checks a routine that doubles A:
 
 .. code-block:: text
 
@@ -796,8 +799,10 @@ state
 
 ``state save`` saves the whole machine to a file, and ``state load`` puts it
 back, so a test of the second level doesn't have to play the first one. The
-program goes on from where it was when the state was saved. A state can't be
-saved while the program has a file open for writing.
+program goes on from where it was when the state was saved. Load a state only
+with the ROM that it is from, because a script keeps the names of the ROM that
+was loaded last. A state can't be saved while the program has a file open for
+writing.
 
 .. code-block:: text
 
@@ -1381,7 +1386,8 @@ Operators
 
 Expressions are a part of Python, for whole numbers, text, lists, ``True``,
 ``False``, and ``None``. What is here gives the same result as in Python, and
-this is all of it. The operators at the top of the table come first:
+this is all of it. The operators at the top of the table come first. All the
+comparisons, from ``==`` to ``is not None``, are on one level:
 
 .. list-table::
    :widths: 35 65
@@ -1397,10 +1403,10 @@ this is all of it. The operators at the top of the table come first:
    * - ``-x``, ``~x``
      - The negative of a number, and the number with every bit inverted.
    * - ``*``, ``//``, ``%``
-     - Multiplies, divides, and gives the remainder. ``//`` rounds down, so
+     - Multiplies, divides, and gives the remainder, of numbers. ``//`` rounds down, so
        ``7 // 2`` is 3, and ``-7 // 2`` is -4.
    * - ``+``, ``-``
-     - Adds and subtracts.
+     - Adds and subtracts numbers.
    * - ``<<``, ``>>``
      - Moves the bits to the left or to the right.
    * - ``&``
@@ -1410,7 +1416,8 @@ this is all of it. The operators at the top of the table come first:
    * - ``|``
      - The bits that are 1 in either.
    * - ``==``, ``!=``, ``<``, ``<=``, ``>``, ``>=``
-     - Compares. ``1 < x < 5`` is true when ``x`` is between the two.
+     - Compares numbers. ``1 < x < 5`` is true when ``x`` is between the two.
+       ``==`` and ``!=`` compare text and lists too.
    * - ``in``, ``not in``
      - Looks for a text in a text, or for a value in a list, as in
        ``3 in [1, 3]``.
@@ -1419,9 +1426,10 @@ this is all of it. The operators at the top of the table come first:
    * - ``not``
      - True for what is false.
    * - ``and``
-     - True when both are true.
+     - True when both are true. The result is the last value that was looked
+       at, as in Python, so ``1 and 2`` is 2.
    * - ``or``
-     - True when at least one is true.
+     - True when at least one is true. ``0 or 3`` is 3.
 
 Parentheses change the order, as in ``(1 + 2) * 3``.
 
@@ -1501,7 +1509,7 @@ line without a value answers ``ok null``. After a failure, the script goes on:
   wait "Press Enter"         -> ok null
   val(lives)               -> ok 3
   expect val(lives) == 2   -> fail "expected val(lives) == 2, got 3 == 2"
-    stdout                    -> ok "\n"
+      stdout                     -> ok "\n"
 
 Comments and empty lines get no answer. The end of stdin ends the emulator.
 

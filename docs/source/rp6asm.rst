@@ -682,7 +682,7 @@ What a Segment Holds
 --------------------
 
 Some segments are in memory when the program starts, and others get there
-later. ``init=`` is a promise about it, which helps whoever reads the source:
+later. ``init=`` is a promise about it:
 
 .. list-table::
    :widths: 25 75
@@ -698,9 +698,10 @@ later. ``init=`` is a promise about it, which helps whoever reads the source:
    * - ``init=res``
      - There are no values, only room.
 
-RP6ASM knows this about every segment, so you can leave it out. Room is
-``res``. Values are ``rom``, or ``data`` in an `overlay <Overlays_>`_ that the
-program loads. When you write it, RP6ASM stops with an error if it isn't so.
+Most of the time you can leave it out. Room is ``res``. Values are ``rom``, and
+in an `overlay <Overlays_>`_ they are ``data``. Write it where that isn't what
+you want, or to say it to whoever reads the source. RP6ASM keeps the promise,
+and stops with an error where it can't.
 
 Write ``init=data`` for a part that is not in an overlay and not in memory at
 the start, such as a second font. The program reads it from an `asset
@@ -2081,8 +2082,9 @@ and the source has to say where. After ``.byte`` or in an ``.asset``, the name
 of an overlay stands for its bytes. `Overlays in Extended RAM`_ and `Overlays
 in Files`_ show both.
 
-Room has no bytes to copy. After the castle is loaded, ``doors`` has an unknown
-value, so ``castle.run`` stores a 0 there first.
+Room has no bytes to copy, so it comes after the values, and the bytes of the
+overlay go to the first address of the region. After the castle is loaded,
+``doors`` has an unknown value, so ``castle.run`` stores a 0 there first.
 
 
 Addresses and Sizes
@@ -2099,7 +2101,8 @@ that the program can use:
      - What it is
      - What has it
    * - ``.start``
-     - The first address.
+     - The first address. For an overlay that is in no region, it is that of its
+       first value.
      - Segments, regions, overlays
    * - ``.end``
      - The address after the last byte.
