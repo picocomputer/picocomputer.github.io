@@ -902,7 +902,7 @@ set in the keyboard block. The Python test checks each key of a word:
       # The keyboard block has one bit for each HID keycode.
       keyboard.space = 1
       wait "Key down"
-      expect xram.uint8(XRAM_KEYBOARD + $2C // 8) == 1 << $2C % 8
+      expect uint8(xram(XRAM_KEYBOARD + $2C // 8)) == 1 << $2C % 8
 
 .. tab:: Python
 
@@ -917,7 +917,7 @@ set in the keyboard block. The Python test checks each key of a word:
               keycode = ord(letter) - ord("a") + 4
               emu(f"keyboard.{letter} = 1")
               emu("run 2")
-              keys = emu(f"xram.uint8(XRAM_KEYBOARD + {keycode // 8})")
+              keys = emu(f"uint8(xram(XRAM_KEYBOARD + {keycode // 8}))")
               assert keys & 1 << keycode % 8
               emu(f"keyboard.{letter} = 0")
 
@@ -1148,7 +1148,7 @@ When a test fails, the emulator prints the reason, then a status line:
 
 .. code-block:: text
 
-  src/gamepad/tests/connect.txt:5: expected xram.uint8(0) == $D0, got 172 == 208
+  src/gamepad/tests/connect.txt:5: expected uint8(xram(0)) == $D0, got 172 == 208
   PC=$FFF3 A=$18 X=$FF Y=$00 SP=$EB P=$04 OP=$18 BUSY=$00 RESB=1 SEED=1924711803 MEMSEED=3733940630 ROM=FS:/home/user/my-project/build/cc65/debug/gamepad/gamepad.rp6502
 
 A failed Python test shows the same in a ``ScriptError`` at the end of a
@@ -1985,9 +1985,9 @@ This table lists the changes that break an older project:
      - ``wait uint8($0200) == 7``, ``expect uint8($0200, 2) == [1, 2]``,
        ``uint8($0200, 4)``
    * - ``poke $0200 1 2``, ``poke xram:$1000 1``
-     - ``uint8($0200) = [1, 2]``, ``xram.uint8($1000) = 1``
+     - ``uint8($0200) = [1, 2]``, ``uint8(xram($1000)) = 1``
    * - ``poke bus:$FFE1 $41``, ``poke xbus:$1200 1``
-     - ``poke uint8($FFE1) $41``, ``poke xram.uint8($1200) 1``
+     - ``poke uint8($FFE1) $41``, ``poke uint8(xram($1200)) 1``
    * - ``press space``, ``release space``, ``lock caps on``
      - ``keyboard.space = 1``, ``keyboard.space = 0``, ``keyboard.caps = 1``
    * - ``pad 0 connect western sticks``

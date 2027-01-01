@@ -2033,9 +2033,9 @@ it is 2. Without ``is=``, an overlay is in memory while its sentinel is not 0.
 
 ``loaded=`` adds no code. The program stores the values itself: 0 before it
 loads an overlay, and the number of the overlay afterward. The sentinel is a
-label in RAM, outside the overlay. RAM has unknown values when a program
-starts, so the program stores a 0 in the sentinel first. `A Map of Memory`_
-has such a program.
+label in RAM or in extended RAM, outside the overlay. RAM has unknown values
+when a program starts, so the program stores a 0 in a sentinel in RAM first.
+`A Map of Memory`_ has such a program.
 
 
 Overlays That Are There at the Start

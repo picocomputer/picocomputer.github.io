@@ -291,7 +291,7 @@ Console shows the error.
 You can set a breakpoint in an :ref:`overlay <rp6asm-overlays>` before the
 program loads it. In the memory view and the watches of VS Code, the addresses
 of XRAM begin at $10000, so XRAM $1000 is $11000. In the Debug Console, that
-byte is ``xram.uint8($1000)``.
+byte is ``uint8(xram($1000))``.
 
 What the debugger knows depends on the language:
 
@@ -374,9 +374,9 @@ The on-screen debugger
 windows show the program: the source, the instructions, the call stack, the
 variables, the execution history, the breakpoints, the profile, the memory
 and the segments. Timing shows the time that the emulator takes. The others
-show the machine: the CPU and the VIA with their pins, the RIA's
-registers, an audio scope, a stopwatch and a memory heatmap. A debug session
-of VS Code has the on-screen debugger too.
+show the machine: the CPU, the VIA and the RIA with their pins and their
+registers, the waveforms of the sound, a stopwatch and a memory heatmap. A
+debug session of VS Code has the on-screen debugger too.
 
 The Disassembler shows memory the way a listing of RP6ASM shows a program:
 the address, the bytes, the cycles and the source. A line of assembly that
@@ -439,6 +439,15 @@ breakpoint stops the program, its row is yellow, and the line above the table
 of the Disassembler says so, as in ``Paused at $022B again+3  tree.asm:44
 (breakpoint)``. For a kind other than Run at, the brackets have the
 breakpoint, as in ``(turns: byte == $05)``.
+
+A place is typed as in a :ref:`script <emu-scripting>`. A symbol needs nothing
+in front, whether it is in RAM, in XRAM, or in an overlay. A number is an
+address in the memory of the 6502, and ``xram(<number>)`` is that address in
+XRAM, as in ``xram($C400)``. A number can be added to a place, as in
+``scores + 2``. A place in XRAM takes every kind but Run at. Written at and
+Read at stop the program there when it writes or reads the byte through RW0
+or RW1. An API call that changes XRAM does not stop the program at Written
+at. Byte at and Word at see the change.
 
 A breakpoint in an :ref:`overlay <rp6asm-overlays>` stops the program only
 while that overlay is loaded. A symbol of an overlay, such as ``castle.run``,
@@ -532,6 +541,18 @@ An overlay that has neither ``loaded=`` nor ``with=`` is loaded while memory
 has the bytes of the overlay. A click on a row that is in memory chooses its
 bytes.
 
+Memory Heatmap is a picture of RAM or of XRAM, a dot for each byte, with
+$0000 at the top left and 256 bytes in a row. A dot has the color of what the
+program did there since the last Clear: ran an instruction, read, or wrote.
+In XRAM, a dot is a byte that the program read or wrote through RW0 or RW1.
+Point at a dot to see its address, its symbol, its segment, and how many
+times each thing happened. Click a dot to choose the byte, which Memory then
+shows.
+
+Audio draws the sound as waveforms, all to the same scale: the left and the
+right of the PCM, the left and the right of the PSG, the OPL2, the bell, and
+the left and the right of the mix that you hear.
+
 Timing shows what the emulator spends its time on, in milliseconds for each
 frame of the machine. The rows under Engine are the machine and its window:
 the 6502 and the chips, the video, the sound, the input, and Present, which is
@@ -539,12 +560,10 @@ the frame on its way to the display. The rows under Debug are the on-screen
 debugger. Each open window has a row, Draw the overlay is the rest of the
 drawing, and Overlay check is the look for the overlays of the program in
 memory. An overlay that is found by comparing its bytes has a row under
-Overlay check, with its name. A row has its average over the last second, and
-its low and its high over the last seconds. The last column draws them on a
-scale of powers of ten, from 0.001 to 100 milliseconds: a line from the low to
-the high, and a mark at the average. The average counts every frame, and the
-low and the high count the frames that the row took time in, so a window that
-is drawn in every second frame can have an average below its low.
+Overlay check, with its name. A row has the average of the times that it took
+over the last second, and the low and the high over the last seconds. The
+last column draws them on a scale of powers of ten, from 0.001 to 100
+milliseconds: a line from the low to the high, and a mark at the average.
 
 While the program runs, a window shows its contents as they were at a moment
 a few times a second. While the program is paused, every window shows the
@@ -900,9 +919,9 @@ VIA does what it does for a program. ``<memory>`` is written as in
 
 .. code-block:: text
 
-  peek uint8($FFE2)               # takes a character from RX
-  poke uint8($FFE1) 'A'           # sends an A to the console
-  poke xram.uint8(XRAM_PSG + 6) 0 # ends a note of the PSG
+  peek uint8($FFE2)                 # takes a character from RX
+  poke uint8($FFE1) 'A'             # sends an A to the console
+  poke uint8(xram(XRAM_PSG + 6)) 0  # ends a note of the PSG
 
 In XRAM, ``poke`` writes as the registers RW0 and RW1 do, so a write to a sound
 generator takes effect. Nothing else in the language triggers a register. A
@@ -1074,7 +1093,7 @@ Expressions
      - A number in memory, of 8 to 64 bits.
    * - ``uint8(<address>, <count>)``
      - A list of numbers in memory.
-   * - ``xram.uint8(<address>)``
+   * - ``uint8(xram(<address>))``
      - A number in XRAM.
    * - ``stdout``, ``stderr``, ``console``
      - What the program printed.
@@ -1171,7 +1190,7 @@ Memory
      - A 16-bit number that can be negative.
    * - ``uint16(scores, 8)``
      - A list of 8 numbers.
-   * - ``xram.uint8(XRAM_PSG, 32)``
+   * - ``uint8(xram(XRAM_PSG), 32)``
      - A list of 32 bytes in XRAM.
    * - ``uint8(lives) = 99``,
        ``uint8(lives) -= 1``
@@ -1187,10 +1206,12 @@ An address counts bytes, so element 3 of a ``uint16_t`` array is
 ``uint16(scores + 3 * 2)``, or ``uint16(scores, 8)[3]``. To change an element,
 assign to its address, as in ``uint16(scores + 3 * 2) = 100``.
 
-A symbol in XRAM needs ``xram.`` in front. A symbol in an :ref:`overlay
-<rp6asm-overlays>` needs nothing in front, and it is an error while its
-overlay is not loaded. For a number instead of a symbol, the name of the
-overlay goes in front, as in ``castle.uint8($4000)``.
+A symbol needs nothing in front, whether it is in RAM, in XRAM, or in an
+:ref:`overlay <rp6asm-overlays>`, as in ``uint16(scores)``. A symbol of an
+overlay is an error while its overlay is not loaded. A number is an address
+in the memory of the 6502, as in ``uint8($0200)``. ``xram(<number>)`` is that
+address in XRAM, as in ``uint8(xram($C400))``. For an address in an overlay,
+count from a symbol of the overlay, as in ``uint8(castle.start + 2)``.
 
 An assignment changes memory and triggers no register, so it does not change
 a sound that is playing. `peek and poke`_ read and write the way the 6502 does.
@@ -1474,7 +1495,7 @@ once when the picture is right, then check for that number:
 
   crc(screenshot)
   expect crc(screenshot) == 4095608525
-  crc(xram.uint8(0, 4096))
+  crc(uint8(xram(0), 4096))
 
 Operators
 ^^^^^^^^^
