@@ -1185,9 +1185,13 @@ an API Call <api-call>` describes.
 Data on the XSTACK
 ------------------
 
-An argument whose type is ``push`` is not written after the call, because the
-program pushes it on the XSTACK before. What a call returns with ``pop`` is on
-the XSTACK afterward. These move the data:
+An argument whose type is ``push`` is data that the call takes from the
+XSTACK. A text or a list can be written in the call, which pushes it, as in
+``write_xstack "Game over\r\n", #STDOUT``. Other data is pushed before the
+call, and the argument is left out. An argument whose type is a structure,
+such as ``tm``, is the label of one, as in ``mktime when``, or is left out to
+use the one on the XSTACK. What a call returns with ``pop`` is on the XSTACK
+afterward. These move the data:
 
 .. list-table::
    :widths: 38 62

@@ -1395,7 +1395,7 @@ MKTIME
 
 .. c:function:: C time_t mktime (struct tm *timep)
 
-.. asm:: mktime tm: push -> return: int8, pop: int64
+.. asm:: mktime tm: tm -> return: int8, pop: int64
 
    ``mktime()`` converts local broken-down time to seconds since the Unix
    epoch.
@@ -1412,7 +1412,7 @@ STRFTIME
 
 .. c:function:: C size_t strftime (char *buf, size_t bufsize, const char *format, const struct tm *tm)
 
-.. asm:: strftime tm: push, format: string -> return: int16, pop: string
+.. asm:: strftime tm: tm, format: string -> return: int16, pop: string
 
    ``strftime()`` formats a broken-down time as a string. Every member of
    the ``struct tm`` must be in range, as `GMTIME`_ and `LOCALTIME`_
