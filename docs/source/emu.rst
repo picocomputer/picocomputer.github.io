@@ -324,34 +324,28 @@ you play it.
 
    * - Line
      - What it does
-   * - ``help``
-     - Introduces the language. ``help commands`` and ``help expressions``
-       list what you can type, and ``help`` with a word from those lists, such
-       as ``help run``, explains that word.
-   * - ``uint8(lives)``
-     - Shows the byte at ``lives``, a variable of the program.
-   * - ``uint8(lives) = 99``
-     - Changes it.
+   * - ``help commands``
+     - Lists the commands. ``help expressions`` lists what an expression can
+       have, and ``help`` with a word from those lists, such as ``help run``,
+       explains that word.
    * - ``uint16(score)``
-     - Shows a variable of two bytes. The number in the name is the bits.
-   * - ``status``
-     - Shows the registers of the 6502, and more. ``status.a`` is A alone.
-   * - ``pause``, ``continue``
-     - Pause the program and continue it, as the buttons of VS Code do.
-   * - ``run 60``
-     - Runs the program for 60 frames, which is a second, and pauses it.
+     - Shows ``score``, a variable of the program that is two bytes long.
+   * - ``uint16(score) = 9999``
+     - Changes it.
    * - ``run to draw_score``
      - Runs the program until the 6502 gets to ``draw_score``, and pauses it
        there.
    * - ``wait uint8(lives) == 0``
      - Runs the program until the last life is lost, and pauses it.
-   * - ``call double 21``
-     - Runs the routine ``double`` with 21 in A, and pauses the program.
-       ``status.a`` then shows what the routine left in A.
-   * - ``screenshot "level2.png"``
-     - Saves the picture.
+   * - ``uint8(table, 8)``
+     - Shows eight bytes of ``table`` as a list.
+   * - ``21 in uint8(table, 8)``
+     - Says whether one of them is 21.
 
-`Commands`_ and `Expressions`_ describe these lines and all the others.
+This is a taste of the language. It also types into the program, holds keys
+and gamepad buttons down, calls a routine, and saves the picture and the
+sound, and a file of such lines tests a program with nobody watching.
+`Scripting`_ has all of it.
 
 ``run``, ``run to``, ``wait``, ``call``, and ``wav`` run the program to a
 certain point. They pause it there, so that you can look at the registers and
@@ -373,212 +367,52 @@ answer.
 The on-screen debugger
 ----------------------
 
-``--debug`` opens the machine debugger over the emulated screen. Some of its
-windows show the program: the source, the instructions, the call stack, the
-variables, the execution history, the breakpoints, the profile, the memory
-and the segments. Timing shows the time that the emulator takes. The others
-show the machine: the CPU, the VIA and the RIA with their pins and their
-registers, the waveforms of the sound, a stopwatch and a memory heatmap. A
-debug session of VS Code has the on-screen debugger too.
+``--debug`` opens a debugger over the emulated screen, and a debug session of
+VS Code has it too. Its windows are in the Debug and Hardware menus. Most
+need no explanation, so open them and look around. Here are some things to
+try.
 
-The Disassembler shows memory the way a listing of RP6ASM shows a program:
-the address, the bytes, the cycles and the source. A line of assembly that
-made one instruction is shown as you wrote it. A line of C, or a line of
-assembly that made several instructions, is shown above its instructions,
-and those are written with the symbols of the program. The source and the
-symbols come from the ELF file. Without it, the Disassembler shows the
-instructions with their addresses, and an instruction is bright once it has
-run.
+Step through the program in the Disassembler, with its buttons or with the
+keys: F5 continues, F6 pauses, F11 steps into, F10 steps over, and F9 sets or
+removes a breakpoint. The keys are the debugger's while the Disassembler has
+the focus, and the program's at other times. Open Source beside it. While
+Follow is ticked in both, they stay on the instruction that runs.
 
-An arrow marks the instruction that runs next, and the line above the table
-says where that is. The buttons pause, continue and step the program. A click
-in the first column sets or removes a breakpoint. To see another place, type
-its address in the box, as for a breakpoint in Breakpoints. F5 continues, F6
-pauses, F11 steps into, F10 steps over, and F9 sets or removes a breakpoint on
-the instruction that is chosen, while the Disassembler has the focus. At other
-times those keys are the program's.
+Click on something: an instruction, a line of source, a variable, a byte in
+Memory, a breakpoint. The other windows go to the same place, so a click on a
+variable shows its bytes in Memory, and a click on a line of source shows its
+instructions in the Disassembler. A window that went somewhere stops
+following the program until you tick Follow again.
 
-Source shows a source file of the program, with the same arrow and the same
-breakpoints. A click before the number of a line sets or removes the
-breakpoint of the line. A click on the number shows the instructions of the
-line in the Disassembler. The window scrolls sideways when a line is longer
-than it is wide, and the numbers of the lines stay in place.
+Where a window takes an address, it takes an expression of the `script
+language <Scripting_>`_: a symbol, a number such as ``$0200``, arithmetic such
+as ``sprites + 6 * 4``, and ``xram($C400)`` for a place in XRAM. `Expressions`_
+has the rest. The boxes that say ``address expression`` take one. A
+right-click on a byte in Memory makes a breakpoint there, or copies its
+address as such an expression.
 
-While the program is paused, Call Stack lists the function it is in and the
-functions that called it. A click on one shows it in the Disassembler, and
-Variables then shows its local variables above the global ones. Variables
-shows each value by its type, and a struct, an array or a pointer opens to
-its parts. A value that changes is yellow for a moment. These windows show
-what VS Code shows in a debug session.
+Overlays are one of the hard parts of programming a computer with 64 KB of
+memory: code and data that take turns at the same addresses, and a program
+that must never use the one that is not there. :ref:`RP6ASM
+<rp6asm-overlays>` does much of that work, and Memory Segments shows what it
+made. It is the memory map of the program as a tree, with every segment,
+region and overlay at its address, and which overlays are in memory at this
+moment. Run a program that has overlays and watch them come and go. It is a
+good way to learn how overlays work.
 
-Execution History lists the instructions that ran last, the newest first,
-each with the cycles it took. An instruction that ran again and again with
-nothing between, as a branch to itself does while it waits, is on one row
-with the cycles of all its times.
+While the program runs, the windows show it as it was a few times a second.
+Pause it to see the machine exactly as it is. When the emulator is slow,
+Timing shows what takes the time.
 
-Breakpoints lists the breakpoints and makes new ones. Choose a kind, type an
-address, and click Add.
-
-.. list-table::
-   :widths: 30 70
-   :header-rows: 1
-
-   * - Kind
-     - Stops the program when
-   * - Execute at
-     - The 6502 gets to the instruction there.
-   * - Byte is, Word is
-     - The byte or the word there becomes equal to a value. In place of
-       ``==``, the comparison can be ``!=``, ``>``, ``<``, ``>=`` or ``<=``.
-       The value is decimal, or hexadecimal with ``$`` in front.
-   * - Written at, Read at
-     - The program writes there, or reads there.
-   * - IRQ, NMI
-     - The interrupt arrives.
-
-A row of the table says what stops the program, where, and how many times it
-has. On switches a breakpoint off and on, and Remove removes it. When a
-breakpoint stops the program, its row is yellow, and the line above the table
-of the Disassembler says so, as in ``Paused at $022B again+3  tree.asm:44
-(breakpoint)``. For a kind other than Execute at, the brackets have the
-breakpoint, as in ``(turns: Byte == $05)``.
-
-The address is an expression of the :ref:`script <emu-scripting>` language
-(see `Expressions`_). A symbol needs nothing in front, whether it is in RAM,
-in XRAM, or in an overlay. A number is an address in the memory of the 6502,
-and ``xram(<number>)`` is that address in XRAM, as in ``xram($C400)``. A
-number is decimal, or hexadecimal with ``$`` or ``0x`` in front, so ``512``
-and ``$0200`` are the same address. Arithmetic works, as in
-``sprites + 6 * 4``. The expression is worked out once, when it is typed, so
-it cannot read memory or a register: ``uint16(pointer)`` is an error here.
-
-A place in XRAM takes every kind but Execute at. Written at and
-Read at stop the program there when it writes or reads the byte through RW0
-or RW1. Written at also stops the program when an API call reads a file into
-the byte, while the program waits for the call. What a keyboard, mouse,
-gamepad or tablet keeps in XRAM does not stop it. Byte is and Word is see
-every change.
-
-A breakpoint in an :ref:`overlay <rp6asm-overlays>` stops the program only
-while that overlay is loaded. A symbol of an overlay, such as ``castle.run``,
-can be typed before the program loads the overlay. While the overlay is not
-loaded, the row says so, as in ``$4000  overlay 'castle' is not loaded``, and
-other code at that address runs without a stop.
-
-A symbol that several overlays have, such as a routine in each of two
-overlays that take turns, makes one breakpoint that is in each of them. Its
-row shows the place in the overlay that is loaded.
-
-In a debug session, the on-screen debugger and the editor share breakpoints.
-The column Whose says ``editor`` for a breakpoint that the editor shows too,
-and ``emulator`` for one that only the on-screen debugger has:
-
-- A breakpoint that you make here on an instruction with a line of source
-  appears in the editor on that line, and is the editor's from then on,
-  unless the editor has a breakpoint on that line already.
-- Remove on a breakpoint of the editor removes it in the editor too. The On
-  switch of a breakpoint of the editor is gray.
-- An instruction breakpoint of the editor, such as one set in the Disassembly
-  view of VS Code, has no Remove, and its dot in the Disassembler and in
-  Source is blue. Only the editor removes it.
-- A breakpoint at an address that has no line of source is the emulator's,
-  and so is every Byte is, Word is, Written at, Read at, IRQ and NMI. Without
-  an editor, every breakpoint is the emulator's.
-
-``load`` in `The Debug Console`_ loads another build of the program, as
-`load, start, and stop`_ describes. A breakpoint of the emulator that was
-typed as a symbol moves to where the symbol is in that build, and one that
-was typed as an address stays at the address. When the build does not have
-the symbol, the breakpoint is off, and its row says so, as in ``turns is not
-in this program``.
-
-Profiler counts the instructions that run, as the script command
-:ref:`profile <emu-scripting>` does, and shows the counts while it counts.
-Start clears the counts. Each function has the times it was called, the
-instructions it ran, their cycles, and its share of all the cycles. A click on
-a column sorts by it. A function opens to its instructions, and a branch has
-the times it was taken where a function has its calls.
-
-Memory shows RAM, XRAM or the XSTACK as bytes and as text. The last column
-has the symbols that begin in the row. Point at a byte to see its symbol, its
-segment, its overlay and its source line. Click a byte and type hex digits to
-change it; a byte of an instruction chooses the whole instruction. A byte that
-changes is yellow for a moment. A right-click on a byte of RAM or XRAM opens a
-menu that makes a Written at or a Read at breakpoint there, or copies the
-address, the byte, or the value. The value is that of the variable or the
-instruction that the byte is part of: a number for a variable of 2, 4 or 8
-bytes, and a list of the bytes for anything else, as in ``[$20, $06, $8B]``.
-What is copied is an expression of the script language, so the address can
-be pasted into Breakpoints.
-
-Memory Segments shows the memory map of the program as a tree. RAM and XRAM
-are at the top, each with what the program has in that memory. A row under
-them is a segment, a region or an :ref:`overlay <rp6asm-overlays>`, with its
-first address, its last address and its size in bytes. An overlay opens to
-the segments, the regions and the overlays that are written in it. A region
-opens to what is in it: its segments, the overlays that take turns there, and
-the bytes.
-
-Memory Heatmap is a picture of RAM or of XRAM, a dot for each byte, with
-$0000 at the top left and 256 bytes in a row. A dot has the color of what the
-program did there since the last Clear: ran an instruction, read, or wrote.
-In XRAM, a dot is a byte that the program read or wrote through RW0 or RW1,
-or that an API call wrote for the program, as a read of a file into XRAM does.
-Point at a dot to see its address, its symbol, its segment, and how many
-times each thing happened. Click a dot to choose the byte, which Memory then
-shows.
-
-Audio draws the sound as waveforms, all to the same scale: the left and the
-right of the PCM, the left and the right of the PSG, the OPL2, the bell, and
-the left and the right of the mix that you hear.
-
-Timing shows what the emulator spends its time on, in milliseconds for each
-frame of the machine. Its first line has the frames per second of the machine.
-The rows under Engine are the machine and its window: the 6502 and the chips,
-the video, the sound, the input, and Present, which is the frame on its way to
-the display. The rows under Debug are the on-screen debugger. Each open window
-has a row, Draw the overlay is the rest of the drawing, and Overlay check is
-the look for the overlays of the program in memory. An overlay that is found by
-comparing its bytes has a row under Overlay check, with its name. A row has the
-average of the times that it took over the last second, and the low and the
-high over the last seconds. The last column draws them on a scale of powers of
-ten, from 0.001 to 100 milliseconds: a line from the low to the high, and a
-mark at the average.
-
-While the program runs, a window shows its contents as they were at a moment
-a few times a second. While the program is paused, every window shows the
-machine exactly as it is.
-
-A click in any of these windows chooses a place in memory: an instruction, a
-line of source, a variable, a byte, the place of a breakpoint, or a row of
-Memory Segments. Every window that has the place marks it and brings it into
-view, so a click on a variable shows its bytes in Memory, a click on a line of
-source shows its instructions in the Disassembler, and a click on an overlay
-shows its code in the Disassembler and in Source. Memory Segments marks the
-row of the segment, the overlay or the region that has the place. The mark is
-fainter than the yellow row with the arrow, which stays the instruction that
-runs. A window
-that moves to the place stops following the program until you tick Follow
-again.
-
-The Debug and Hardware menus open and close the windows. The windows of the
-program open beside and below the emulated screen, which makes room for them.
 Drag a window by its title to move it, or to dock it at another side or as a
-tab of another window. A right-click on a heading of a table lists the
-columns of the table, to hide and to show each.
+tab of another window. A right-click on a heading of a table hides and shows
+its columns. The Options menu has the scale, the theme and the transparency
+of the windows. The emulator keeps them, and the layout of the windows, for
+the next run.
 
 The File menu opens another ROM with the file dialog of your desktop. On
 Linux the dialog is ``zenity`` or ``kdialog``, and the menu item is gray when
-neither is installed. The on-screen debugger reads the ELF file beside
-the opened ROM, and a breakpoint made from a symbol is placed again by its
-name.
-
-The Options menu sets window and UI scale, the theme and the transparency of
-the windows, it switches between the window and fullscreen, and it shows the
-loaded ROM's own help and the credits. The emulator keeps the scale, the
-theme, the transparency and the layout of the windows for the next run. The
-themes are RP6 Dark, RP6 Light, Dark, Light and Classic, and a first run has
-RP6 Dark.
+neither is installed.
 
 .. _emu-dap:
 

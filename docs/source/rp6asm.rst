@@ -1950,8 +1950,8 @@ These are the options of an overlay:
      - The byte that says whether the overlay is in memory. See `The
        Sentinel`_.
    * - ``with=``
-     - What the overlay is loaded with. See `Overlays That Are There at the
-       Start`_.
+     - What the overlay comes with. See `Overlays That Come with a
+       Segment`_.
 
 Overlays of a region that begin at the same address take turns. So do
 overlays with ``end=`` that end at the same address. Overlays that don't
@@ -2038,13 +2038,17 @@ when a program starts, so the program stores a 0 in a sentinel in RAM first.
 `A Map of Memory`_ has such a program.
 
 
-Overlays That Are There at the Start
-------------------------------------
+Overlays That Come with a Segment
+---------------------------------
 
-``with=`` names a segment or a region that is always in memory. The overlay
-comes with it: its bytes are loaded with the program, to the place where the
-overlay runs. Code that runs only once can be such an overlay, and the first
-level that the program loads takes its place:
+``with=`` names a segment or a region, and the overlay comes with it. The
+bytes of the overlay are kept with the bytes of that segment or region, and
+what loads those loads the overlay too, to the place where the overlay runs.
+The program does nothing more to load it.
+
+When the ROM loads the segment with the program, the overlay is in memory as
+the program starts. Code that runs only once can be such an overlay, and the
+first level that the program loads takes its place:
 
 .. code-block:: rp6asm
 
@@ -2055,10 +2059,11 @@ level that the program loads takes its place:
    .end
 
    .segment CODE
-   reset:  jsr title.run           ; it is there already
+   reset:  jsr title.run           ; it came with CODE
 
-The ROM has the bytes of such an overlay already, so its name after ``.byte``
-or in an ``.asset`` is an error.
+The ROM has the bytes of such an overlay with the segment, so its name after
+``.byte`` or in an ``.asset`` is an error. An overlay can also come with a
+segment that the program loads itself, as `Overlays in an Overlay`_ describes.
 
 
 Overlays in an Overlay
@@ -3201,7 +3206,7 @@ Index
    * - ``.weak``
      - `Defaults`_
    * - ``with=``
-     - `Overlays That Are There at the Start`_
+     - `Overlays That Come with a Segment`_
    * - ``.word``
      - `Data`_, `Text`_, `Vectors`_
    * - ``word()``
