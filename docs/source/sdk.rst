@@ -370,7 +370,7 @@ debugging <emu-debugging>`.
          Call Stack panels.
 
 While the program runs or is paused, the Debug Console of VS Code takes lines
-that show and change the machine, such as ``uint8(lives) = 99``. Type
+that show and change the machine, such as ``val(lives) = 99``. Type
 ``help`` there to begin. :ref:`The Debug Console <emu-debug-console>` on the
 emulator page describes it.
 
@@ -468,10 +468,9 @@ files.
   rp6502_asset(trek game.bas src/game.bas)
   rp6502_basic(trek instructions.bas)
 
-At start, BASIC runs the asset ``autorun.bas`` if the ROM has one.
-Otherwise BASIC starts at the prompt. When ``rp6502_basic()`` has
-a second argument, ``instructions.bas`` above, it adds an ``autorun.bas``
-that runs that program.
+At start, BASIC runs the asset ``autorun.bas`` if the ROM has one. Otherwise
+BASIC starts at the prompt. When ``rp6502_basic()`` has a second argument,
+``instructions.bas`` above, it adds an ``autorun.bas`` that runs that program.
 
 A project may add its own ``autorun.bas`` asset instead, and call
 ``rp6502_basic()`` without a second argument. ``autorun.bas`` is a good
@@ -588,10 +587,9 @@ designs and supports.
 XRAM Memory Map
 ===============
 
-XRAM is the 64 KB of memory outside the address space of the 6502. A C
-program should read and write XRAM with the XRAM functions of the
-:doc:`api`, such as :c:func:`xram0_read`, :c:func:`xram0_write`,
-and :c:func:`xram0_peek8`.
+XRAM is the 64 KB of memory outside the address space of the 6502. A C program
+should read and write XRAM with the XRAM functions of the :doc:`api`, such as
+:c:func:`xram0_read`, :c:func:`xram0_write`, and :c:func:`xram0_peek8`.
 
 XRAM has no memory map until your program defines one. The program can
 use XRAM for virtual devices or for general purpose storage. The virtual
@@ -625,15 +623,15 @@ room for the device.
 The compiler supplies ``rp6502.h`` for C and ``rp6502.inc`` for assembly, and
 RP6ASM supplies ``rp6asm.inc``. They provide the API calls, including
 ``xreg()``, and ``rp6502.h`` has the XRAM functions. None of them has the XRAM
-structures, so your copy is the only definition the program uses. Register numbers, field offsets, and sizes never change, so
-a change to the SDK never breaks your copy. Only names can change in the
-manual, and you can rename anything in your copy.
+structures, so your copy is the only definition the program uses. Register
+numbers, field offsets, and sizes never change, so a change to the SDK never
+breaks your copy. Only names can change in the manual, and you can rename
+anything in your copy.
 
-This ``xram.h`` is for a program that uses only the keyboard. It holds
-the code block of :ref:`Keyboard <ria-keyboard>` from the :doc:`ria`
-page, as copied, and a layout that puts the keyboard at address 0.
-A type marked ``/* layout */`` is a block that goes in
-``xram_layout_t``.
+This ``xram.h`` is for a program that uses only the keyboard. It holds the code
+block of :ref:`Keyboard <ria-keyboard>` from the :doc:`ria` page, as copied,
+and a layout that puts the keyboard at address 0. A type marked ``/* layout
+*/`` is a block that goes in ``xram_layout_t``.
 
 .. tab:: C
 
@@ -868,17 +866,16 @@ is shown:
 
   rp6502_asset(hello XRAM(XRAM_LOGO) img/logo.bin)
 
-The build reads the value of ``XRAM_LOGO`` from ``hello.elf`` after the
-link, so the asset loads at the address that the program uses. When you
-change the layout, the next build packages the asset at the new address.
-Any symbol in the file works, such as
-``#define XRAM_LOGO_ROW_2 (XRAM_LOGO + 64)`` or an equate of an assembly
-program.
+The build reads the value of ``XRAM_LOGO`` from ``hello.elf`` after the link,
+so the asset loads at the address that the program uses. When you change the
+layout, the next build packages the asset at the new address. Any symbol in the
+file works, such as ``#define XRAM_LOGO_ROW_2 (XRAM_LOGO + 64)`` or an equate
+of an assembly program.
 
 Mode configurations and palettes must be at even addresses, and neither
-compiler pads structures. ``rp6502_align()`` checks that symbols
-are even. With this call in ``CMakeLists.txt``, the tools check every
-``XRAM_`` symbol. The regular expression is in Python's syntax:
+compiler pads structures. ``rp6502_align()`` checks that symbols are even. With
+this call in ``CMakeLists.txt``, the tools check every ``XRAM_`` symbol. The
+regular expression is in Python's syntax:
 
 .. code-block:: cmake
 
@@ -903,7 +900,7 @@ set in the keyboard block. The Python test checks each key of a word:
       :caption: tests/keys.txt
 
       # The keyboard block has one bit for each HID keycode.
-      .keyboard.space = 1
+      keyboard.space = 1
       wait "Key down"
       expect uint8(xram(XRAM_KEYBOARD + $2C // 8)) == 1 << $2C % 8
 
@@ -929,31 +926,20 @@ set in the keyboard block. The Python test checks each key of a word:
 Sizes and Paths
 ---------------
 
-A test often needs more than an address: the size of a table, the number
-of entries in it, or the value of a ``#define``. A name alone is the address of a variable or a
-function, and the value of a ``#define``. These two lookups give the sizes, in
-emulator scripts and in Python tests:
-
-.. list-table::
-   :widths: 30 70
-   :header-rows: 1
-
-   * - Lookup
-     - Value
-   * - ``sizeof(<symbol>)``
-     - The size of a variable, in bytes.
-   * - ``countof(<symbol>)``
-     - The number of elements in an array.
-
-For a program with ``uint16_t scores[8];``, this script line prints the
-whole table:
+In a script, a name alone is the address of a variable or a function, and the
+value of a ``#define``. :ref:`Symbols <emu-symbols>` on the emulator page lists
+the functions that tell more about it. For a program with ``uint16_t
+scores[8];``, these lines show the whole table, the number of elements, and the
+number of bytes:
 
 .. code-block:: text
 
-  uint16(scores, countof(scores))
+  val(scores)
+  len(scores)
+  size(scores)
 
-In Python, ``emu.sym["scores"]`` is the address, and the lookups are methods,
-such as ``emu.sym.countof("scores")``.
+In Python, ``emu.sym["scores"]`` is the address, ``emu.sym.len("scores")`` is
+the number of elements, and ``emu.sym.size("scores")`` is the number of bytes.
 
 Two source files can define the same symbol differently, such as a
 ``static`` variable in each, or a ``#define`` with a different value in
@@ -966,8 +952,8 @@ is defined:
 
 In a script, give one of them another name. In Python and in
 ``CMakeLists.txt``, you can copy the one you want from the message, as in
-``emu.sym["src/shop.c/LEVELS"]``, ``RAM()``, and ``XRAM()``. The part before the
-last ``/`` is the path of the source file from the top directory of the
+``emu.sym["src/shop.c/LEVELS"]``, ``RAM()``, and ``XRAM()``. The part before
+the last ``/`` is the path of the source file from the top directory of the
 project.
 
 
@@ -1073,15 +1059,15 @@ script:
        ``int``, ``str``, ``bool``, ``list``, ``dict``, or ``None``.
    * - ``emu.sym``
      - The symbols of the ROM and their values, as a ``dict``, with the
-       lookups of `Sizes and Paths`_ as methods. A lookup that fails
+       methods of `Sizes and Paths`_. A name that it does not have
        raises ``KeyError``.
    * - ``emu.close()``
      - Ends the emulator. ``with`` does this at the end of its block.
    * - ``ScriptError``
      - What a line that fails raises. Its message has the file and the line,
        the reason, the status of the machine, and what the program printed
-       that the test has not used. Its ``reason`` has only the reason. A test can catch
-       it, and the emulator goes on.
+       that the test has not used. Its ``reason`` has only the reason. A test
+       can catch it, and the emulator goes on.
    * - ``rp6502.run_rom(*args, input=b"", timeout=60)``
      - Runs a ROM without a script until it exits, for at most ``timeout``
        seconds. ``input`` is its stdin. The result has ``stdout`` and
@@ -1113,9 +1099,9 @@ parser and ``rp6502.parse_args()``:
   with rp6502.Emu() as emu:
       for _ in range(args.rounds):
           emu("""
-              .keyboard.space = 1
+              keyboard.space = 1
               run 10
-              .keyboard.space = 0
+              keyboard.space = 0
               run 10
           """)
 
@@ -1228,11 +1214,10 @@ workstation, so git ignores it. The first run of the "RP6502-EMU" or
 "RP6502-PICO" launch configuration creates it.
 
 The file has several sections. The emulator writes most of them, with the
-window layout of its debug overlay, so each project reopens with the
-layout of its last session. The ``[RP6502][PICO]``
-section is first. It holds the settings for running on your
-RP6502-PICO, and it is the only section to edit by hand. The first run
-of the "RP6502-PICO" launch configuration adds it:
+window layout of its debug overlay, so each project reopens with the layout of
+its last session. The ``[RP6502][PICO]`` section is first. It holds the
+settings for running on your RP6502-PICO, and it is the only section to edit by
+hand. The first run of the "RP6502-PICO" launch configuration adds it:
 
 .. code-block:: text
 
@@ -1433,10 +1418,10 @@ stays on the tools it has. When CMake configures your project, it
 downloads each tool that the project uses and that ``tools/`` lacks. You
 do not download any tool yourself.
 
-The scripts, ``rp6502.cmake``, ``rp6502.py``, ``rp6asm.py``,
-``rp6asm.inc``, ``cc65-toolchain.cmake``, and ``cc65-config.cmake``, come
-from the ``main`` branch of picocomputer/rp6502. They have no versions, and they can change between
-releases. Commit them with the project, so that every Git clone builds
+The scripts, ``rp6502.cmake``, ``rp6502.py``, ``rp6asm.py``, ``rp6asm.inc``,
+``cc65-toolchain.cmake``, and ``cc65-config.cmake``, come from the ``main``
+branch of picocomputer/rp6502. They have no versions, and they can change
+between releases. Commit them with the project, so that every Git clone builds
 with the same scripts.
 
 The emulator, the web player, and BASIC come from the releases of
@@ -1974,13 +1959,13 @@ This table lists the changes that break an older project:
      - ``input "text"``, ``input c+ctrl``, ``input eof``. Enter is ``\r``, not
        ``\n``.
    * - ``wait "text" 60``, ``wait console "text"``, ``expect-not "text"``
-     - ``wait "text" within 60``, ``wait "text" in .console``,
-       ``expect "text" not in .stdout``. Before 0.47, ``wait "text"`` read the
+     - ``wait "text" within 60``, ``wait "text" in console``,
+       ``expect "text" not in stdout``. Before 0.47, ``wait "text"`` read the
        console.
    * - ``discard``
-     - ``.stdout = ""``, and the same for ``.stderr`` and ``.console``.
+     - ``stdout = ""``, and the same for ``stderr`` and ``console``.
    * - ``wait exit``, ``expect exit 2``, ``expect-exit 2``
-     - ``wait .status.exit != None``, ``expect .status.exit == 2``
+     - ``wait status.exit != None``, ``expect status.exit == 2``
    * - ``wait $0200 $07``, ``peek $0200 1 2``, ``dump $0200 4``
      - ``wait uint8($0200) == 7``, ``expect uint8($0200, 2) == [1, 2]``,
        ``uint8($0200, 4)``
@@ -1989,26 +1974,26 @@ This table lists the changes that break an older project:
    * - ``poke bus:$FFE1 $41``, ``poke xbus:$1200 1``
      - ``poke uint8($FFE1) $41``, ``poke uint8(xram($1200)) 1``
    * - ``press space``, ``release space``, ``lock caps on``
-     - ``.keyboard.space = 1``, ``.keyboard.space = 0``, ``.keyboard.caps = 1``
+     - ``keyboard.space = 1``, ``keyboard.space = 0``, ``keyboard.caps = 1``
    * - ``pad 0 connect western sticks``
-     - ``.pad[0].connected = 1``, then ``.pad[0].type = "western"`` and
-       ``.pad[0].sticks = 1``.
+     - ``gamepad[0].connected = 1``, then ``gamepad[0].type = "western"`` and
+       ``gamepad[0].sticks = 1``.
    * - ``pad 0 press a``, ``pad 0 stick 9 0 0 0``, ``pad 0 trigger 255 0``
-     - ``.pad[0].a = 1``, ``.pad[0].lx = 9``, ``.pad[0].lt = 255``
+     - ``gamepad[0].a = 1``, ``gamepad[0].lx = 9``, ``gamepad[0].lt = 255``
    * - ``mouse move 5 0``, ``mouse wheel 1``, ``mouse buttons 1``
-     - ``.mouse.x += 5``, ``.mouse.wheel += 1``, ``.mouse.left = 1``
+     - ``mouse.x += 5``, ``mouse.wheel += 1``, ``mouse.left = 1``
    * - ``tablet at 10 20 1``, ``tablet touch 10,20``, ``tablet clear``
-     - ``.tablet.x = 10``, ``.tablet.y = 20``, and ``.tablet.left = 1``,
-       ``.tablet.touch = [[10, 20]]``, ``.tablet.hover = 0``
+     - ``tablet.x = 10``, ``tablet.y = 20``, and ``tablet.left = 1``,
+       ``tablet.touch = [[10, 20]]``, ``tablet.hover = 0``
    * - ``clip set "text"``, ``expect clip "text"``
-     - ``.clipboard = "text"``, ``expect .clipboard == "text"``
+     - ``clipboard = "text"``, ``expect clipboard == "text"``
    * - ``shot "file.png"``, ``crc``
-     - ``screenshot "file.png"``, ``crc(.screenshot)``
+     - ``screenshot "file.png"``, ``crc(screenshot)``
    * - ``mark``, ``expect-same``, ``expect-changed``
-     - Compare ``crc(.screenshot)`` with a number, or with an earlier one in a
+     - Compare ``crc(screenshot)`` with a number, or with an earlier one in a
        Python test.
    * - ``seed 7``, ``sys run``, ``sys stop``, ``sys break``
-     - ``.status.seed = 7``, ``start``, ``stop``, ``stop``
+     - ``status.seed = 7``, ``start``, ``stop``, ``stop``
    * - ``let name = 5``
      - Write the number, or use a constant of the program. A Python test
        has variables.
@@ -2029,6 +2014,8 @@ This table lists the changes that break an older project:
    * - ``address(hit)``, ``define(LEVELS)``, in a script or as methods of
        ``emu.sym``
      - ``hit``, ``LEVELS``. In Python, ``emu.sym["hit"]``.
+   * - ``sizeof(scores)``, ``countof(scores)``
+     - ``size(scores)``, ``len(scores)``
    * - ``emu.sym.ambiguous``
      - ``KeyError`` with ``is ambiguous`` and a path for each
        meaning. ``name in emu.sym`` is true only for a name with one

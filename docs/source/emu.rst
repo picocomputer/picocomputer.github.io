@@ -289,11 +289,22 @@ support the Debug Adapter Protocol (DAP).
 While the program is stopped, you can see the call stack and the registers,
 change a variable, and look at memory and at the instructions of the 6502.
 
-A breakpoint can have a condition, such as ``lives == 3``, and a hit count,
-such as ``5``, or ``%3`` for every third time. In a condition or a watch, the
-name of a variable is its value, ``$A`` is the register A, and hex is ``0xFF``.
-A breakpoint whose condition has an error stops the program, and the Debug
-Console shows the error.
+A breakpoint can have a condition, such as ``val(lives) == 3``, and then stops
+the program only when that is true. It can also have a hit count, such as ``5``
+for the fifth time, or ``%3`` for every third time. A breakpoint whose
+condition has an error stops the program, and the Debug Console shows the
+error.
+
+You write conditions, watches, and the ``{ }`` of a logpoint in the language of
+your program:
+
+- For RP6ASM, that is the `script language <Scripting_>`_, the same one as in
+  the Debug Console. A name is an address, as in your source, so ``lives == 3``
+  asks about the address. ``val(lives) == 3`` asks about the number there, and
+  ``status.a == 3`` about the register A. A watch of a name alone shows its
+  value.
+- For C, it is C. ``lives == 3`` asks about the value of the variable, ``$A``
+  is the register A, and hex is ``0xFF``.
 
 You can set a breakpoint in an :ref:`overlay <rp6asm-overlays>` before the
 program loads it.
@@ -337,14 +348,16 @@ you play it.
      - Lists the commands. ``help expressions`` lists what an expression can
        have, and ``help`` with a word from those lists, such as ``help run``,
        explains that word.
-   * - ``uint16(score)``
-     - Shows ``score``, a variable of the program that is two bytes long.
-   * - ``uint16(score) = 9999``
+   * - ``score``
+     - Shows all that is known about ``score``, a variable of the program.
+   * - ``val(score)``
+     - Shows its value.
+   * - ``val(score) = 9999``
      - Changes it.
    * - ``run to draw_score``
      - Runs the program until the 6502 gets to ``draw_score``, and pauses it
        there.
-   * - ``wait uint8(lives) == 0``
+   * - ``wait val(lives) == 0``
      - Runs the program until the last life is lost, and pauses it.
    * - ``uint8(table, 8)``
      - Shows eight bytes of ``table`` as a list.
@@ -359,18 +372,13 @@ can test a program. `Scripting`_ describes all of it.
 certain point. They pause it there, so that you can look at the registers and
 the variables before it goes on. ``wait``, ``run to``, and ``call`` give up
 after ten seconds. To give them more time, add a number of frames, as in ``wait
-uint8(lives) == 0 within 3600`` for a minute. ``input`` only types, so a
+val(lives) == 0 within 3600`` for a minute. ``input`` only types, so a
 program that was running stays running.
 
-A name has two meanings in VS Code. In a watch, a hover, or the condition of a
-breakpoint, ``lives`` is the value of the variable. In the Debug Console,
-``lives`` is the address of the variable, as in ``lives + 1``, and
-``uint8(lives)`` is its value. ``$A`` is different too: it is the register A in
-a watch, and the number 10 in the Debug Console, where the register is
-``.status.a``.
+
 
 The output of the program shows a line at a time, once the line is complete,
-and without its escape sequences. ``.stdout`` at the prompt shows all of it,
+and without its escape sequences. ``stdout`` at the prompt shows all of it,
 even a line that is not complete yet, such as a question that waits for an
 answer.
 
@@ -467,15 +475,15 @@ a loop:
 
       # Enter starts the game, with three lives.
       wait "Press Enter"
-      .keyboard.enter = 1          # hold the key down
+      keyboard.enter = 1          # hold the key down
       wait "Level 1"
-      .keyboard.enter = 0
-      expect uint8(lives) == 3
+      keyboard.enter = 0
+      expect val(lives) == 3
 
       # Skip to the last life, and wait for the end of the game.
-      uint8(lives) = 1
+      val(lives) = 1
       wait "Game over" within 1200
-      wait .status.exit == 0
+      wait status.exit == 0
 
 .. tab:: Python
 
@@ -488,17 +496,17 @@ a loop:
           emu("""
               # Enter starts the game, with three lives.
               wait "Press Enter"
-              .keyboard.enter = 1
+              keyboard.enter = 1
               wait "Level 1"
-              .keyboard.enter = 0
+              keyboard.enter = 0
           """)
-          assert emu("uint8(lives)") == 3
+          assert emu("val(lives)") == 3
 
           # Each lost life prints "Hit".
           for left in 2, 1, 0:
               emu('wait "Hit"')
-              assert emu("uint8(lives)") == left
-          emu("wait .status.exit == 0")
+              assert emu("val(lives)") == left
+          emu("wait status.exit == 0")
 
 :ref:`Testing <sdk-testing>` on the SDK page shows how to run both as tests of
 a project. This command runs the script:
@@ -518,8 +526,8 @@ changes what it shows.
 .. code-block:: text
 
   wait "Level 1"            # a command
-  uint8(lives)              # an expression, which shows 3
-  uint8(lives) = 1          # the game now has one life left
+  val(lives)                # an expression, which shows 3
+  val(lives) = 1            # the game now has one life left
 
 ``#`` starts a comment. A line that begins with the word of a command is that
 command. Anything in parentheses is an expression, so for a program with a
@@ -614,20 +622,20 @@ expect
 ``expect`` checks that the program did what it should: the line fails unless
 the expression is true. As in Python, ``False``, ``None``, 0, and an empty
 string or list count as false, and every other value counts as true. The
-message of a failure shows the values. With 2 lives left, ``expect uint8(lives)
+message of a failure shows the values. With 2 lives left, ``expect val(lives)
 == 3`` fails with:
 
 .. code-block:: text
 
-  expected uint8(lives) == 3, got 2 == 3
+  expected val(lives) == 3, got 2 == 3
 
-Text by itself is looked for in ``.stdout``, after the text that was found
-last. `.stdout, .stderr, and .console`_ describes how text is used up.
+Text by itself is looked for in ``stdout``, after the text that was found
+last. `stdout, stderr, and console`_ describes how text is used up.
 
 .. code-block:: text
 
   expect "Ready"
-  expect "error" not in .stderr
+  expect "error" not in stderr
   expect uint8(board, 3) == [1, 2, 0]
 
 wait
@@ -639,14 +647,14 @@ wait
 
 ``wait`` runs the program until the expression is true. The expression is
 checked at once, and then after every frame. Text by itself is looked for in
-``.stdout``, as with ``expect``. The line fails after 600 frames, or after the
+``stdout``, as with ``expect``. The line fails after 600 frames, or after the
 frames of ``within``.
 
 .. code-block:: text
 
   wait "Ready"
-  wait "login:" in .console
-  wait uint8(lives) == 0 within 60
+  wait "login:" in console
+  wait val(lives) == 0 within 60
 
 run and run to
 ^^^^^^^^^^^^^^
@@ -682,14 +690,14 @@ call
 ``call`` tests a routine by itself. It calls the routine as ``jsr`` does, and
 runs it until it returns. The numbers after the address go into A, X, and Y. A
 register without a number has the value that it has in the program at that
-moment. Afterward, ``.status`` has what the routine left in the registers. This
+moment. Afterward, ``status`` has what the routine left in the registers. This
 checks a routine that doubles A:
 
 .. code-block:: text
 
   run to main
   call double 21
-  expect .status.a == 42
+  expect status.a == 42
 
 The program then goes on from where it was, with the registers that it had
 before the call. That is so too when the call takes more than 600 frames, or
@@ -705,7 +713,7 @@ input
 
 ``input`` types into the console. Text is in double quotes. A key is written by
 its name, with ``+ctrl``, ``+shift``, ``+alt``, or ``+cmd`` after it. ``+cmd``
-is the Cmd key of a Mac. `.keyboard`_ lists the names.
+is the Cmd key of a Mac. `keyboard`_ lists the names.
 
 .. code-block:: text
 
@@ -727,12 +735,12 @@ question before you type the answer.
 
 A key sends what it sends on a US keyboard, whatever layout the machine is set
 to, and :doc:`term` lists what every key sends. ``+ctrl`` sends the control
-character, and ``+alt`` puts ESC in front. With ``.keyboard.num = 1``, ``input
+character, and ``+alt`` puts ESC in front. With ``keyboard.num = 1``, ``input
 kp8`` is an 8, and otherwise it is the up arrow. A key that sends nothing, such
 as ``capslock`` or ``lshift``, is an error.
 
 ``input`` doesn't hold a key down. For a program that reads which keys are
-down, as a game does, use `.keyboard`_.
+down, as a game does, use `keyboard`_.
 
 peek and poke
 ^^^^^^^^^^^^^
@@ -804,7 +812,7 @@ screenshot
   screenshot "<file>"
 
 ``screenshot`` saves the canvas as a PNG file. To check a picture without a
-file, use ``crc(.screenshot)``, as `crc`_ describes.
+file, use ``crc(screenshot)``, as `crc`_ describes.
 
 .. code-block:: text
 
@@ -922,37 +930,38 @@ Expressions
    * - Expression
      - What it is
    * - ``lives``
-     - A symbol of the program.
+     - A name in the program, which is an address.
+   * - ``val(lives)``
+     - The value of a variable that has a type.
    * - ``uint8(<address>)``
      - A number in memory, of 8 to 64 bits.
    * - ``uint8(<address>, <count>)``
      - A list of numbers in memory.
    * - ``uint8(xram(<address>))``
      - A number in XRAM.
-   * - ``.stdout``, ``.stderr``, ``.console``
+   * - ``stdout``, ``stderr``, ``console``
      - What the program printed.
-   * - ``.clipboard``
+   * - ``clipboard``
      - The text on the clipboard.
-   * - ``.status``
+   * - ``status``
      - The registers of the 6502, the exit code, and more.
-   * - ``.keyboard``
+   * - ``keyboard``
      - The keys that are down.
-   * - ``.pad[0]``
-     - A gamepad, from ``.pad[0]`` to ``.pad[3]``.
-   * - ``.mouse``
+   * - ``gamepad[0]``
+     - A gamepad, from ``gamepad[0]`` to ``gamepad[3]``.
+   * - ``mouse``
      - The mouse.
-   * - ``.tablet``
+   * - ``tablet``
      - The pointer and touch.
    * - ``crc(<value>)``
      - The CRC-32 of a value.
+   * - ``len(<value>)``, ``hex(<number>)``
+     - The number of elements, and a number as hexadecimal text.
 
-The words with a dot in front are the parts of the machine. The dot keeps them
-apart from the names in your program.
-
-The `operators <Operators_>`_ are those of Python, as in ``uint8(lives) * 2 +
-1`` and ``"error" in .stdout``. ``=`` changes memory, a register, or a device,
-and so do ``+=``, ``-=``, ``*=``, ``//=``, ``%=``, ``&=``, ``|=``, ``^=``,
-``<<=``, and ``>>=``.
+The `operators <Operators_>`_ are those of Python, as in ``val(lives) * 2 + 1``
+and ``"error" in stdout``. ``=`` changes memory, a register, or a device, and
+so do ``+=``, ``-=``, ``*=``, ``//=``, ``%=``, ``&=``, ``|=``, ``^=``, ``<<=``,
+and ``>>=``.
 
 .. _emu-symbols:
 
@@ -966,47 +975,75 @@ reads them from the ELF file beside the ROM, such as ``hello.elf`` for
 ``hello.rp6502``. A project made with the :doc:`sdk` writes that file with
 every build, and so does :doc:`rp6asm`.
 
-The symbol of a variable, a function, or a label is its address, and a
-constant is its number. So ``lives == 3`` asks whether the variable is at
-address 3, and ``uint8(lives) == 3`` asks whether it holds a 3.
-
-A symbol alone on a line shows what is known about it. For a C program built
-with llvm-mos, that is the address, the type, and the value:
+A name alone on a line shows all that is known about it. This is a variable
+with the value 3:
 
 .. code-block:: text
 
   lives
-  {"address": 1253, "type": "uint8", "value": 3}
+  {"addr": 1253, "size": 1, "type": "uint8", "val": 3, "overlay": null}
 
-So does a variable of an :doc:`rp6asm` program that has one of the :ref:`types
-<rp6asm-types>`, such as ``int16``. Without a type, and for cc65, a variable
-shows its address and its size, as in ``{"address": 1253, "size": 1, "type":
-null}``. A label of code shows its address, and a symbol in XRAM or in an
-overlay also shows where it is.
+Anywhere else, the name of a variable, a function, or a label is its address,
+and the name of a constant is its number. So ``lives == 3`` asks whether the
+variable is at address 3, and ``val(lives) == 3`` asks whether it holds a 3.
+
+These functions take a name and give one of the things that the line above
+shows:
 
 .. list-table::
    :widths: 30 70
    :header-rows: 1
 
-   * - Expression
-     - What it is
-   * - ``player.x``
-     - The address of the member ``x`` of the struct ``player``.
-   * - ``player_t.x``
-     - How many bytes ``x`` is from the start of a ``player_t``.
-   * - ``player_t.size``
-     - The size of a ``player_t``, in bytes.
-   * - ``sizeof(scores)``
-     - The size of ``scores``, in bytes.
-   * - ``countof(scores)``
-     - The number of elements in the array ``scores``. In assembly, it needs a
-       type, as in ``.res uint8 * 4``.
+   * - Function
+     - What it gives
+   * - ``val(lives)``
+     - The value, as its type says. A struct is a ``dict`` of its fields, and an
+       array is a list. ``val(lives) = 5`` changes it.
+   * - ``addr(lives)``
+     - The address.
+   * - ``size(lives)``
+     - The number of bytes.
+   * - ``type(lives)``
+     - The type, such as ``"uint8"`` or ``"Player"``.
+   * - ``overlay(lives)``
+     - The name of the overlay that it is in, or ``None``.
 
-A name without a dot in front is always from your program, so ``mouse`` is a
-variable of yours, and ``.mouse`` is the mouse. `Lines`_ shows what to write
-for a symbol with the name of a command. When two C files have a ``static``
-variable or a ``#define`` of the same name, a line that uses it fails, and the
-message lists the files. Give one of them another name.
+Every variable of a C program built with llvm-mos has a type. In an
+:doc:`rp6asm` program, a variable has one when the source gives it one of the
+:ref:`types <rp6asm-types>`, such as ``int16``. For a variable without a type,
+and for cc65, ``val()`` is an error. Say how to read it, as in
+``uint8(lives)``.
+
+A field of a struct and an element of an array have addresses too, so
+everything that takes a name takes them:
+
+.. code-block:: text
+
+  val(player.x)             # a field
+  val(scores[0])            # the first element
+  val(scores[-1])           # the last one
+  val(balls[2].speed) = 5   # a field of the third ball
+  len(scores)               # the number of elements
+
+The segments, the regions, and the overlays of an RP6ASM program are names as
+well. Their type is ``"segment"``, ``"region"``, or ``"overlay"``:
+
+.. code-block:: text
+
+  CODE
+  {"addr": 512, "size": 133, "type": "segment", "val": null, "overlay": null}
+
+With the name of a struct, ``Player.x`` is how many bytes ``x`` is from the
+start of a ``Player``, and ``Player.size`` is the size of one.
+
+A variable of yours can have the name of a part of the machine, such as
+``mouse``. ``mouse.left = 1`` is then still the mouse. In the parentheses of
+``val()``, ``uint8()``, and the other functions that take a name, ``mouse`` is
+your variable. `Lines`_ shows what to write for a name that is also a command.
+
+When two C files have a ``static`` variable or a ``#define`` of the same name,
+a line that uses it fails, and the message lists the files. Give one of them
+another name.
 
 A cc65 program has no names for the members of a struct. A compiler that
 optimizes can leave a variable out, or keep it in another form, and then a
@@ -1015,46 +1052,45 @@ line that uses the variable fails with a message that says so.
 Memory
 ^^^^^^
 
+``val()`` reads a variable as its type says. To read any bytes, in any way,
+say what they are:
+
 .. list-table::
    :widths: 45 55
    :header-rows: 1
 
    * - Expression
      - What it is
-   * - ``uint8(lives)``
-     - The byte at the address of ``lives``.
-   * - ``int16($0200)``
-     - A signed 16-bit number.
-   * - ``uint16(scores, 8)``
+   * - ``uint8($0200)``
+     - The byte at $0200.
+   * - ``int16(speed)``
+     - A signed 16-bit number, at the address of ``speed``.
+   * - ``uint16(table, 8)``
      - A list of 8 numbers.
-   * - ``uint8(xram(XRAM_PSG), 32)``
+   * - ``uint8(xram($C400), 32)``
      - A list of 32 bytes in XRAM.
-   * - ``uint8(lives) = 99``,
-       ``uint8(lives) -= 1``
+   * - ``uint8($0200) = 99``,
+       ``uint8($0200) -= 1``
      - Changes the number.
    * - ``uint8(board) = [1, 2, 0]``
      - Changes three numbers, from the address of ``board`` up.
 
 The types are ``uint8``, ``uint16``, ``uint24``, and so on to ``uint64``, and
 ``int8`` to ``int64`` for signed numbers. The name has the number of bits. In
-memory, the low byte comes first.
+memory, the low byte comes first. The type says how to read memory and converts
+nothing: ``uint32()`` of a variable of two bytes reads the two bytes after it
+too.
 
-An address counts bytes, so element 3 of a ``uint16_t`` array is
-``uint16(scores + 3 * 2)``, or ``uint16(scores, 8)[3]``. To change an element,
-assign to its address, as in ``uint16(scores + 3 * 2) = 100``.
+A name needs nothing in front, whether it is in RAM, in XRAM, or in an
+:ref:`overlay <rp6asm-overlays>`. What is in an overlay is an error while the
+overlay is not loaded. A number is an address in the memory of the 6502, and
+``xram(<number>)`` is that address in XRAM. For an address in an overlay, count
+from a name of the overlay, as in ``uint8(castle.start + 2)``. An assignment
+changes memory and triggers no register, so it does not change a sound that is
+playing. `peek and poke`_ read and write the way the 6502 does.
 
-A symbol needs nothing in front, whether it is in RAM, in XRAM, or in an
-:ref:`overlay <rp6asm-overlays>`, as in ``uint16(scores)``. A symbol of an
-overlay is an error while its overlay is not loaded. A number is an address
-in the memory of the 6502, as in ``uint8($0200)``. ``xram(<number>)`` is that
-address in XRAM, as in ``uint8(xram($C400))``. For an address in an overlay,
-count from a symbol of the overlay, as in ``uint8(castle.start + 2)``.
-
-An assignment changes memory and triggers no register, so it does not change
-a sound that is playing. `peek and poke`_ read and write the way the 6502 does.
-
-.stdout, .stderr, and .console
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+stdout, stderr, and console
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. list-table::
    :widths: 25 75
@@ -1062,17 +1098,17 @@ a sound that is playing. `peek and poke`_ read and write the way the 6502 does.
 
    * - Expression
      - What it is
-   * - ``.stdout``
+   * - ``stdout``
      - What the program wrote to ``stdout``.
-   * - ``.stderr``
+   * - ``stderr``
      - What the program wrote to ``stderr``.
-   * - ``.console``
+   * - ``console``
      - Everything the console outputs: ``stdout`` and ``stderr``, with a
        carriage return before each newline, the line editor's echo of what is
        typed, and the messages of the system. Text gets here a little after
        ``stdout``, as the machine sends it.
 
-What a script types is in ``.console`` and not in ``.stdout``.
+What a script types is in ``console`` and not in ``stdout``.
 
 Text is used up as a script finds it. When ``wait`` or ``expect`` finds a text,
 by itself or with ``in``, everything up to the end of that text is gone, and
@@ -1084,11 +1120,11 @@ waits for the program to print "Ready" again. ``not in`` uses nothing up.
   wait "Would you like instructions?"
   input "no" enter
   wait "end of a road"
-  expect "error" not in .stderr
+  expect "error" not in stderr
 
 A stream alone on a line shows all of its text and uses it up. An expression
-with more in it, such as ``.stdout[-20:]`` for the last 20 characters, uses
-nothing up. ``.stdout = ""`` throws the text away. The three streams are used
+with more in it, such as ``stdout[-20:]`` for the last 20 characters, uses
+nothing up. ``stdout = ""`` throws the text away. The three streams are used
 up separately.
 
 A stream keeps the text that nothing has used. When that gets larger than 64
@@ -1097,15 +1133,15 @@ KB, all but the last 4 KB is thrown away.
 Text is Unicode, so ``expect "café"`` finds the word in any code page that has
 an é.
 
-.clipboard
-^^^^^^^^^^
+clipboard
+^^^^^^^^^
 
-``.clipboard`` is the text on the clipboard of the VGA terminal, where
+``clipboard`` is the text on the clipboard of the VGA terminal, where
 Ctrl-Shift-C copies and Ctrl-Shift-V pastes. This pastes a line into BASIC:
 
 .. code-block:: text
 
-  .clipboard = "PRINT 6*7"
+  clipboard = "PRINT 6*7"
   input v+ctrl+shift enter
   wait "42"
 
@@ -1113,12 +1149,12 @@ A script in a file or from a program has a clipboard of its own, so the
 clipboard of the computer does not change. In the Debug Console, an assignment
 also puts the text on the clipboard of the computer.
 
-.status
-^^^^^^^
+status
+^^^^^^
 
-``.status`` is the state of the machine: the registers of the 6502, whether the
-program runs, and its exit code. ``.status`` alone shows all the fields, and
-``.status.pc`` shows one.
+``status`` is the state of the machine: the registers of the 6502, whether the
+program runs, and its exit code. ``status`` alone shows all the fields, and
+``status.pc`` shows one.
 
 .. list-table::
    :widths: 30 70
@@ -1128,7 +1164,7 @@ program runs, and its exit code. ``.status`` alone shows all the fields, and
      - Value
    * - ``pc``, ``a``, ``x``, ``y``, ``sp``, ``p``
      - The registers of the 6502. An assignment sets one, as in
-       ``.status.a = 5``.
+       ``status.a = 5``.
    * - ``op``, ``busy``
      - The registers OP and BUSY of the RIA.
    * - ``running``
@@ -1148,8 +1184,8 @@ program runs, and its exit code. ``.status`` alone shows all the fields, and
 
 .. code-block:: text
 
-  wait .status.exit != None
-  expect .status.exit == 0
+  wait status.exit is not None
+  expect status.exit == 0
 
 ``memseed`` is there because RAM and XRAM hold unknown values until a program
 writes them. To find a program that reads memory too early, the emulator fills
@@ -1157,10 +1193,10 @@ both from a new seed on every run. To repeat a failed run, give the emulator
 ``--memseed`` and ``--seed`` with the numbers that the failure printed. The
 clock and the files on ``SAVE:`` are not repeated.
 
-.keyboard
-^^^^^^^^^
+keyboard
+^^^^^^^^
 
-``.keyboard`` has the keys that are down, for a program that reads the
+``keyboard`` has the keys that are down, for a program that reads the
 :ref:`keyboard <ria-keyboard>` to find which keys are held. To type text, use
 `input`_.
 
@@ -1170,19 +1206,19 @@ clock and the files on ``SAVE:`` are not repeated.
 
    * - Line
      - What it does
-   * - ``.keyboard.space = 1``,
-       ``.keyboard.space = 0``
+   * - ``keyboard.space = 1``,
+       ``keyboard.space = 0``
      - Holds the key down, and releases it. ``True`` and ``False`` work too.
-   * - ``.keyboard.lctrl = 1``,
-       ``.keyboard.c = 1``
+   * - ``keyboard.lctrl = 1``,
+       ``keyboard.c = 1``
      - Holds both keys down.
-   * - ``.keyboard["1"] = 1``,
-       ``.keyboard[0x2C] = 1``
+   * - ``keyboard["1"] = 1``,
+       ``keyboard[0x2C] = 1``
      - Holds down a digit key, and a key by its keycode.
-   * - ``.keyboard.caps = 1``
+   * - ``keyboard.caps = 1``
      - Turns the lock on. The locks are ``num``, ``caps``, and ``scroll``, and
        they start off.
-   * - ``.keyboard``
+   * - ``keyboard``
      - Shows the keys that are down and the locks that are on, such as
        ``{"space": true, "num": true}``.
 
@@ -1191,14 +1227,14 @@ while it runs, so a script in a file needs a ``run`` or a ``wait`` in between:
 
 .. code-block:: text
 
-  .keyboard.space = 1
+  keyboard.space = 1
   run 2
-  .keyboard.space = 0
+  keyboard.space = 0
 
-``.keyboard`` and ``input`` take the same names. Letters are ``a`` to ``z``,
+``keyboard`` and ``input`` take the same names. Letters are ``a`` to ``z``,
 digits are ``0`` to ``9``, function keys are ``f1`` to ``f12``, and keypad
 digits are ``kp0`` to ``kp9``. For the keyboard, a digit is written
-``.keyboard["0"]`` to ``.keyboard["9"]``. The rest are:
+``keyboard["0"]`` to ``keyboard["9"]``. The rest are:
 
 .. list-table::
    :widths: 25 75
@@ -1228,21 +1264,21 @@ digits are ``kp0`` to ``kp9``. For the keyboard, a digit is written
 A keycode is the usage code of a key in the USB HID specification, from 4 to
 255.
 
-.pad
-^^^^
+gamepad
+^^^^^^^
 
-``.pad[0]`` to ``.pad[3]`` are the four :ref:`gamepads <ria-gamepads>`. Connect
-a gamepad before you set anything else. Set ``sticks`` for a gamepad with
-analog sticks.
+``gamepad[0]`` to ``gamepad[3]`` are the four :ref:`gamepads <ria-gamepads>`.
+Connect a gamepad before you set anything else. Set ``sticks`` for a gamepad
+with analog sticks.
 
 .. code-block:: text
 
-  .pad[0].connected = 1
-  .pad[0].sticks = 1
-  .pad[0].start = 1
+  gamepad[0].connected = 1
+  gamepad[0].sticks = 1
+  gamepad[0].start = 1
   run 2
-  .pad[0].start = 0
-  .pad[0].lx = -128          # the left stick, all the way left
+  gamepad[0].start = 0
+  gamepad[0].lx = -128          # the left stick, all the way left
 
 .. list-table::
    :widths: 35 65
@@ -1265,19 +1301,19 @@ analog sticks.
    * - ``lt rt``
      - The triggers, from 0 to 255.
 
-``.pad[0]`` alone shows only the fields that are not 0, false, or empty, and so
-do ``.keyboard``, ``.mouse``, and ``.tablet``.
+``gamepad[0]`` alone shows only the fields that are not 0, false, or empty, and
+so do ``keyboard``, ``mouse``, and ``tablet``.
 
-.mouse
-^^^^^^
+mouse
+^^^^^
 
-``.mouse`` moves the :ref:`mouse <ria-mouse>` and presses its buttons. A mouse
+``mouse`` moves the :ref:`mouse <ria-mouse>` and presses its buttons. A mouse
 reports how far it moved, so a script adds to ``x`` and ``y``.
 
 .. code-block:: text
 
-  .mouse.x += 10             # move right by 10
-  .mouse.left = 1
+  mouse.x += 10             # move right by 10
+  mouse.left = 1
 
 .. list-table::
    :widths: 35 65
@@ -1290,18 +1326,18 @@ reports how far it moved, so a script adds to ``x`` and ``y``.
    * - ``left right middle back forward``
      - The buttons.
 
-.tablet
-^^^^^^^
+tablet
+^^^^^^
 
-``.tablet`` moves the :ref:`tablet <ria-tablet>`, a pointer that has a place on
+``tablet`` moves the :ref:`tablet <ria-tablet>`, a pointer that has a place on
 the canvas, and touches the screen.
 
 .. code-block:: text
 
-  .tablet.x = 160
-  .tablet.y = 120
-  .tablet.left = 1
-  .tablet.touch = [[10, 20], [30, 40]]
+  tablet.x = 160
+  tablet.y = 120
+  tablet.left = 1
+  tablet.touch = [[10, 20], [30, 40]]
 
 .. list-table::
    :widths: 35 65
@@ -1330,46 +1366,98 @@ crc
 
 ``crc(<value>)`` is the CRC-32 of a value, a number that changes when
 anything in the value does. The value is a string, memory such as
-``uint8(level, 256)``, or a list of bytes. ``crc(.screenshot)`` is the CRC-32
+``uint8(level, 256)``, or a list of bytes. ``crc(screenshot)`` is the CRC-32
 of the canvas, so a test can check a picture without a file. Show the number
 once when the picture is right, then check for that number:
 
 .. code-block:: text
 
-  crc(.screenshot)
-  expect crc(.screenshot) == 4095608525
+  crc(screenshot)
+  expect crc(screenshot) == 4095608525
   crc(uint8(xram(0), 4096))
 
 Operators
 ^^^^^^^^^
 
-Expressions are those of Python, for whole numbers, strings, lists, ``True``,
-``False``, and ``None``. They give the same result as in Python, or an error,
-with two exceptions: ``$FF`` is hex, and ``'A'`` is the number 65, as in C, so
-a string is always in double quotes. In RP6ASM, ``%1010`` is a number and ``<``
-takes the low byte. Here, binary is ``0b1010``, and the low byte of an address
-is ``scores & $FF``. For a C programmer, these are the differences:
+Expressions are a part of Python, for whole numbers, text, lists, ``True``,
+``False``, and ``None``. What is here gives the same result as in Python, and
+this is all of it. The operators at the top of the table come first:
 
-- Hex is also ``0xFF`` and ``0xFF_FF``, binary is ``0b1010``, and octal is
-  ``0o17``. ``010`` is an error.
-- The escapes are those of C, such as ``\n`` and ``\x1B``, but ``\xE9`` in a
-  string is the character é.
-- Write ``and``, ``or``, and ``not`` for ``&&``, ``||``, and ``!``. There are
-  no casts and no ``?:``.
-- ``//`` divides whole numbers. It rounds down, so ``-7 // 2`` is -4 where C
-  gives -3, and ``-7 % 2`` is 1 where C gives -1. ``/`` is an error, because it
-  makes a float in Python. ``**`` raises to a power.
-- ``| ^ &`` come before the comparisons, so ``x & 1 == 0`` means
-  ``(x & 1) == 0``.
-- ``1 < x < 5`` means ``1 < x and x < 5``.
-- ``0 or 3`` is 3, and ``2 and 3`` is 3. In C, both are 1.
-- A number that fits neither ``int64`` nor ``uint64`` is an error.
-- ``"a" in .stdout`` looks for a string in a string, and ``3 in [1, 3]`` for a
-  value in a list. ``.stdout[-20:]`` is the last 20 characters, and
-  ``uint8(board, 9)[0]`` is the first number of a list.
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
 
-There are no variables. A test that needs them is written in Python, as
-`Scripts from a Program`_ shows.
+   * - Operator
+     - What it does
+   * - ``scores[1]``, ``text[-20:]``
+     - One of a list or a text, or a part of it. The first is 0, and negative
+       numbers count from the end: -1 is the last.
+   * - ``2 ** 3``
+     - Raises to a power: 8.
+   * - ``-x``, ``~x``
+     - The negative of a number, and the number with every bit inverted.
+   * - ``*``, ``//``, ``%``
+     - Multiplies, divides, and gives the remainder. ``//`` rounds down, so
+       ``7 // 2`` is 3, and ``-7 // 2`` is -4.
+   * - ``+``, ``-``
+     - Adds and subtracts.
+   * - ``<<``, ``>>``
+     - Moves the bits to the left or to the right.
+   * - ``&``
+     - The bits that are 1 in both numbers.
+   * - ``^``
+     - The bits that are 1 in only one of them.
+   * - ``|``
+     - The bits that are 1 in either.
+   * - ``==``, ``!=``, ``<``, ``<=``, ``>``, ``>=``
+     - Compares. ``1 < x < 5`` is true when ``x`` is between the two.
+   * - ``in``, ``not in``
+     - Looks for a text in a text, or for a value in a list, as in
+       ``3 in [1, 3]``.
+   * - ``is None``, ``is not None``
+     - Whether there is no value, as in ``status.exit is None``.
+   * - ``not``
+     - True for what is false.
+   * - ``and``
+     - True when both are true.
+   * - ``or``
+     - True when at least one is true.
+
+Parentheses change the order, as in ``(1 + 2) * 3``.
+
+Values are written this way:
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Written as
+     - What it is
+   * - ``255``, ``$FF``, ``0xFF``
+     - The same number, decimal and hexadecimal.
+   * - ``0b1010``, ``0o17``
+     - A binary and an octal number.
+   * - ``'A'``
+     - The number of a character, 65, as in an assembler.
+   * - ``"Ready\n"``
+     - Text, always in double quotes. ``\n`` is a new line, ``\"`` a quote,
+       ``\\`` a backslash, and ``\x1B`` the character with that number.
+   * - ``[1, 2, 3]``
+     - A list.
+   * - ``True``, ``False``, ``None``
+     - Yes, no, and no value.
+
+``len()`` is the number of elements of a list or an array, or of characters in
+a text. ``hex(255)`` is the text ``"0xff"``.
+
+If you know Python: numbers are whole numbers of up to 64 bits, signed or
+unsigned, and there are no others. ``/`` is an error, because it makes a
+fraction. So is a result that doesn't fit in 64 bits.
+
+If you know C: ``&``, ``^``, and ``|`` come before the comparisons, so ``x & 1
+== 0`` means ``(x & 1) == 0``. The words ``and``, ``or``, and ``not`` take the
+place of ``&&``, ``||``, and ``!``. There are no variables. A test that needs
+them is written in Python, as `Scripts from a Program`_ shows.
 
 Scripts in a File
 -----------------
@@ -1389,10 +1477,10 @@ runs.
 
 .. code-block:: text
 
-  tests/start.txt:6: expected uint8(lives) == 3, got 2 == 3
+  tests/start.txt:6: expected val(lives) == 3, got 2 == 3
   PC=$034A A=$03 X=$02 Y=$01 SP=$F9 P=$07 OP=$18 BUSY=$00 RESB=1 SEED=3086780169 MEMSEED=1727826350 ROM=FS:/home/user/game/build/game.rp6502
 
-The status line has the fields of `.status`_. ``RESB`` is ``running``: 1 while
+The status line has the fields of `status`_. ``RESB`` is ``running``: 1 while
 the 6502 runs, and 0 once the program has stopped. ``EXIT`` is there once the
 program has exited.
 
@@ -1411,9 +1499,9 @@ line without a value answers ``ok null``. After a failure, the script goes on:
 .. code-block:: text
 
   wait "Press Enter"         -> ok null
-  uint8(lives)               -> ok 3
-  expect uint8(lives) == 2   -> fail "expected uint8(lives) == 2, got 3 == 2"
-    .stdout                    -> ok "\n"
+  val(lives)               -> ok 3
+  expect val(lives) == 2   -> fail "expected val(lives) == 2, got 3 == 2"
+    stdout                    -> ok "\n"
 
 Comments and empty lines get no answer. The end of stdin ends the emulator.
 
@@ -1427,8 +1515,8 @@ value of the last one, and a line that fails raises ``ScriptError``:
 
   with rp6502.Emu() as emu:
       emu('wait "Level 1"')
-      lives = emu("uint8(lives)")
-      emu(f"uint8(lives) = {lives + 1}")
+      lives = emu("val(lives)")
+      emu(f"val(lives) = {lives + 1}")
 
 :ref:`Testing <sdk-testing>` on the SDK page describes ``rp6502.Emu``, and how
 a project runs such a test. To run it by hand, put the path of the emulator in

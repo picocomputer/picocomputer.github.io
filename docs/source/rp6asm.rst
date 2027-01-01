@@ -648,7 +648,7 @@ its name, with commas between them:
        begins.
    * - ``in=main``
      - The segment is part of the region ``main``. See `Regions`_.
-   * - ``type=``
+   * - ``init=``
      - ``rom``, ``data``, or ``res``. See `What a Segment Holds`_.
    * - ``min=``
      - The lowest address where the segment can begin. It is for a segment
@@ -681,34 +681,34 @@ how many bytes it has. The program can use them as numbers, as in
 What a Segment Holds
 --------------------
 
-In a long program, it helps to see on the ``.segment`` line what is in the
-segment and how it gets into memory. ``type=`` says it:
+Some segments are in memory when the program starts, and others get there
+later. ``init=`` is a promise about it, which helps whoever reads the source:
 
 .. list-table::
    :widths: 25 75
    :header-rows: 1
 
-   * - Type
-     - What the segment holds
-   * - ``type=rom``
-     - Values. The ROM loads them before the program starts.
-   * - ``type=data``
-     - Values that the program loads itself.
-   * - ``type=res``
-     - Only room, and nothing to load.
+   * - Option
+     - What it promises
+   * - ``init=rom``
+     - The values of the segment are there when the program starts. The ROM
+       loads them.
+   * - ``init=data``
+     - The program brings the values itself.
+   * - ``init=res``
+     - There are no values, only room.
 
-You can leave it out. RP6ASM then works it out from what is in the segment:
-room is ``res``, and values are ``rom``, or ``data`` in an `overlay
-<Overlays_>`_ that the program loads. When you write it, RP6ASM checks that it
-is true.
+RP6ASM knows this about every segment, so you can leave it out. Room is
+``res``. Values are ``rom``, or ``data`` in an `overlay <Overlays_>`_ that the
+program loads. When you write it, RP6ASM stops with an error if it isn't so.
 
-``type=data`` is for a part that is not in memory at the start, such as a
-second font. The program reads it from an `asset <Assets_>`_ when it needs it,
-to the address of the segment:
+Write ``init=data`` for a part that is not in an overlay and not in memory at
+the start, such as a second font. The program reads it from an `asset
+<Assets_>`_ when it needs it, to the address of the segment:
 
 .. code-block:: rp6asm
 
-   .segment FANCY, at=$8000, type=data
+   .segment FANCY, at=$8000, init=data
    fancy:  .byte file("fancy.bin")
 
    .asset "fancy", FANCY
@@ -879,9 +879,21 @@ so X goes up by 4 from one ball to the next:
            bpl @loop
            rts
 
-``balls.speed + 2 * Ball.size`` is the speed of the third ball. With the name
-of the struct, ``Ball.speed`` is the **offset** of the field, the number of
-bytes from the start of a ball, which is 3.
+``balls[2].speed`` is the speed of the third ball. The first is ``balls[0]``,
+and ``balls[-1]`` is the last one. ``len(balls)`` is the number of balls, 8.
+They work for every array that has a type, such as ``scores: .res uint16 *
+10``:
+
+.. code-block:: rp6asm
+
+           lda scores[3]           ; the fourth score, low byte
+           ldx #len(scores)
+
+The number in the brackets must be known when the program is assembled. To pick
+an element while it runs, use X, as above.
+
+With the name of the struct, ``Ball.speed`` is the **offset** of the field, the
+number of bytes from the start of a ball, which is 3.
 
 A field can be a struct too, as the ball of this player is. The player also has
 a score of two bytes, and the program sometimes needs only one of them. In a
@@ -1927,7 +1939,7 @@ order in which they first appear in the source:
 
    .segment CODE, in=main
    .segment TABLES, in=main
-   .segment BUFFERS, in=main, type=res
+   .segment BUFFERS, in=main, init=res
 
 These are the options of a region:
 
@@ -2245,9 +2257,9 @@ extended RAM. ``-m`` shows the region in the table of extended RAM:
    XRAM          bytes    left
    $0000-$BFFF   49152          (free)
    $C000-$C3FF    1024       0  sprites, a region
-   $C000-$C3FF    1024       0    people, an overlay, data 1024 + res 0, in the asset "people"
+   $C000-$C3FF    1024       0    people, an overlay, data 1024 + res 0, init=data, in the asset "people"
    $C000-$C3FF    1024              IMAGES, data
-   $C000-$C1FF     512     512    animals, an overlay, data 512 + res 0, in the asset "animals"
+   $C000-$C1FF     512     512    animals, an overlay, data 512 + res 0, init=data, in the asset "animals"
    $C000-$C1FF     512              IMAGES, data
    $C400-$FFFF   15360          (free)
 
@@ -2314,9 +2326,9 @@ several things are in memory at once, such as a level and its music:
    * - ``loaded=``, ``is=``
      - The byte that says whether the overlay is in memory. See `The
        Sentinel`_.
-   * - ``type=rom``
-     - The overlay is in memory when the program starts. See `Overlays in
-       Memory at the Start`_.
+   * - ``init=``
+     - A promise about all the values in the overlay. See `Overlays in Memory at
+       the Start`_.
    * - ``with=``
      - What the overlay comes with. See `Overlays That Come with Another`_.
 
@@ -2364,17 +2376,17 @@ begins, and the castle and the cave still take turns at the first address of
 .. code-block:: text
 
    $4000-$43FF    1024     377  level, a region
-   $4000-$4022      35     377    castle, an overlay, data 34 + res 1, in COPIES
+   $4000-$4022      35     377    castle, an overlay, data 34 + res 1, init=data, in COPIES
    $4000-$4021      34              ROOM, data
    $4022-$4022       1              THINGS, res
-   $4000-$401E      31     381    cave, an overlay, data 31 + res 0, in COPIES
+   $4000-$401E      31     381    cave, an overlay, data 31 + res 0, init=data, in COPIES
    $4000-$401E      31              ROOM, data
-   $419C-$41FF     100     377    effects, an overlay, data 100 + res 0, in the asset "effects"
+   $419C-$41FF     100     377    effects, an overlay, data 100 + res 0, init=data, in the asset "effects"
    $419C-$41FF     100              NOTES, data
    $4200-$43FF     512     212    songs, a region
-   $4200-$432B     300     212      march, an overlay, data 300 + res 0, in the asset "march"
+   $4200-$432B     300     212      march, an overlay, data 300 + res 0, init=data, in the asset "march"
    $4200-$432B     300                NOTES, data
-   $4200-$42C7     200     312      waltz, an overlay, data 200 + res 0, in the asset "waltz"
+   $4200-$42C7     200     312      waltz, an overlay, data 200 + res 0, init=data, in the asset "waltz"
    $4200-$42C7     200                NOTES, data
 
 The Sentinel
@@ -2407,23 +2419,31 @@ Overlays in Memory at the Start
 -------------------------------
 
 Some code runs only once, when the program starts, such as the title screen of
-a game. It can use the memory where the first level goes later. ``type=rom``
-says that the ROM loads an overlay before the program starts, at the place
-where it runs:
+a game. It can use the memory where the first level goes later. ``init=rom``
+promises that the values of an overlay are there when the program starts, so
+the ROM loads them to the place where the overlay runs:
 
 .. code-block:: rp6asm
 
-   .overlay title, in=level, type=rom
+   .overlay title, in=level, init=rom
    .segment ROOM
-   run:    write_xstack "The title\r\n", #STDOUT
+   run:    stz blinks
+           write_xstack "The title\r\n", #STDOUT
            rts
+   .segment THINGS
+   blinks: .res uint8
    .end
 
    .segment CODE
    reset:  jsr title.run           ; it is there already
 
-Only one of the overlays that take turns at a place can have ``type=rom``. To
-load the title again later, put it in an ``.asset`` as well.
+The promise is about every value in the overlay. Room has no values, so an
+overlay with variables can promise it too. When the ROM loads only a part of an
+overlay, and the program brings the rest, write ``init=rom`` after the segments
+that are there at the start, and not after the overlay.
+
+Only one of the overlays that take turns at a place can be there at the start.
+To load the title again later, put it in an ``.asset`` as well.
 
 
 Overlays in an Overlay
@@ -2443,7 +2463,7 @@ with a game:
    .segment LOADER, end=$FF00              ; always there
 
    .overlay game, loaded=playing
-   .segment VARIABLES, at=$00, type=res
+   .segment VARIABLES, at=$00, init=res
    .region  level, at=$4000, size=$0400
    .region  main, end=LOADER.start, holds=(CODE, TABLES)
 
@@ -2576,7 +2596,7 @@ and one of them is in memory at a time:
    .include "rp6asm.inc"
 
    ; ---- always there
-   .segment ZEROPAGE, at=$00, type=res
+   .segment ZEROPAGE, at=$00, init=res
    .region  main, at=$0200, max=place.start, holds=(CODE, RP6ASM)
 
    ; ---- the place where the player is
@@ -2656,9 +2676,9 @@ has its bytes:
    $0285-$0320     156            RP6ASM, rom
    $0321-$3FFF   15583          (free)
    $4000-$41FF     512     481  place, a region
-   $4000-$401E      31     481    forest, an overlay, data 31 + res 0, there while here = 1, in the asset "forest"
+   $4000-$401E      31     481    forest, an overlay, data 31 + res 0, there while here = 1, init=data, in the asset "forest"
    $4000-$401E      31              ROOM, data
-   $4000-$401E      31     481    tower, an overlay, data 31 + res 0, there while here = 2, in the asset "tower"
+   $4000-$401E      31     481    tower, an overlay, data 31 + res 0, there while here = 2, init=data, in the asset "tower"
    $4000-$401E      31              ROOM, data
    $4200-$FEFF   48384          (free)
 
@@ -2692,10 +2712,10 @@ that keeps its `Overlays`_ in extended RAM:
    $023B-$026C      50          RP6ASM, rom
    $026D-$3FFF   15763          (free)
    $4000-$43FF    1024     989  level, a region
-   $4000-$4022      35     989    castle, an overlay, data 34 + res 1, in COPIES
+   $4000-$4022      35     989    castle, an overlay, data 34 + res 1, init=data, in COPIES
    $4000-$4021      34              ROOM, data
    $4022-$4022       1              THINGS, res
-   $4000-$401E      31     993    cave, an overlay, data 31 + res 0, in COPIES
+   $4000-$401E      31     993    cave, an overlay, data 31 + res 0, init=data, in COPIES
    $4000-$401E      31              ROOM, data
    $4400-$FEFF   47872          (free)
 
@@ -2708,8 +2728,8 @@ regions and overlays inside it. The column ``left`` shows how many bytes
 something can still grow before it reaches its limit. After the name of an
 overlay are its ``.data`` and ``.res``, and where its bytes are kept. An
 overlay with a `sentinel <The Sentinel_>`_ has it there too, as in ``there
-while current = 1``. An overlay with ``type=rom`` has ``rom``, and one with
-``with=`` has what it comes with, as in ``with CODE``.
+while current = 1``. When all its values get there in the same way, ``init=``
+says how. One with ``with=`` has what it comes with, as in ``with CODE``.
 
 A segment named ``org_`` and an address is one that ``.org`` began, as `Fixed
 Addresses`_ describes, or has the lines that come before any ``.segment``. `The
@@ -3072,14 +3092,14 @@ runs the program:
        emu("""
            run to main
            call double 21
-           expect .status.a == 42
+           expect status.a == 42
        """)
 
    def test_counts(emu):
        emu("run to main")
-       assert emu("uint8(score)") == 0
+       assert emu("val(score)") == 0
        emu("run 1")
-       assert emu("uint8(score)") != 0
+       assert emu("val(score)") != 0
 
 The lines between the ``"""`` are an :ref:`emulator script <emu-scripting>`.
 ``call double 21`` runs the subroutine with 21 in A. Two more numbers after it
@@ -3102,7 +3122,7 @@ place of ``== 0`` in ``test_counts``, that is:
 
 .. code-block:: text
 
-   score.asm:21: error: expected emu("uint8(score)") == 1, got 0 == 1
+   score.asm:21: error: expected emu("val(score)") == 1, got 0 == 1
    PC=$0203 A=$00 X=$00 Y=$00 SP=$FD P=$06 OP=$00 BUSY=$00 RESB=1 SEED=...
 
 A test with the parameter ``rom`` gets the path of the ROM in place of an
@@ -3136,12 +3156,13 @@ emulator page describes the debugger. For an RP6ASM program:
   label that has data. The data shows in the form that the source gives it:
   bytes for ``.byte``, 16-bit numbers for ``.word``, a number for a type such
   as ``int16``, and the fields of a struct.
-- In a watch and in the condition of a breakpoint, a label is the value at its
-  address, as in ``lives == 0``.
+- Watches, and the conditions of breakpoints, are written in the :ref:`script
+  language <emu-scripting>` of the emulator. A label is an address there, as it
+  is in the source, and ``val(lives) == 0`` asks about the number at it.
 - A breakpoint can be set in an `overlay <Overlays_>`_ before the program
   loads it.
 - :ref:`The Debug Console <emu-debug-console>` reads and changes the machine
-  while the program runs, with lines such as ``uint8(lives) = 99`` and
+  while the program runs, with lines such as ``val(lives) = 99`` and
   ``run to draw_score``.
 
 
@@ -3286,6 +3307,8 @@ Index
      - `Text`_, `Values from Python`_
    * - ``\n``, escape sequence
      - `Text`_
+   * - ``[ ]``, an element or a list
+     - `Structs`_, `Lists`_
    * - ``{ }``
      - `Macros`_
    * - ``a:``, ``z:``
@@ -3361,6 +3384,8 @@ Index
      - `Placing a Segment`_, `A Region in a Region`_, `Overlays`_
    * - ``.include``
      - `Programs in Several Files`_
+   * - ``init=``
+     - `What a Segment Holds`_, `Overlays in Memory at the Start`_
    * - interrupt, ``rti``
      - `Interrupts and Vectors`_
    * - ``is=``
@@ -3369,6 +3394,8 @@ Index
      - `Branches`_
    * - ``-l``, listing, ``+`` after the cycles
      - `Counting Cycles`_
+   * - ``len()``
+     - `Structs`_, `Numbers and Expressions`_
    * - library
      - `Libraries`_
    * - ``loaded=``, sentinel
@@ -3459,8 +3486,6 @@ Index
      - `Private Names`_
    * - ``.weak``
      - `Defaults`_
-   * - ``type=``
-     - `What a Segment Holds`_, `Overlays in Memory at the Start`_
    * - ``with=``
      - `Overlays That Come with Another`_
    * - ``.word``
