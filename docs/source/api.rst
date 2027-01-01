@@ -2053,7 +2053,7 @@ XRAM Transfers
 passing it through 6502 RAM. They work like DMA: start a transfer, and
 the 6502 is free to do other work while it runs.
 
-An :doc:`pico` moves up to 800 KB per second, and most other machines are
+An :doc:`pico` moves up to 1 MB per second, and most other machines are
 faster. Even well below that speed, all 64 KB of XRAM loads several times
 per second, with no wait states for the 6502. READ_XRAM and WRITE_XRAM
 are why the Picocomputer 6502 has no paged memory: data moves between

@@ -45,18 +45,8 @@ Save this as ``hello.asm`` in the directory of a project:
 
    .include "rp6asm.inc"
 
-   reset:  ldx #0
-   loop:   lda message,x
-           beq done
-   wait:   bit RIA_READY       ; bit 7 set: ready to send
-           bpl wait
-           sta RIA_TX
-           inx
-           bne loop
-   done:   ria_exit #0
-
-   message:
-           .byte "Hello, world!", $0D, $0A, 0
+   reset:  write_xstack "Hello, world!\r\n", #STDOUT
+           ria_exit #0
 
 Assemble it, then run it in the :doc:`emu`:
 
@@ -72,20 +62,22 @@ Projects`_ shows how to build a project instead, so that F5 in VS Code
 assembles the program and debugs it.
 
 The program starts at the label ``reset``. ``.include`` brings in
-``rp6asm.inc``, which has the names of the Picocomputer. Two of them are
-RIA_READY and RIA_TX, :ref:`registers of the RIA <ria-uart>`. Bit 7 of
-RIA_READY is set when the console can take a character. The program waits for
-that, and then stores the character in RIA_TX. After the last one,
-``ria_exit`` makes the :doc:`API call <api>` that ends the program, with the
-exit code 0.
+``rp6asm.inc``, which has the names of the Picocomputer and a **macro** for
+every :doc:`API call <api>`. A macro is a line that stands for several
+instructions. ``write_xstack`` is the API call that writes to a file, and
+``STDOUT`` is the standard output of the program, which goes to the console.
+The macro puts the text on the :ref:`XSTACK <api-call>`, where API calls take
+their data, and the RIA writes it from there. ``\r\n`` ends the line on the
+console. ``ria_exit`` is the API call that ends the program, with the exit
+code 0. `API Calls`_ has more about these macros.
 
 When the source has a mistake, RP6ASM writes no ROM. It prints the file, the
 line, and the column of each mistake:
 
 .. code-block:: text
 
-   hello.asm:6:9: error: unknown instruction 'lad'
-   hello.asm:12:13: error: symbol 'lop' is not defined
+   hello.asm:5:44: error: symbol 'STDOT' is not defined
+   hello.asm:6:9: error: unknown instruction 'ria_exti'
 
 On this page, an example with a file name above it is a whole program. The
 others are parts of a program, and use labels that the rest of it would
