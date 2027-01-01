@@ -1714,7 +1714,7 @@ writes at most once every millisecond, so that third read is clean.
 
    .. code-block:: rp6asm
 
-      .segment BUFFERS, bss
+      .segment BUFFERS, type=bss
       tablet: .bss tablet_pointer_t
 
       .segment CODE

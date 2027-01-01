@@ -760,7 +760,7 @@ A type marked ``/* layout */`` is a block that goes in
       .end
 
       .xram
-      .segment KEYBOARD, bss
+      .segment KEYBOARD, type=bss
       XRAM_KEYBOARD: .bss keyboard_t
       .end
 

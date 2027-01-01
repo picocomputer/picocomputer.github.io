@@ -856,7 +856,7 @@ STAT
                  xstack_pop entry, #f_stat_t.size
                  lda entry.fsize         ; the low byte of the size
 
-         .segment BUFFERS, bss
+         .segment BUFFERS, type=bss
          entry:  .bss f_stat_t
 
    :Operation: RIA_OP_STAT 0x1F

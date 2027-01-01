@@ -407,10 +407,10 @@ it:
    .segment TABLES
    squares: .byte 0, 1, 4, 9, 16, 25
 
-   .segment SCREEN, bss
+   .segment SCREEN, type=bss
    screen: .bss 1200
 
-You choose the names. ``bss`` and ``.bss`` are for variables, as `Room for
+You choose the names. ``type=bss`` and ``.bss`` are for variables, as `Room for
 Variables`_ describes. A name that was used before goes back to its segment,
 and the lines that follow are added to its end. This way, a table can be next
 to the subroutine that uses it, and still go in ``TABLES``.
@@ -441,16 +441,16 @@ bytes, from $0100 to $01FF. RAM ends just before $FF00, as the :ref:`memory map
 Room for Variables
 ------------------
 
-A segment with ``bss`` is for variables, and ``.bss`` makes room for them: 1200
-bytes for ``screen``. The segment isn't in the ROM, so its bytes have unknown
-values when the program starts, and the program stores the first values itself.
-``.byte`` and ``.res`` put bytes in the ROM, so they go in the other segments.
-The name is from early assemblers, where it stood for "block started by
-symbol".
+A segment with ``type=bss`` is for variables, and ``.bss`` makes room for them:
+1200 bytes for ``screen``. The segment isn't in the ROM, so its bytes have
+unknown values when the program starts, and the program stores the first values
+itself. ``.byte`` and ``.res`` put bytes in the ROM, so they go in the other
+segments. The name is from early assemblers, where it stood for "block started
+by symbol".
 
-A large buffer is best in a segment with ``bss``, because the ROM stays small.
-Segments with ``bss`` that have no address and no region go in memory after
-all the others.
+A large buffer is best in a segment with ``type=bss``, because the ROM stays
+small. Segments with ``type=bss`` that have no address and no region go in
+memory after all the others.
 
 
 Zero Page
@@ -462,7 +462,7 @@ of zero page:
 
 .. code-block:: rp6asm
 
-   .segment ZEROPAGE, at=$00, bss
+   .segment ZEROPAGE, at=$00, type=bss
    pointer: .bss 2
    lives:  .bss 1
 
@@ -573,9 +573,13 @@ its name, with commas between them:
        begins.
    * - ``in=main``
      - The segment is part of the region ``main``. See `Regions`_.
-   * - ``bss``
+   * - ``type=bss``
      - The segment is for variables that ``.bss`` makes room for, and isn't in
        the ROM.
+   * - ``type=rom``
+     - The segment is in memory when the program starts. A segment with bytes
+       that is in no overlay is loaded that way already. See `Overlays in
+       Memory at the Start`_.
    * - ``min=``
      - The lowest address where the segment can begin. It is for a segment
        with ``end=``, which begins at a lower address when it gets longer.
@@ -744,7 +748,7 @@ that a game knows about a ball. The variables in it are its **fields**:
    speed:  .res 1
    .end
 
-   .segment ZEROPAGE, at=$00, bss
+   .segment ZEROPAGE, at=$00, type=bss
    ball:   .bss Ball
 
    .segment CODE
@@ -1115,7 +1119,7 @@ between them. This program reads the last 10 bytes of a file into ``scores``:
 
    .include "rp6asm.inc"
 
-   .segment VARIABLES, bss
+   .segment VARIABLES, type=bss
    fd:     .bss 1
    scores: .bss 10
 
@@ -1236,7 +1240,7 @@ a time. This gets the size of a file:
            xstack_pop entry, #f_stat_t.size
            lda entry.fsize
 
-   .segment BUFFERS, bss
+   .segment BUFFERS, type=bss
    entry:  .bss f_stat_t
 
 
@@ -1339,7 +1343,7 @@ takes the same options as one in RAM. The lines of ``picture.asm`` have no
 names ``org_0000``.
 
 The keyboard needs 32 bytes, one bit for each key, and the RIA fills them in.
-Nothing is loaded there, so they go in a segment with ``bss``:
+Nothing is loaded there, so they go in a segment with ``type=bss``:
 
 .. code-block:: rp6asm
 
@@ -1348,20 +1352,20 @@ Nothing is loaded there, so they go in a segment with ``bss``:
    .end
 
    .xram
-   .segment KEYBOARD, bss
+   .segment KEYBOARD, type=bss
    keyboard: .bss keyboard_t
    .end
 
            xreg 0, 0, 0, keyboard
 
-A segment that isn't ``bss`` is in the ROM, and is loaded before the program
-starts. ``at=`` gives a segment its address. A segment without an address goes
-in the first free space of extended RAM, from $0000 on:
+A segment that isn't ``type=bss`` is in the ROM, and is loaded before the
+program starts. ``at=`` gives a segment its address. A segment without an
+address goes in the first free space of extended RAM, from $0000 on:
 
 .. code-block:: rp6asm
 
    .xram
-   .segment SPRITES, at=$8000, bss
+   .segment SPRITES, at=$8000, type=bss
    sprites: .bss 2048
    .end
 
@@ -1399,7 +1403,7 @@ the files to load. In assembly, ``.xram`` does both:
    * - C and CMake
      - RP6ASM
    * - ``keyboard_t keyboard;`` in ``xram_layout_t``
-     - ``keyboard: .bss keyboard_t`` in a segment with ``bss``
+     - ``keyboard: .bss keyboard_t`` in a segment with ``type=bss``
    * - ``offsetof(xram_layout_t, keyboard)``
      - ``keyboard``
    * - ``rp6502_asset(hello XRAM(XRAM_LOGO) logo.bin)``
@@ -1464,13 +1468,13 @@ A program opens the second asset as ``ROM:level2``. This program reads the map,
 
    .asset "level2", file("level2.bin")
 
-   .segment ZEROPAGE, at=$00, bss
+   .segment ZEROPAGE, at=$00, type=bss
    fd:     .bss 1
 
    TILES = 40 * 30
 
    .xram
-   .segment MAP, bss
+   .segment MAP, type=bss
    tiles:  .bss TILES
    .end
 
@@ -1497,10 +1501,10 @@ is a map of the memory of the program:
 
    .region main, at=$0200, max=$8000, holds=(CODE, TABLES, BUFFERS)
 
-   .segment ZEROPAGE, at=$00, bss
+   .segment ZEROPAGE, at=$00, type=bss
    number: .bss 1
 
-   .segment BUFFERS, bss
+   .segment BUFFERS, type=bss
    screen: .bss 1200
 
    .segment TABLES
@@ -1540,7 +1544,7 @@ order in which they first appear in the source:
 
    .segment CODE, in=main
    .segment TABLES, in=main
-   .segment BUFFERS, in=main, bss
+   .segment BUFFERS, in=main, type=bss
 
 These are the options of a region:
 
@@ -1593,7 +1597,7 @@ it is:
    .segment ROUTINES
    play:   inc playing
            rts
-   .segment STATE, bss
+   .segment STATE, type=bss
    playing: .bss 1
 
 
@@ -1647,7 +1651,7 @@ of only one level at a time, so its levels can be overlays:
    run:    stz doors
            write_xstack "The castle\r\n", #STDOUT
            rts
-   .segment THINGS, bss
+   .segment THINGS, type=bss
    doors:  .bss 1
    .end
 
@@ -1658,11 +1662,10 @@ of only one level at a time, so its levels can be overlays:
    .end
 
 The lines from ``.overlay`` to its ``.end`` are the overlay. Its segments and
-its labels are its own, so the castle and the cave both have a segment
-``ROOM`` and a label ``run``. The segments of an overlay go in memory in the
-order in which they first appear, and those with ``bss`` are all first or all
-last. Bytes or labels before the first ``.segment`` of an overlay are an
-error.
+its labels are its own, so the castle and the cave both have a segment ``ROOM``
+and a label ``run``. The segments of an overlay go in memory in the order in
+which they first appear, and those with ``type=bss`` are all first or all last.
+Bytes or labels before the first ``.segment`` of an overlay are an error.
 
 ``in=`` is the region where the overlay runs. Both overlays begin at the first
 address of the region, because only one of them is there at a time. They take
@@ -1673,13 +1676,14 @@ overlay and a dot go before them: ``castle.run`` and ``cave.run``. A name that
 the overlay doesn't have is looked for outside it, so an overlay can use the
 labels of the rest of the program.
 
-An overlay is not in the region when the program starts. The program copies it
-there when it needs it. So that there is something to copy, the source has to
-say where the bytes of the overlay go. After ``.byte`` or in an ``.asset``, the
-name of an overlay stands for its bytes. `Overlays in Extended RAM`_ and
-`Overlays in Files`_ show both.
+An overlay is not in memory when the program starts, unless it says
+``type=rom``, as `Overlays in Memory at the Start`_ describes. The program
+copies it to the region when it needs it. So that there is something to copy,
+the source has to say where the bytes of the overlay go. After ``.byte`` or in
+an ``.asset``, the name of an overlay stands for its bytes. `Overlays in
+Extended RAM`_ and `Overlays in Files`_ show both.
 
-Segments with ``bss`` have no bytes to copy. After the castle is loaded,
+Segments with ``type=bss`` have no bytes to copy. After the castle is loaded,
 ``doors`` has an unknown value, so ``castle.run`` stores a 0 there first.
 
 
@@ -1709,7 +1713,7 @@ that the program can use:
      - How many bytes the program has to copy to load the overlay.
      - Overlays
    * - ``.bss``
-     - How many bytes the segments with ``bss`` take.
+     - How many bytes the segments with ``type=bss`` take.
      - Overlays
 
 The castle has 34 bytes of instructions and text, and one byte for ``doors``.
@@ -1956,9 +1960,11 @@ These are the options of an overlay:
    * - ``loaded=``, ``is=``
      - The byte that says whether the overlay is in memory. See `The
        Sentinel`_.
+   * - ``type=rom``
+     - The overlay is in memory when the program starts. See `Overlays in
+       Memory at the Start`_.
    * - ``with=``
-     - What the overlay comes with. See `Overlays That Come with a
-       Segment`_.
+     - What the overlay comes with. See `Overlays That Come with Another`_.
 
 Overlays of a region that begin at the same address take turns. So do
 overlays with ``end=`` that end at the same address. Overlays that don't
@@ -2044,32 +2050,29 @@ when a program starts, so the program stores a 0 in a sentinel in RAM first.
 `A Map of Memory`_ has such a program.
 
 
-Overlays That Come with a Segment
----------------------------------
+Overlays in Memory at the Start
+-------------------------------
 
-``with=`` names a segment or a region, and the overlay comes with it. The
-bytes of the overlay are kept with the bytes of that segment or region, and
-what loads those loads the overlay too, to the place where the overlay runs.
-The program does nothing more to load it.
-
-When the ROM loads the segment with the program, the overlay is in memory as
-the program starts. Code that runs only once can be such an overlay, and the
-first level that the program loads takes its place:
+``type=rom`` on an overlay puts it in memory before the program starts, at the
+place where it runs. The ROM loads it there, as it loads the segments that are
+in no overlay. Code that runs only once can be such an overlay, and the first
+level that the program loads takes its place:
 
 .. code-block:: rp6asm
 
-   .overlay title, in=level, with=CODE
+   .overlay title, in=level, type=rom
    .segment ROOM
    run:    write_xstack "The title\r\n", #STDOUT
            rts
    .end
 
    .segment CODE
-   reset:  jsr title.run           ; it came with CODE
+   reset:  jsr title.run           ; it is there already
 
-The ROM has the bytes of such an overlay with the segment, so its name after
-``.byte`` or in an ``.asset`` is an error. An overlay can also come with a
-segment that the program loads itself, as `Overlays in an Overlay`_ describes.
+Only one of the overlays that take turns at a place can have ``type=rom``. An
+overlay inside another can have it only when the outer one is in memory at the
+start too. An overlay with ``type=rom`` can also be in an ``.asset``, for a
+program that loads it again later.
 
 
 Overlays in an Overlay
@@ -2089,7 +2092,7 @@ asset:
    .segment LOADER, end=$FF00              ; always there
 
    .overlay game, loaded=playing
-   .segment VARIABLES, at=$00, bss
+   .segment VARIABLES, at=$00, type=bss
    .region  level, at=$4000, size=$0400
    .region  main, end=LOADER.start, holds=(CODE, TABLES)
 
@@ -2144,12 +2147,35 @@ segments, ``CODE`` and ``TABLES``. They must follow one another in memory.
 many there are. The castle and the cave are not among them, and have assets
 of their own.
 
-An overlay inside ``game`` can come ``with=`` a segment or a region of
-``game``. Its bytes are then among the bytes of ``game``, and must lie next to
-them in memory.
-
 The game here only copies a score to ``lives`` and ends, with the exit code
 3.
+
+
+Overlays That Come with Another
+-------------------------------
+
+``with=`` names a segment, a region, or an overlay, and the overlay is loaded
+whenever that one is. Its bytes are kept with the bytes of what it names, so
+the program does nothing more to load it.
+
+In ``loader.asm``, the game can have start-up code that runs once. It comes
+with ``main``, and something else can use its memory afterward. These lines go
+in the overlay ``game``, and ``begin`` calls ``startup.run``:
+
+.. code-block:: rp6asm
+
+   .region  once, end=main.start, size=$0100
+   .overlay startup, in=once, end=main.start, with=main
+   .segment SETUP
+   run:    lda scores
+           sta lives
+           rts
+   .end
+
+The asset ``game`` now has the bytes of ``startup`` too, and the loader reads
+them with the rest. One read fills one run of memory, so the bytes of
+``startup`` have to be next to those of ``main``. Here, ``end=main.start`` puts
+them just before.
 
 
 The RP6ASM Segment and Overlays
@@ -2179,7 +2205,7 @@ and one of them is in memory at a time:
    .include "rp6asm.inc"
 
    ; ---- always there
-   .segment ZEROPAGE, at=$00, bss
+   .segment ZEROPAGE, at=$00, type=bss
    .region  main, at=$0200, max=place.start, holds=(CODE, RP6ASM)
 
    ; ---- the place where the player is
@@ -2487,8 +2513,8 @@ regions and overlays themselves. The column ``left`` shows how many bytes
 something can still grow before it reaches its limit. After the name of an
 overlay are its ``.data`` and ``.bss``, and where its bytes are kept. An
 overlay with a `sentinel <The Sentinel_>`_ has it there too, as in ``there
-while current = 1``, and an overlay with ``with=`` has what it comes with, as
-in ``with CODE``.
+while current = 1``. An overlay with ``type=rom`` has ``rom``, and one with
+``with=`` has what it comes with, as in ``with CODE``.
 
 A segment named ``org_`` and an address is one that ``.org`` began, as `Fixed
 Addresses`_ describes, or all of a program that has no ``.segment``. `The
@@ -3081,7 +3107,7 @@ Index
      - `Placing a Segment`_, `Regions`_, `Placing an Overlay`_
    * - ``bbr0``, ``bbs0``, ...
      - `Branches`_
-   * - ``.bss``, ``bss``
+   * - ``.bss``, ``type=bss``
      - `Room for Variables`_, `Segments in Extended RAM`_
    * - ``.byte``
      - `Data`_, `Text`_, `Lists`_, `Files`_
@@ -3192,8 +3218,10 @@ Index
      - `Private Labels`_, `Namespaces`_
    * - ``.weak``
      - `Defaults`_
+   * - ``type=rom``
+     - `Overlays in Memory at the Start`_, `Placing a Segment`_
    * - ``with=``
-     - `Overlays That Come with a Segment`_
+     - `Overlays That Come with Another`_
    * - ``.word``
      - `Data`_, `Text`_, `Vectors`_
    * - ``word()``
