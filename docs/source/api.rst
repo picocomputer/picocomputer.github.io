@@ -131,7 +131,7 @@ out of the call, as `Chaining API Calls`_ shows.
        ``bytes``, or a ``string`` without a 0 at its end. Where there are two,
        the program pops them in this order.
 
-A call that fails returns -1. X is then $FF, also where the return value has 8
+A call that fails returns -1. X is then $FF, even when the return value has 8
 bits, so ``bmi`` after the call branches on an error. After a call that returns
 an ``int32``, test the top byte, ``RIA_SREG+1``, instead.
 

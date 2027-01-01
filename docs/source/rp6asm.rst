@@ -63,7 +63,10 @@ run it:
 
 The first command writes two files. ``hello.rp6502`` is the ROM. ``hello.elf``
 has the symbols and the source lines of the program, for the :ref:`debugger
-<emu-debugging>` and for :ref:`emulator scripts <emu-scripting>`.
+<emu-debugging>` and for :ref:`emulator scripts <emu-scripting>`. The second
+command is the emulator, which the :doc:`emu` page shows how to install. A
+project that was built has a copy of it beside the ROM, in
+``build/rp6asm/hello``.
 
 The program starts at the label ``reset``. ``.include`` brings in
 ``rp6asm.inc``, which has the names of the Picocomputer and a **macro** for
@@ -757,8 +760,8 @@ address of its speed.
 
 ``Ball.speed`` is the offset of the field, the number of bytes from the start
 of the struct, which is 3. ``Ball.size`` is the size of all the fields, 4
-bytes. ``.bss Ball * 8`` makes room for 8 balls, one after
-the other, and X can say which one to use:
+bytes. ``.bss Ball * 8`` makes room for 8 balls, one after the other, and X can
+say which one to use:
 
 .. code-block:: rp6asm
 
@@ -1035,8 +1038,8 @@ Namespaces
 ==========
 
 Two labels can't have the same name, even in two segments. A **namespace**
-keeps the names in one part of a program apart from the others.
-Here, the player and the enemies both have a ``move``:
+keeps the names in one part of a program apart from the others. Here, the
+player and the enemies both have a ``move``:
 
 .. code-block:: rp6asm
 
@@ -1864,7 +1867,8 @@ labels of the rest of the program.
 An overlay is not in memory when the program starts. The program copies it to
 the region before it uses a label in it. ``castle.run`` and ``cave.run`` are
 both $4000, so while the cave is in memory, ``jsr castle.run`` runs the code of
-the cave.
+the cave. `Overlays in Memory at the Start`_ describes an overlay that the ROM
+loads, before the program starts.
 
 The bytes of an overlay are kept somewhere else until the program copies them,
 and the source has to say where. After ``.byte`` or in an ``.asset``, the name
@@ -3125,6 +3129,8 @@ Index
      - `Placing a Segment`_, `A Region in a Region`_, `Overlays`_
    * - ``.include``
      - `Programs in Several Files`_
+   * - interrupt, ``rti``
+     - `Interrupts and Vectors`_
    * - ``jeq``, ``jne``, ...
      - `Branches`_
    * - ``-l``, listing, ``+`` after the cycles
@@ -3163,16 +3169,20 @@ Index
      - `Instructions from Python`_
    * - ``.region``
      - `Regions`_, `A Region in a Region`_, `Data Overlays`_
+   * - reserved names
+     - `Reserved Names`_
    * - ``reset``
      - `Where a Program Starts`_
    * - ``.res``
      - `Data`_, `Structs`_
-   * - ``RESET_VECTOR``, ``IRQ_VECTOR``, ``NMI_VECTOR``
+   * - ``RESET_VECTOR``, ``IRQ_VECTOR``, ``NMI_VECTOR``, vector
      - `Interrupts and Vectors`_
    * - ``rp6502_asm()``, VS Code, F5
      - `CMake Projects`_, `Debugging`_
    * - ``rp6asm.inc``
      - `Names of the Picocomputer`_, `API Calls`_
+   * - ``RIA_RW0``, reading and writing extended RAM
+     - `Extended RAM`_
    * - ``RP6ASM``, the segment
      - `The RP6ASM Segment`_
    * - ``.segment``

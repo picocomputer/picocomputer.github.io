@@ -342,10 +342,9 @@ you play it.
    * - ``21 in uint8(table, 8)``
      - Says whether one of them is 21.
 
-This is a taste of the language. It also types into the program, holds keys
-and gamepad buttons down, calls a routine, and saves the picture and the
-sound, and a file of such lines tests a program with nobody watching.
-`Scripting`_ has all of it.
+The language can also type into the program, hold keys and gamepad buttons
+down, call a routine, and save the picture and the sound. A file of such lines
+can test a program. `Scripting`_ describes all of it.
 
 ``run``, ``run to``, ``wait``, ``call``, and ``wav`` run the program to a
 certain point. They pause it there, so that you can look at the registers and
@@ -359,7 +358,7 @@ breakpoint, ``lives`` is the value of the variable. In the Debug Console,
 
 The output of the program shows a line at a time, once the line is complete,
 and without its escape sequences. ``stdout`` at the prompt shows all of it,
-also a line that is not complete yet, such as a question that waits for an
+even a line that is not complete yet, such as a question that waits for an
 answer.
 
 .. _emu-overlay:
