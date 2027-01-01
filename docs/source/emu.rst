@@ -503,54 +503,16 @@ changes is yellow for a moment.
 Memory Segments shows the memory map of the program as a tree. RAM and XRAM
 are at the top, each with what the program has in that memory. A row under
 them is a segment, a region or an :ref:`overlay <rp6asm-overlays>`, with its
-first address and its size in bytes. The column End, with its last address,
-starts hidden, and a right-click on a heading shows it. An overlay opens to the
-segments, the regions and the overlays that are written in it. A region opens
-to what is in it: its segments, the overlays that take turns there, and the
-regions that are in that region. A program without regions and overlays, such
-as a C program, has only the rows of its segments, under RAM.
-
-The bars ``RAM`` and ``XRAM`` above the tree are each memory from $0000 to
-$FFFF, with the segments that are in memory now. A region of XRAM is a frame
-in its bar. The columns after the size have the names of the keys of
-``.overlay``, and a row has in them what the program wrote:
-
-.. list-table::
-   :widths: 25 75
-   :header-rows: 1
-
-   * - Column
-     - What it shows
-   * - Loaded
-     - ``yes`` for an overlay that is in memory now, and ``no`` for one that
-       is not. A row that is not in memory is gray, with the rows in it.
-   * - loaded=
-     - The label of the sentinel of the overlay, the byte that says whether
-       the overlay is in memory.
-   * - is=
-     - The value that the sentinel has while the overlay is loaded. Without
-       ``is=``, the overlay is loaded while the sentinel is not 0.
-   * - now
-     - The value of the sentinel now, in decimal.
-   * - with=
-     - The segment or the region that the overlay is loaded with.
-   * - asset
-     - Where the bytes of the overlay or the region are until the program
-       loads them, when the assembler knows: the name of an asset, as in
-       ``dialect-5``, a place in XRAM, as in ``XRAM $CB12``, or a segment of
-       the program, as in ``startup.INITPARTS``.
-   * - Where
-     - A bar from $0000 to $FFFF with the segments of the row. A segment that
-       is not in memory now is an outline.
-
-An overlay that has neither ``loaded=`` nor ``with=`` is loaded while memory
-has the bytes of the overlay. A click on a row that is in memory chooses its
-bytes.
+first address, its last address and its size in bytes. An overlay opens to
+the segments, the regions and the overlays that are written in it. A region
+opens to what is in it: its segments, the overlays that take turns there, and
+the bytes.
 
 Memory Heatmap is a picture of RAM or of XRAM, a dot for each byte, with
 $0000 at the top left and 256 bytes in a row. A dot has the color of what the
 program did there since the last Clear: ran an instruction, read, or wrote.
-In XRAM, a dot is a byte that the program read or wrote through RW0 or RW1.
+In XRAM, a dot is a byte that the program read or wrote through RW0 or RW1,
+or that an API call wrote for the program, as a read of a file into XRAM does.
 Point at a dot to see its address, its symbol, its segment, and how many
 times each thing happened. Click a dot to choose the byte, which Memory then
 shows.
