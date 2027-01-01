@@ -1532,8 +1532,8 @@ byte first. Here, they are the width and the height of a map, before its tiles:
 
    .asset "level3", word(40), word(30), file("level3.bin")
 
-A program opens the asset ``level2`` as ``ROM:level2``. This program reads the map,
-40 by 30 bytes, into extended RAM. Any file of 1200 bytes will do for
+A program opens the asset ``level2`` as ``ROM:level2``. This program reads the
+map, 40 by 30 bytes, into extended RAM. Any file of 1200 bytes will do for
 ``level2.bin``:
 
 .. code-block:: rp6asm
@@ -2882,9 +2882,9 @@ The rest is Python, and :ref:`Testing <sdk-testing>` on the SDK page lists what
 The environment variable ``RP6502_EMU`` must have the path of the emulator.
 `CMake Projects`_ shows how CMake runs the tests, without the variable.
 
-When every test passes, nothing is printed. A test that fails prints the line, what
-was expected, what it was, and the state of the machine. With ``== 1`` in place
-of ``== 0`` in ``test_counts``, that is:
+When every test passes, nothing is printed. A test that fails prints the line,
+what was expected, what it was, and the state of the machine. With ``== 1`` in
+place of ``== 0`` in ``test_counts``, that is:
 
 .. code-block:: text
 
