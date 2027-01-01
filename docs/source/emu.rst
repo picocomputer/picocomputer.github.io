@@ -357,8 +357,8 @@ can test a program. `Scripting`_ describes all of it.
 
 ``run``, ``run to``, ``wait``, ``call``, and ``wav`` run the program to a
 certain point. They pause it there, so that you can look at the registers and
-the variables before it goes on. ``wait`` and ``run to`` give up after ten
-seconds. To give them more time, add a number of frames, as in ``wait
+the variables before it goes on. ``wait``, ``run to``, and ``call`` give up
+after ten seconds. To give them more time, add a number of frames, as in ``wait
 uint8(lives) == 0 within 3600`` for a minute. ``input`` only types, so a
 program that was running stays running.
 
@@ -542,9 +542,9 @@ second, so ``run 600`` runs the program for ten seconds of its own time,
 however fast the computer is.
 
 ``wait``, ``run to``, and ``call`` run the program until something happens, and
-``input`` runs it until everything is typed. When that has not happened after
-600 frames, the line fails. ``within`` at the end of the line sets another
-limit:
+``input eof`` runs it until it has read everything typed. When that has not
+happened after 600 frames, the line fails. ``within`` at the end of the line
+sets another limit:
 
 .. code-block:: text
 
@@ -660,8 +660,9 @@ run and run to
 6502 gets to the instruction at an address, and stops it before that
 instruction runs. The address is a number, or a symbol such as a label or a
 function. A label in an :ref:`overlay <rp6asm-overlays>` counts only while its
-overlay is loaded. ``run to`` fails after 600 frames, or after the frames of
-``within``.
+overlay is loaded. When the 6502 is at the address already, ``run to`` runs the
+program until it gets there again. ``run to`` fails after 600 frames, or after
+the frames of ``within``.
 
 .. code-block:: text
 
@@ -679,9 +680,10 @@ call
   call <address> (<a>) (<x>) (<y>) (within <frames>)
 
 ``call`` tests a routine by itself. It calls the routine as ``jsr`` does, and
-runs it until it returns. The numbers after the address go into A, X, and Y,
-and a register without a number keeps what it has. Afterward, ``status`` has
-what the routine left in the registers. This checks a routine that doubles A:
+runs it until it returns. The numbers after the address go into A, X, and Y. A
+register without a number has the value that it has in the program at that
+moment. Afterward, ``status`` has what the routine left in the registers. This
+checks a routine that doubles A:
 
 .. code-block:: text
 
@@ -690,8 +692,9 @@ what the routine left in the registers. This checks a routine that doubles A:
   expect status.a == 42
 
 The program then goes on from where it was, with the registers that it had
-before the call. A call that takes more than 600 frames, or the frames of
-``within``, is undone, and the line fails.
+before the call. That is so too when the call takes more than 600 frames, or
+the frames of ``within``, and the line fails. What the routine wrote to memory
+stays.
 
 input
 ^^^^^
@@ -714,10 +717,13 @@ is the Cmd key of a Mac. `keyboard`_ lists the names.
   input c+ctrl
 
 Enter is the key ``enter``, or ``\r`` in text. ``input eof`` ends ``stdin``
-once the program has read everything typed. A read then returns 0 bytes. The
-line fails when it can't type everything in 600 frames, or in the frames of
-``within``. What is typed waits in the console until the program reads it, so
-``wait`` for the question before you type the answer.
+once the program has read everything typed. A read then returns 0 bytes. That
+line fails when the program has not read everything after 600 frames, or after
+the frames of ``within``.
+
+What is typed waits in the console until the program reads it, and no time
+passes for the program. To test that the program asks first, ``wait`` for the
+question before you type the answer.
 
 A key sends what it sends on a US keyboard, whatever layout the machine is set
 to, and :doc:`term` lists what every key sends. ``+ctrl`` sends the control
@@ -737,20 +743,20 @@ peek and poke
   poke <memory> <value>
 
 Some addresses are registers of the RIA or the VIA, where a read or a write
-makes something happen: a read of RX takes a character from the console.
+makes something happen: a read of the register IRQ ends the interrupt.
 ``peek`` and ``poke`` read and write memory as the 6502 does, and make it
 happen. ``<memory>`` is written as in `Memory`_, and ``<value>`` is a number or
 a list of numbers.
 
 .. code-block:: text
 
-  peek uint8($FFE2)                 # takes a character from RX
+  peek uint8($FFF0)                 # reads IRQ, and ends the interrupt
   poke uint8($FFE1) 'A'             # sends an A to the console
   poke uint8(xram(XRAM_PSG + 6)) 0  # ends a note of the PSG
 
 In XRAM, a ``poke`` to a sound generator takes effect too. Nothing else in the
-language triggers a register. A line such as ``uint8($FFE2)`` shows what is in
-RX and leaves it there.
+language triggers a register. A line such as ``uint8($FFF0)`` shows what is in
+IRQ and leaves it there.
 
 load, start, and stop
 ^^^^^^^^^^^^^^^^^^^^^
@@ -850,9 +856,10 @@ instruction that ran:
      - How many times it branched, or ``null`` for an instruction that is not
        a branch.
    * - ``function``
-     - The function or routine that it is in.
+     - The function or routine that it is in, or ``null`` for the routine in the
+       RIA where a program waits for an API call.
    * - ``line``
-     - Its source file and line.
+     - Its source file and line, or ``null``.
    * - ``overlay``
      - Its overlay, or ``null``.
 
@@ -970,8 +977,8 @@ with llvm-mos, that is the address, the type, and the value:
 
 For cc65 and for assembly, a variable shows its address and its size, as in
 ``{"address": 1253, "size": 1, "type": null}``. A struct of an :doc:`rp6asm`
-program shows its fields. A label of code shows its address, and a symbol in
-XRAM or in an overlay also shows where it is.
+program shows the names of its fields. A label of code shows its address, and a
+symbol in XRAM or in an overlay also shows where it is.
 
 .. list-table::
    :widths: 30 70
@@ -1081,8 +1088,8 @@ with more in it, such as ``stdout[-20:]`` for the last 20 characters, uses
 nothing up. ``stdout = ""`` throws the text away. The three streams are used
 up separately.
 
-A stream keeps the text that nothing has used. When that is more than 64 KB,
-only the last 4 KB is kept.
+A stream keeps the text that nothing has used. When that gets larger than 64
+KB, all but the last 4 KB is thrown away.
 
 Text is Unicode, so ``expect "café"`` finds the word in any code page that has
 an é.
@@ -1090,8 +1097,8 @@ an é.
 clipboard
 ^^^^^^^^^
 
-The text on the clipboard of the VGA terminal, where Ctrl-Shift-C copies and
-Ctrl-Shift-V pastes. This pastes a line into BASIC:
+``clipboard`` is the text on the clipboard of the VGA terminal, where
+Ctrl-Shift-C copies and Ctrl-Shift-V pastes. This pastes a line into BASIC:
 
 .. code-block:: text
 
@@ -1150,8 +1157,9 @@ clock and the files on ``SAVE:`` are not repeated.
 keyboard
 ^^^^^^^^
 
-The keys that are down, for a program that reads the :ref:`keyboard
-<ria-keyboard>` to find which keys are held. To type text, use `input`_.
+``keyboard`` has the keys that are down, for a program that reads the
+:ref:`keyboard <ria-keyboard>` to find which keys are held. To type text, use
+`input`_.
 
 .. list-table::
    :widths: 45 55
@@ -1220,12 +1228,14 @@ A keycode is the usage code of a key in the USB HID specification, from 4 to
 pad
 ^^^
 
-The four :ref:`gamepads <ria-gamepads>`, ``pad[0]`` to ``pad[3]``. A gamepad
-must be connected before anything else is set.
+``pad[0]`` to ``pad[3]`` are the four :ref:`gamepads <ria-gamepads>`. Connect a
+gamepad before you set anything else. Set ``sticks`` for a gamepad with analog
+sticks.
 
 .. code-block:: text
 
   pad[0].connected = 1
+  pad[0].sticks = 1
   pad[0].start = 1
   run 2
   pad[0].start = 0
@@ -1258,8 +1268,8 @@ do ``keyboard``, ``mouse``, and ``tablet``.
 mouse
 ^^^^^
 
-The :ref:`mouse <ria-mouse>`. A mouse reports how far it moved, so a script
-adds to ``x`` and ``y``.
+``mouse`` moves the :ref:`mouse <ria-mouse>` and presses its buttons. A mouse
+reports how far it moved, so a script adds to ``x`` and ``y``.
 
 .. code-block:: text
 
@@ -1280,8 +1290,8 @@ adds to ``x`` and ``y``.
 tablet
 ^^^^^^
 
-The :ref:`tablet <ria-tablet>`, a pointer that has a place on the canvas, and
-touch.
+``tablet`` moves the :ref:`tablet <ria-tablet>`, a pointer that has a place on
+the canvas, and touches the screen.
 
 .. code-block:: text
 
@@ -1379,8 +1389,9 @@ runs.
   tests/start.txt:6: expected uint8(lives) == 3, got 2 == 3
   PC=$034A A=$03 X=$02 Y=$01 SP=$F9 P=$07 OP=$18 BUSY=$00 RESB=1 SEED=3086780169 MEMSEED=1727826350 ROM=FS:/home/user/game/build/game.rp6502
 
-The status line has the fields of `status`_. ``RESB`` is 1 while the 6502 runs,
-and 0 once the program has stopped.
+The status line has the fields of `status`_. ``RESB`` is ``running``: 1 while
+the 6502 runs, and 0 once the program has stopped. ``EXIT`` is there once the
+program has exited.
 
 :ref:`Testing <sdk-testing>` on the SDK page shows how to run the scripts of a
 project as its tests. An :doc:`rp6asm` program can have :ref:`its tests

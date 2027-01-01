@@ -348,8 +348,8 @@ ASCII, write the number that it has in the code page of the machine, as in
 
 A backslash in text starts an **escape sequence**, which stands for one
 character. The escape sequences are those of Python: ``\n`` is a line feed,
-``\"`` is a double quote, and ``\\`` is a backslash. They work between single
-quotes too, so ``'\n'`` is 10.
+``\0`` is the byte 0, ``\"`` is a double quote, and ``\\`` is a backslash. They
+work between single quotes too, so ``'\n'`` is 10.
 
 Text between ``"""`` can take several lines, as in Python. The line breaks and
 the spaces at the start of a line are part of the text. `Values from Python`_
@@ -381,7 +381,8 @@ after the other, even from a list inside a list.
 
 The brackets with ``for`` in them are a list comprehension of Python, which
 makes a list from another list. ``lengths`` is the four bytes 5, 8, 6, and 6.
-``names`` is a table of four addresses, and each text ends with a 0.
+``names`` is a table of four addresses, and the ``"\0"`` puts a 0 at the end of
+every text.
 
 ``<`` and ``>`` work there too. These two tables hold the low bytes and the
 high bytes of the addresses of three subroutines:
@@ -445,8 +446,8 @@ Variables`_ describes. To go back to a segment, write its ``.segment`` line
 again, and the lines that follow are added to its end. This way, a table can be
 next to the subroutine that uses it in the source, and still go in ``TABLES``.
 
-The segments go in memory one after the other, from $0200 on, in the order in
-which they first appear. Those with ``type=bss`` come last. With the option
+The segments go in memory one after the other, from $0200 on, in the order of
+their ``.segment`` lines. Those with ``type=bss`` come last. With the option
 ``-m``, RP6ASM prints where everything went:
 
 .. code-block:: text
@@ -496,9 +497,9 @@ the start of zero page:
    reset:  lda #3
            sta lives
 
-``at=`` gives the address of a segment. It goes on the first line of the
-segment, and not on the ones that go back to it. The name ``ZEROPAGE`` has no
-meaning of its own. The address is what puts the segment in zero page.
+``at=`` gives the address of a segment. The lines that go back to the segment
+need only its name. The name ``ZEROPAGE`` has no meaning of its own. The
+address is what puts the segment in zero page.
 
 
 Lines for Another Segment
@@ -557,9 +558,10 @@ and ``order=last`` puts them after all the others:
 Fixed Addresses
 ---------------
 
-A segment with ``at=`` stays at its address. The segments without an address
-go together in the first free space that is large enough for all of them.
-Segments that overlap are an error.
+Some things need an address that never changes, such as a vector of the 6502,
+or a routine that another program calls. A segment with ``at=`` stays at its
+address. The segments without an address go together in the first free space
+that is large enough for all of them. Segments that overlap are an error.
 
 When a segment needs no name, ``.org`` begins one with only its address:
 
@@ -600,9 +602,8 @@ its name, with commas between them:
      - The segment is for variables that ``.bss`` makes room for, and isn't in
        the ROM.
    * - ``type=rom``
-     - The segment is in memory when the program starts. A segment with bytes
-       that is in no overlay is loaded that way already. See `Overlays in
-       Memory at the Start`_.
+     - The segment is in memory when the program starts. Every segment with
+       bytes that is in no overlay is, so this only says it in words.
    * - ``min=``
      - The lowest address where the segment can begin. It is for a segment
        with ``end=``, which begins at a lower address when it gets longer.
@@ -1234,7 +1235,8 @@ calls know the file. ``bmi`` right after a call branches when the call failed.
 The file is in the current directory, which in the emulator is the one where
 you started it.
 
-An argument is written in one of these ways:
+An argument is written as the operand of an instruction is, with a ``#`` before
+a number:
 
 .. list-table::
    :widths: 25 75
@@ -1245,10 +1247,11 @@ An argument is written in one of these ways:
    * - ``#10``
      - The number 10.
    * - ``fd``
-     - The variable at ``fd``. Its size must be the one in the declaration. The
-       ``offset`` of ``f_lseek`` is an ``int32``, so there it is 4 bytes.
+     - The variable at ``fd``. The call takes as many bytes as the declaration
+       says: one for an ``int8``, and four for an ``int32`` such as the
+       ``offset`` of ``f_lseek``.
    * - ``uint8(count)``
-     - A variable whose size you give, here an unsigned byte. The sizes are
+     - A variable of another size, here an unsigned byte. The sizes are
        ``uint8``, ``uint16``, ``uint24``, ``uint32``, and ``uint64``, and
        ``int8`` to ``int64`` for signed numbers.
    * - ``a``, ``ax``
@@ -1267,7 +1270,10 @@ then the arguments for it: ``ria_exec "basic.rp6502", "-d4", "trek.bas"``.
 The return value is in A, and in A and X when it has 16 bits. A call that
 returns an ``int32`` has the high half in RIA_SREG, so to find out if it
 failed, write ``bit RIA_SREG+1`` before the ``bmi``. A call can change A, X,
-and Y, so keep in a variable what you need after it.
+and Y, and so can the macros of the next section. Keep in a variable what you
+need afterward.
+
+:ref:`argv <api-argv>` gets the arguments that the program was started with.
 
 Constants such as ``O_RDONLY`` and ``SEEK_END`` belong to a call. In the
 arguments of that call, they are written as they are. Elsewhere, the name of
@@ -1304,7 +1310,7 @@ between the XSTACK and memory:
      - Copies as many bytes as A and X say, such as all that ``read_xstack``
        just read.
    * - ``xstack_drop``
-     - Empties the XSTACK.
+     - Empties the XSTACK, to throw away what a call returned.
 
 The XSTACK holds 512 bytes, so a program reads a large file in parts. This one
 prints a text file in capital letters. ``read_xstack`` returns how many bytes
@@ -1337,7 +1343,7 @@ it read, and returns 0 at the end of the file:
            bcc @keep
            cmp #'z'+1
            bcs @keep
-           sbc #'a'-'A'-1          ; the capital of the letter
+           and #$DF                ; the capital of the letter
            sta buffer-1,x
    @keep:  dex
            bne @loop
@@ -1353,11 +1359,27 @@ it read, and returns 0 at the end of the file:
 With ``STDIN`` in place of ``fd``, ``read_xstack`` waits for the user to type a
 line and press Enter.
 
+A longer text is easier to read in the source with a label. It is printed from
+memory, in the same way as the buffer above:
+
+.. code-block:: rp6asm
+
+           xstack_push keys, #size(keys, keys_end)
+           write_xstack #STDOUT
+           rts
+
+   keys:   .byte "Arrow keys move the ship.\r\n"
+           .byte "Space fires.\r\n"
+   keys_end:
+
 
 Data in a Call
 --------------
 
-Data can also be written in the call. The macro then puts it on the XSTACK:
+Some arguments are too large for the registers. In the declarations of the
+:doc:`api` page, their types are ``push`` for data of any length, ``tm`` for a
+date and a time, and ``int64`` for a time in seconds. The macro puts them on
+the XSTACK:
 
 .. list-table::
    :widths: 20 40 40
@@ -1380,10 +1402,11 @@ Leave these out when the data is on the XSTACK already. In ``date.asm``,
 ``time`` puts the seconds there, so ``localtime`` needs no argument, and its
 result goes on to ``strftime`` in the same way.
 
-What a call returns with ``pop`` is on the XSTACK afterward, until the program
-pops it. ``rp6asm.inc`` has the structs for it: ``f_stat_t``, which is a
-:ref:`directory entry <api-directory-entries>`, and ``tm``, which is a date and
-a time. These lines get the size of a file:
+In a declaration, ``pop`` is what the call leaves on the XSTACK. Pop it, use it
+in the next call, or throw it away with ``xstack_drop``. Left there, it gets in
+the way of a later call, which then fails. ``rp6asm.inc`` has the structs for
+it: ``f_stat_t``, which is a :ref:`directory entry <api-directory-entries>`,
+and ``tm``, which is a date and a time. These lines get the size of a file:
 
 .. code-block:: rp6asm
 
@@ -1399,10 +1422,10 @@ a time. These lines get the size of a file:
 The RP6ASM Segment
 ------------------
 
-In the table of ``-m``, a program that makes API calls has a segment named
-``RP6ASM``. It holds the texts that are written in calls, the texts and files
-of ``.word``, and the routines that the macros use, about 200 bytes when a
-program uses all of them. It goes in memory after your segments, and before
+In the table of ``-m``, you will often see a segment named ``RP6ASM`` that is
+not in your source. It holds the texts that are written in calls, the texts and
+files of ``.word``, and the routines that the macros use, about 200 bytes when
+a program uses all of them. It goes in memory after your segments, and before
 those with ``type=bss``. `The RP6ASM Segment and Overlays`_ shows how to put it
 elsewhere.
 
@@ -1464,7 +1487,7 @@ extended RAM. This program shows a picture:
 ``xreg`` sets up the VGA system, as `Extended Registers`_ describes. The bytes
 between ``.xram`` and ``.end`` are in the ROM, and are loaded into extended RAM
 before the program starts. ``picture`` and ``config`` are addresses in extended
-RAM. The first ``.xram`` of a program begins at $0000, so that is the address
+RAM. Without a ``.segment``, the lines go from $0000 on, so that is the address
 of ``picture``. :ref:`Mode 3 <vga-mode-3>` describes the values after
 ``config``. The first of them must be at an even address, so ``.align 2`` comes
 before it. ``picture.bin`` is 38,400 bytes, half a byte for each pixel, with no
@@ -2434,8 +2457,9 @@ The RP6ASM Segment and Overlays
 -------------------------------
 
 Every part of a program can make API calls, so the routines in `The RP6ASM
-Segment`_ have to stay in memory. In a program with overlays, a line for the
-segment puts it in a region that no overlay uses:
+Segment`_ have to stay in memory. RP6ASM puts them in free memory outside your
+regions. To choose the place yourself, name the segment in the map of your
+program:
 
 .. code-block:: rp6asm
 
@@ -2445,9 +2469,9 @@ The ``holds=`` of a region can name ``RP6ASM`` too, as in `A Map of Memory`_.
 
 The text in a call such as ``write_xstack "The castle\r\n", #STDOUT`` is in
 that segment too, and stays in memory with it. That doesn't matter for a few
-words. A level with a long story should have its text in the overlay, where it
-makes room for the next level. Give the text a label, and push it on the
-XSTACK:
+words. The same is true of a table of texts after ``.word``. A level with a
+long story should have its text in the overlay, where it makes room for the
+next level. Give the text a label, and push it on the XSTACK:
 
 .. code-block:: rp6asm
 
@@ -2610,8 +2634,8 @@ while current = 1``. An overlay with ``type=rom`` has ``rom``, and one with
 ``with=`` has what it comes with, as in ``with CODE``.
 
 A segment named ``org_`` and an address is one that ``.org`` began, as `Fixed
-Addresses`_ describes, or all of a program that has no ``.segment``. `The
-RP6ASM Segment`_ is the one that the API calls add.
+Addresses`_ describes, or has the lines that come before any ``.segment``. `The
+RP6ASM Segment`_ has the texts and the routines that the API calls use.
 
 The table of extended RAM has the same form. When the ROM has assets, a third
 table shows the size of each one. The option ``-l`` puts the tables at the end
@@ -2672,9 +2696,10 @@ a **listing** that shows them, after the address and the bytes of the line:
    0207  D0 F9        2+                 bne @loop
    0209  60           6                  rts
 
-A ``+`` means that the instruction can take longer. A branch takes longer when
-it jumps, and some instructions take longer when adding X or Y to an address
-carries it past a multiple of 256.
+A ``+`` means that the instruction can take longer. A branch takes one more
+cycle when it jumps, and another when the jump crosses a multiple of 256. Some
+instructions take longer when adding X or Y to an address carries it past a
+multiple of 256.
 
 ``cycles()`` counts the instructions from one label up to another. ``.min`` is
 the fewest cycles that they can take, and ``.max`` is the most:
@@ -3161,7 +3186,7 @@ Index
    * - ``$``, ``%``, ``'A'``
      - `Numbers and Expressions`_
    * - ``<``, ``>``, low and high byte
-     - `Numbers and Expressions`_
+     - `Numbers and Expressions`_, `Lists`_
    * - ``//``, ``/``
      - `Numbers and Expressions`_
    * - ``*``, the address
@@ -3184,7 +3209,7 @@ Index
      - `Alignment`_
    * - ``align=``
      - `Regions`_, `Placing an Overlay`_
-   * - API call, ``open_file``, ``ria_exit``, ...
+   * - API call, ``open_file``, ...
      - `API Calls`_
    * - argument, parameter
      - `Macros`_, `API Calls`_
@@ -3199,7 +3224,7 @@ Index
    * - ``bbr0``, ``bbs0``, ...
      - `Branches`_
    * - ``bmi`` after a call
-     - `API Calls`_, `Why a Call Failed`_
+     - `API Calls`_
    * - breakpoint, watch
      - `Debugging`_
    * - ``.bss``, ``type=bss``
@@ -3258,18 +3283,18 @@ Index
    * - ``jeq``, ``jne``, ...
      - `Branches`_
    * - ``-l``, listing, ``+`` after the cycles
-     - `Counting Cycles`_, `Options`_
+     - `Counting Cycles`_
    * - library
      - `Libraries`_
-   * - ``loaded=``, ``is=``, sentinel
+   * - ``loaded=``, sentinel
      - `The Sentinel`_, `A Map of Memory`_
    * - ``-m``, memory table
      - `What Is in Memory`_, `Segments`_
    * - ``.macro``
      - `Macros`_
    * - ``max=``
-     - `Placing a Segment`_, `Regions`_
-   * - ``min=``, ``max=``, ``size=``
+     - `Placing a Segment`_, `Regions`_, `Placing an Overlay`_
+   * - ``min=``, ``size=``
      - `Placing a Segment`_, `Regions`_, `Placing an Overlay`_
    * - ``.namespace``
      - `Namespaces`_
@@ -3301,8 +3326,12 @@ Index
      - `Private Names`_
    * - ``raw``
      - `Instructions from Python`_
+   * - reading a file, ``STDIN``
+     - `API Calls`_, `Data on the XSTACK`_
    * - ``.region``
      - `Regions`_, `A Region in a Region`_, `Data Overlays`_
+   * - registers that a call changes
+     - `API Calls`_
    * - reserved names
      - `Reserved Names`_
    * - ``reset``
@@ -3312,9 +3341,11 @@ Index
    * - ``RESET_VECTOR``, ``IRQ_VECTOR``, ``NMI_VECTOR``, vector
      - `Interrupts and Vectors`_
    * - ``rp6502_asm()``, VS Code, F5
-     - `CMake Projects`_, `Debugging`_
+     - `CMake Projects`_
    * - ``rp6asm.inc``
      - `Names of the Picocomputer`_, `API Calls`_
+   * - ``ria_exit``
+     - `Hello, World`_
    * - ``RIA_ADDR0``, ``RIA_RW0``, ``RIA_STEP0``
      - `Extended RAM`_
    * - ``RP6ASM``, the segment
@@ -3331,6 +3362,8 @@ Index
      - `Placing a Segment`_, `Addresses and Sizes`_
    * - ``.struct``, ``.union``
      - `Structs`_
+   * - text in an overlay
+     - `The RP6ASM Segment and Overlays`_
    * - ``--test``, ``test_...()``, ``emu``, ``rom``, ``RP6502_EMU``
      - `Testing`_
    * - ``uint8()``, ``int16()``, ...
