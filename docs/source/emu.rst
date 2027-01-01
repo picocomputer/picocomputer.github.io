@@ -392,11 +392,11 @@ run.
 
 An arrow marks the instruction that runs next, and the line above the table
 says where that is. The buttons pause, continue and step the program. A click
-in the first column sets or removes a breakpoint. To see another place, type a
-symbol or an address in hexadecimal. F5 continues, F6 pauses, F11 steps into,
-F10 steps over, and F9 sets or removes a breakpoint on the instruction that
-is chosen, while the Disassembler has the focus. At other times those keys
-are the program's.
+in the first column sets or removes a breakpoint. To see another place, type
+its address in the box, as for a breakpoint in Breakpoints. F5 continues, F6
+pauses, F11 steps into, F10 steps over, and F9 sets or removes a breakpoint on
+the instruction that is chosen, while the Disassembler has the focus. At other
+times those keys are the program's.
 
 Source shows a source file of the program, with the same arrow and the same
 breakpoints. A click before the number of a line sets or removes the
@@ -416,8 +416,8 @@ each with the cycles it took. An instruction that ran again and again with
 nothing between, as a branch to itself does while it waits, is on one row
 with the cycles of all its times.
 
-Breakpoints lists the breakpoints and makes new ones. Choose a kind, type a
-symbol or an address, and click Add.
+Breakpoints lists the breakpoints and makes new ones. Choose a kind, type an
+address, and click Add.
 
 .. list-table::
    :widths: 30 70
@@ -443,11 +443,16 @@ of the Disassembler says so, as in ``Paused at $022B again+3  tree.asm:44
 (breakpoint)``. For a kind other than Execute at, the brackets have the
 breakpoint, as in ``(turns: Byte == $05)``.
 
-A place is typed as in a :ref:`script <emu-scripting>`. A symbol needs nothing
-in front, whether it is in RAM, in XRAM, or in an overlay. A number is an
-address in the memory of the 6502, and ``xram(<number>)`` is that address in
-XRAM, as in ``xram($C400)``. A number can be added to a place, as in
-``scores + 2``. A place in XRAM takes every kind but Execute at. Written at and
+The address is an expression of the :ref:`script <emu-scripting>` language
+(see `Expressions`_). A symbol needs nothing in front, whether it is in RAM,
+in XRAM, or in an overlay. A number is an address in the memory of the 6502,
+and ``xram(<number>)`` is that address in XRAM, as in ``xram($C400)``. A
+number is decimal, or hexadecimal with ``$`` or ``0x`` in front, so ``512``
+and ``$0200`` are the same address. Arithmetic works, as in
+``sprites + 6 * 4``. The expression is worked out once, when it is typed, so
+it cannot read memory or a register: ``uint16(pointer)`` is an error here.
+
+A place in XRAM takes every kind but Execute at. Written at and
 Read at stop the program there when it writes or reads the byte through RW0
 or RW1. Written at also stops the program when an API call reads a file into
 the byte, while the program waits for the call. What a keyboard, mouse,
@@ -500,8 +505,11 @@ segment, its overlay and its source line. Click a byte and type hex digits to
 change it; a byte of an instruction chooses the whole instruction. A byte that
 changes is yellow for a moment. A right-click on a byte of RAM or XRAM opens a
 menu that makes a Written at or a Read at breakpoint there, or copies the
-address, the byte, or the value. The value is the bytes of the instruction or
-of the variable that the byte is part of.
+address, the byte, or the value. The value is that of the variable or the
+instruction that the byte is part of: a number for a variable of 2, 4 or 8
+bytes, and a list of the bytes for anything else, as in ``[$20, $06, $8B]``.
+What is copied is an expression of the script language, so the address can
+be pasted into Breakpoints.
 
 Memory Segments shows the memory map of the program as a tree. RAM and XRAM
 are at the top, each with what the program has in that memory. A row under
