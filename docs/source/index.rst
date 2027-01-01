@@ -84,7 +84,7 @@ world builds and runs in the emulator, with breakpoints and a call
 stack. No hardware, and nothing to buy.
 
 You write in C, in 6502 assembly, or in Microsoft BASIC. C has two
-compilers, cc65 and llvm-mos. Assembly has their assemblers and
+compilers, cc65 and llvm-mos. Use their assemblers or the powerful
 :doc:`RP6ASM <rp6asm>`, an assembler made for the Picocomputer. The template
 comes with a hello world in each.
 
@@ -108,7 +108,7 @@ These are the features of the standalone machine, the :doc:`pico`:
 
 - **CPU** — WDC 65C02 and a 65C22 VIA, 0.1 to 8.0 MHz, cycle accurate on
   every host
-- **Memory** — 64 KB of RAM and 64 KB of XRAM, loaded by DMA at over
+- **Memory** — 64 KB of RAM and 64 KB of XRAM, loaded by DMA up to
   1 MB/sec while the 6502 keeps running. Nothing in RAM is reserved,
   not even zero page
 - **I/O** — 32 registers, and that's all of them. Through them the 6502
