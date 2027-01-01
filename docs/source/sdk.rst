@@ -1082,8 +1082,8 @@ script:
      - Ends the emulator. ``with`` does this at the end of its block.
    * - ``ScriptError``
      - What a line that fails raises. Its message has the file and the line,
-       the reason, the status of the machine, and the last lines that the
-       program printed. Its ``reason`` has only the reason. A test can catch
+       the reason, the status of the machine, and what the program printed
+       that the test has not used. Its ``reason`` has only the reason. A test can catch
        it, and the emulator goes on.
    * - ``rp6502.run_rom(*args, input=b"", timeout=60)``
      - Runs a ROM without a script until it exits, for at most ``timeout``
@@ -1436,9 +1436,9 @@ stays on the tools it has. When CMake configures your project, it
 downloads each tool that the project uses and that ``tools/`` lacks. You
 do not download any tool yourself.
 
-The scripts, ``rp6502.cmake``, ``rp6502.py``, ``cc65-toolchain.cmake``,
-and ``cc65-config.cmake``, come from the ``main`` branch of
-picocomputer/rp6502. They have no versions, and they can change between
+The scripts, ``rp6502.cmake``, ``rp6502.py``, ``rp6asm.py``,
+``rp6asm.inc``, ``cc65-toolchain.cmake``, and ``cc65-config.cmake``, come
+from the ``main`` branch of picocomputer/rp6502. They have no versions, and they can change between
 releases. Commit them with the project, so that every Git clone builds
 with the same scripts.
 

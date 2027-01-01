@@ -14,16 +14,16 @@ Introduction
 
 An assembler turns 6502 instructions, written as text, into the opcodes that
 the 6502 runs. RP6ASM reads the assembly source of a program, a file that ends
-in ``.asm``, and writes the ROM. There is no linker to run and no linker
-configuration to write. RP6ASM assembles every instruction of the 65C02, the
-version of the 6502 in a Picocomputer.
+in ``.asm``, and writes the ROM. It assembles every instruction of the 65C02,
+the version of the 6502 in a Picocomputer.
 
-RP6ASM is made for the Picocomputer. It has names for the registers of the
-:doc:`ria` and a macro for every :doc:`API call <api>`, and it puts data in
-extended RAM, assets in the ROM, and code in overlays. Its expressions are
-those of Python, and a source can use Python to make its data. The tests of a
-program can be at the end of its source, and the :doc:`emu` debugs the program
-by the lines of that source.
+RP6ASM is made for the Picocomputer. A line of the source can open a file,
+print text, or make any other :doc:`API call <api>`. Pictures and sounds go in
+extended RAM or in a file inside the ROM, with a line for each. When a game
+gets too large for memory, its levels can take turns there. A few lines of
+Python in the source can calculate a table or convert a picture, and the tests
+of a program can be at the end of its source. In the :doc:`emu`, you can stop
+the program at a line of the source and look at its variables.
 
 RP6ASM is part of the :doc:`sdk`, as ``tools/rp6asm.py`` in a project. To add
 it to an older project, :ref:`update the tools <sdk-updating-tools>`.
@@ -68,15 +68,17 @@ command is the emulator, which the :doc:`emu` page shows how to install. A
 project that was built has a copy of it beside the ROM, in
 ``build/rp6asm/hello``.
 
-The program starts at the label ``reset``. ``.include`` brings in
-``rp6asm.inc``, which has the names of the Picocomputer and a **macro** for
-every :doc:`API call <api>`. A macro is a line that stands for several
-instructions. ``write_xstack`` is the API call that writes to a file, and
-``STDOUT`` is the standard output of the program, which goes to the console.
-The macro puts the text on the :ref:`XSTACK <api-call>`, where API calls take
-their data, and the RIA writes it from there. ``\r\n`` ends the line on the
-console. ``ria_exit`` is the API call that ends the program, with the exit
-code 0. `API Calls`_ has more about these macros.
+These are the parts of the program:
+
+- ``.include`` brings in ``rp6asm.inc``, a file that comes with RP6ASM. It has
+  names for the parts of the Picocomputer, and a **macro** for every API call.
+  You write a macro like an instruction, and it stands for several of them.
+- ``reset`` is the label where the program starts.
+- ``write_xstack`` writes the text to ``STDOUT``, the standard output of the
+  program, which is the console. ``\r\n`` ends the line there.
+- ``ria_exit`` ends the program. The exit code 0 says that all went well.
+
+`API Calls`_ shows how to read files, and much more, with lines like these.
 
 When the source has a mistake, RP6ASM writes no ROM. It prints the file, the
 line, and the column of each mistake:
@@ -94,9 +96,10 @@ define.
 Lines and Labels
 ================
 
-A line can hold a label, an instruction with its operand, and a comment, which
-starts with a semicolon. Indentation is up to you. A line that is only a
-comment can also start with ``#``, as in Python.
+A line can hold a label, an instruction, and a comment, which starts with a
+semicolon. After the name of most instructions comes an **operand**, the value
+or the address that the instruction works on. Indentation is up to you. A line
+that is only a comment can also start with ``#``, as in Python.
 
 .. code-block:: rp6asm
 
@@ -155,6 +158,8 @@ local labels before it.
 Numbers and Expressions
 =======================
 
+You can write a number in the way that suits what it is for:
+
 .. list-table::
    :widths: 25 75
    :header-rows: 1
@@ -168,7 +173,9 @@ Numbers and Expressions
    * - ``%01000001``
      - A binary number.
    * - ``'A'``
-     - The number of a character.
+     - The ASCII code of a character.
+   * - ``-1``
+     - A negative number. As a byte, -1 is $FF.
    * - ``*``
      - The address of the line it is on.
 
@@ -245,10 +252,10 @@ instruction, and ``z:`` always uses the zero page one.
 Self-Modifying Code
 -------------------
 
-A program can change its own instructions while it runs, which is
-**self-modifying code**. A label inside an operand names the place in memory
-where the operand is stored. Here, that is the address in the ``sta``
-instruction. ``to`` is its low byte, and ``to+1`` is its high byte:
+An index register counts up to 255, so ``sta screen,x`` reaches only 256 bytes.
+To fill a screen of 1024 bytes, this loop changes the address in its own
+``sta`` instruction after every 256. A program that changes its instructions
+while it runs is **self-modifying code**:
 
 .. code-block:: rp6asm
 
@@ -265,6 +272,10 @@ instruction. ``to`` is its low byte, and ``to+1`` is its high byte:
            bne @loop
            rts
 
+``to:`` is a label inside the operand. It names the place in memory where the
+operand is stored, so ``to`` is the low byte of the address, and ``to+1`` is
+the high byte. Such a label doesn't end the local labels around it.
+
 
 Branches
 ========
@@ -273,9 +284,9 @@ A branch such as ``beq`` is two bytes, and it reaches from 128 bytes back to
 127 bytes ahead of the next instruction. A label farther away than that is an
 error. Write ``jeq`` in place of ``beq`` there.
 
-``jeq`` does the same as ``beq`` and reaches everywhere. When the label is
-near, it is a ``beq``. When the label is too far, it is a ``bne`` that skips a
-``jmp``, five bytes in all. The long branches are ``jeq``, ``jne``, ``jcc``,
+``jeq`` does the same as ``beq``, and its label can be anywhere. It becomes a
+``beq`` when the label is near enough, and otherwise a ``bne`` that skips a
+``jmp``, which takes five bytes. The other long branches are ``jne``, ``jcc``,
 ``jcs``, ``jmi``, ``jpl``, ``jvc``, and ``jvs``. For ``bra``, which always
 branches, use ``jmp``.
 
@@ -344,8 +355,9 @@ Text between ``"""`` can take several lines, as in Python. The line breaks and
 the spaces at the start of a line are part of the text. `Values from Python`_
 shows a use for it.
 
-After ``.word``, text in double quotes is an address. RP6ASM stores the text
-after the rest of the program, and the two bytes are the address of the text:
+Messages have different lengths, so a program finds them through a table of
+their addresses. ``.word`` makes the table from the texts. RP6ASM stores each
+text after the rest of the program, and puts its address in the table:
 
 .. code-block:: rp6asm
 
@@ -370,6 +382,16 @@ after the other, even from a list inside a list.
 The brackets with ``for`` in them are a list comprehension of Python, which
 makes a list from another list. ``lengths`` is the four bytes 5, 8, 6, and 6.
 ``names`` is a table of four addresses, and each text ends with a 0.
+
+``<`` and ``>`` work there too. These two tables hold the low bytes and the
+high bytes of the addresses of three subroutines:
+
+.. code-block:: rp6asm
+
+   routines = [draw, move, shoot]
+
+   routines_low:  .byte [<routine for routine in routines]
+   routines_high: .byte [>routine for routine in routines]
 
 
 Files
@@ -397,10 +419,11 @@ the source. A file that the program opens while it runs is an asset, as
 Segments
 ========
 
-A **segment** is a part of a program whose bytes follow one another in memory.
-Segments keep different things apart, such as the instructions and the data
-they work on. ``.segment`` begins a segment, and the lines that follow go in
-it:
+The parts of a program belong in different places in memory. Variables are
+fastest in the first 256 bytes, the 6502 looks for the address of an interrupt
+handler near the end of memory, and the rest can go wherever there is room. A
+**segment** is a part of the program with a place of its own. ``.segment``
+begins one, and the lines that follow go in it:
 
 .. code-block:: rp6asm
    :caption: squares.asm
@@ -418,13 +441,13 @@ it:
    screen: .bss 1200
 
 You choose the names. ``type=bss`` and ``.bss`` are for variables, as `Room for
-Variables`_ describes. A name that was used before goes back to its segment,
-and the lines that follow are added to its end. This way, a table can be next
-to the subroutine that uses it, and still go in ``TABLES``.
+Variables`_ describes. To go back to a segment, write its ``.segment`` line
+again, and the lines that follow are added to its end. This way, a table can be
+next to the subroutine that uses it in the source, and still go in ``TABLES``.
 
 The segments go in memory one after the other, from $0200 on, in the order in
-which they first appear. With the option ``-m``, RP6ASM prints where
-everything went:
+which they first appear. Those with ``type=bss`` come last. With the option
+``-m``, RP6ASM prints where everything went:
 
 .. code-block:: text
 
@@ -451,21 +474,17 @@ Room for Variables
 A segment with ``type=bss`` is for variables, and ``.bss`` makes room for them:
 1200 bytes for ``screen``. The segment isn't in the ROM, so its bytes have
 unknown values when the program starts, and the program stores the first values
-itself. ``.byte`` and ``.res`` put bytes in the ROM, so they go in the other
-segments. The name is from early assemblers, where it stood for "block started
-by symbol".
-
-A large buffer is best in a segment with ``type=bss``, because the ROM stays
-small. Segments with ``type=bss`` that have no address and no region go in
-memory after all the others.
+itself. That keeps the ROM small, above all with a large buffer. ``.byte`` and
+``.res`` put bytes in the ROM, so they go in the other segments.
 
 
 Zero Page
 ---------
 
-Instructions are shorter and faster for variables in zero page, and a pointer
-for ``lda (pointer),y`` must be there. ``at=$00`` puts a segment at the start
-of zero page:
+Zero page is the best place for the variables that a program uses most, and a
+pointer for ``lda (pointer),y`` must be there. All 256 bytes are yours: the API
+calls and the macros of RP6ASM use none of them. ``at=$00`` puts a segment at
+the start of zero page:
 
 .. code-block:: rp6asm
 
@@ -504,8 +523,7 @@ after the ``.end`` go where they went before the ``.in``:
            rts
 
 The segment must have a ``.segment`` line, which can be anywhere in the
-program. An ``.in`` can be inside another ``.in``. A ``.segment`` between
-``.in`` and its ``.end`` is an error.
+program.
 
 Several files can add to the same segment, such as a table of commands to which
 every file of a game adds its own. The label of the table has to come before
@@ -533,7 +551,7 @@ and ``order=last`` puts them after all the others:
            .word open_door
    .end
 
-A segment can have one ``order=first`` and one ``order=last``.
+
 
 
 Fixed Addresses
@@ -550,8 +568,7 @@ When a segment needs no name, ``.org`` begins one with only its address:
            .org $0200
 
 RP6ASM names the segment after its address, ``org_0200``. That name shows in
-error messages, in the memory table of ``-m``, and in the debugger. ``.org``
-between ``.in`` and its ``.end`` is an error.
+error messages, in the memory table of ``-m``, and in the debugger.
 
 ``* = $0200`` does the same as ``.org $0200``. Programs written for other
 assemblers have such lines, and RP6ASM assembles them as they are. A new
@@ -617,16 +634,16 @@ how many bytes it has. The program can use them as numbers, as in
 Alignment
 ---------
 
-Data is **aligned** when its address is a multiple of some number. ``.align``
-moves ahead to the next such address, and the bytes that it skips are 0:
+``lda sine,x`` takes one more cycle when adding X carries the address past a
+multiple of 256. In a fast loop, a table of 256 bytes should begin at such a
+multiple, so that never happens. Data at a multiple of a number is **aligned**
+to it. ``.align`` moves ahead to the next multiple, and the bytes that it skips
+are 0:
 
 .. code-block:: rp6asm
 
            .align 256
    sine:   .byte file("sine.bin")  ; 256 bytes
-
-``lda sine,x`` takes one more cycle when adding X carries the address past a
-multiple of 256. This table begins at one, so that never happens.
 
 
 Where a Program Starts
@@ -675,13 +692,15 @@ to. The 6502 has three vectors, at the end of its memory, of two bytes each.
      - The address that it holds
    * - ``NMI_VECTOR``
      - $FFFA
-     - The handler for the NMI, an interrupt that ``sei`` doesn't turn off.
+     - The handler for the non-maskable interrupt (NMI). The instruction
+       ``sei`` turns off all interrupts but this one.
    * - ``RESET_VECTOR``
      - $FFFC
      - The place where the program starts.
    * - ``IRQ_VECTOR``
      - $FFFE
-     - The handler for all other interrupts, and for the instruction ``brk``.
+     - The handler for an interrupt request (IRQ), which is every other
+       interrupt, and for the instruction ``brk``.
 
 RP6ASM puts the address of ``reset`` in the reset vector. A program sets the
 other two itself, with a segment at the address of the vector and a ``.word``
@@ -719,9 +738,8 @@ whatever else it does:
            pla
    done:   rti
 
-``tick`` is the handler. Its address is in the ROM and is loaded with the rest
-of the program. A handler ends with ``rti``, and leaves A, X, and Y as they
-were. :ref:`IRQ <api-irq>` lists the events that can interrupt the 6502.
+``tick`` is the handler. A handler ends with ``rti``, and leaves A, X, and Y as
+they were. :ref:`IRQ <api-irq>` lists the events that can interrupt the 6502.
 
 A program written for another assembler may set the reset vector with a
 segment too. Such a program has no ``reset``, because having both is an error.
@@ -730,8 +748,9 @@ segment too. Such a program has no ``reset``, because having both is an error.
 Structs
 =======
 
-A **struct** describes a group of variables that belong together, such as all
-that a game knows about a ball. The variables in it are its **fields**:
+A **struct** describes a group of variables that belong together, such as the
+place and the speed of a ball in a game. The variables in it are its
+**fields**:
 
 .. code-block:: rp6asm
 
@@ -758,10 +777,9 @@ written with ``.res`` and its size, whichever kind of segment the struct is
 used in. ``.bss Ball`` makes room for a ball, and then ``ball.speed`` is the
 address of its speed.
 
-``Ball.speed`` is the offset of the field, the number of bytes from the start
-of the struct, which is 3. ``Ball.size`` is the size of all the fields, 4
-bytes. ``.bss Ball * 8`` makes room for 8 balls, one after the other, and X can
-say which one to use:
+``.bss Ball * 8`` makes room for 8 balls, one after the other. ``balls.speed``
+is then the speed of the first. ``Ball.size`` is the size of a ball, 4 bytes,
+so X goes up by 4 from one ball to the next:
 
 .. code-block:: rp6asm
 
@@ -770,7 +788,7 @@ say which one to use:
    .end
 
    faster: ldx #7 * Ball.size      ; the last of the 8 balls
-   @loop:  inc balls+Ball.speed,x
+   @loop:  inc balls.speed,x
            txa
            sec
            sbc #Ball.size          ; the ball before it
@@ -778,10 +796,14 @@ say which one to use:
            bpl @loop
            rts
 
-A field can be a struct too. The fields between ``.union`` and its ``.end`` all
-begin at the same place, which gives the same bytes more than one name. A
-``.struct`` without a name inside it groups fields that follow one another
-again, so ``score_low`` and ``score_high`` are the two bytes of ``score``:
+``balls.speed + 2 * Ball.size`` is the speed of the third ball. With the name
+of the struct, ``Ball.speed`` is the **offset** of the field, the number of
+bytes from the start of a ball, which is 3.
+
+A field can be a struct too, as the ball of this player is. The player also has
+a score of two bytes, and the program sometimes needs only one of them. In a
+**union**, all the fields begin at the same place, so the same bytes can have
+several names. The ``.struct`` inside puts ``score_high`` after ``score_low``:
 
 .. code-block:: rp6asm
 
@@ -823,8 +845,8 @@ lines after ``.else`` are assembled when none of them is true:
 
 The program gets only the lines that were chosen. The option ``-D PLAYERS=2``
 defines ``PLAYERS``, so the same source can make a game for one player or for
-two. `Defaults`_ shows how to give ``PLAYERS`` a value for when the option is
-left out.
+two. A name in a condition must be defined. To be able to leave the option out,
+give ``PLAYERS`` a default, as `Defaults`_ shows.
 
 Conditions compare with ``==``, ``!=``, ``<``, ``<=``, ``>``, and ``>=``, and
 combine with ``and``, ``or``, and ``not``.
@@ -852,8 +874,8 @@ RP6ASM stops with this error:
 
    table.asm:2:1: error: condition contradicts itself: taken as true it is false, and as false it is true
 
-The lines inside the ``.if`` change what the condition measures. Measure
-something that they don't change. Here, ``table_end`` moves above the ``.if``:
+The 16 bytes are part of what the condition measures, so adding them changes
+the answer. To fix this, move ``table_end`` above the ``.if``:
 
 .. code-block:: rp6asm
 
@@ -885,7 +907,7 @@ numbers 0, 1, 2, and 3.
    .end
 
 The first loop adds four ``lsr`` instructions to the program, and the second
-adds 30 addresses. A label inside a loop is private to each turn of the loop.
+adds 30 addresses. A label inside a loop is private to each pass of the loop.
 
 
 The Words after .end
@@ -921,9 +943,10 @@ if``, ``.end macro add``, ``.end in ZEROPAGE``, and ``.end xram``.
 Macros
 ======
 
-A **macro** is a group of lines with a name. ``.macro`` defines it. To use it,
-write its name like an instruction, and its lines are assembled there. A macro
-can have **parameters**, names that stand for the values given at each use:
+A **macro** gives a name to a group of lines that you need again and again. To
+use it, write its name like an instruction, and its lines are assembled there.
+``.macro`` defines it. A macro can have **parameters**, names that stand for
+the values that you write after the name of the macro, its **arguments**:
 
 .. code-block:: rp6asm
 
@@ -940,8 +963,11 @@ can have **parameters**, names that stand for the values given at each use:
            add score, 500
            add lives_lost          ; adds 1
 
-``amount=1`` is a default, used when no value is given. Define a macro before
-the line that uses it.
+An argument is a value, such as a number, a label, or ``table+1``. It has no
+``#``: the lines of the macro say where the value goes. ``amount=1`` is a
+default, for when the argument is left out. An argument can also have the name
+of its parameter, as in ``add score, amount=500``. Define a macro before the
+line that uses it.
 
 A label inside a macro is private to each use, so a macro with labels can be
 used many times. This one keeps a variable from going over a limit:
@@ -960,8 +986,8 @@ used many times. This one keeps a variable from going over a limit:
            limit speed, 8
            limit lives, 9
 
-A parameter in braces puts what was given for it into the line, as an
-instruction or as part of a name:
+An argument can also be an instruction, or a part of a name. In braces, the
+parameter is replaced by the text of its argument:
 
 .. code-block:: rp6asm
 
@@ -996,9 +1022,10 @@ left, however many there are. ``.for`` goes through the list:
            push 10
            push 3, 5, <message, >message
 
-A ``*`` before a list does the opposite. It gives a macro the values in the
-list, as if they were written with commas between them. Inside a macro with the
-parameter ``*values``, ``push 1, *values`` pushes 1 and then all the values.
+A macro can hand its arguments on to another one. A ``*`` before a list gives
+the macro the values in the list, as if they were written with commas between
+them. In a macro with the parameter ``*values``, ``push 1, *values`` pushes 1
+and then all the values.
 
 
 Programs in Several Files
@@ -1059,10 +1086,8 @@ player and the enemies both have a ``move``:
            jsr enemies.move
 
 Inside the namespace, its names are used as they are. Outside, the name of the
-namespace and a dot go before them. A namespace is only about the names of
-labels and constants. The ``.segment`` still says where the lines go, and a
-segment, a region, or an overlay between ``.namespace`` and its ``.end`` keeps
-its name.
+namespace and a dot go before them. Labels and constants belong to a namespace.
+The names of segments, regions, and overlays are the same inside it as outside.
 
 A ``.namespace`` with a name that was used before adds to that namespace, so
 one namespace can be in several files.
@@ -1103,7 +1128,7 @@ belong to ``sound`` too, wherever they are in the source:
 
 Without ``public=``, the rest of the program can use all the names, and with
 ``public=()`` it can use none. ``unsafe(sound.volume)`` uses a private name
-anyway.
+from outside.
 
 ``public=`` can also go after the name of a `segment <Segments_>`_ or an
 `overlay <Overlays_>`_. The labels that it doesn't list are then private to the
@@ -1167,8 +1192,8 @@ prints the date and the time, such as "Tuesday, December 29, 2026, 15:07:20":
            write_xstack #STDOUT
            ria_exit #0
 
-Each line after ``reset`` makes an :doc:`API call <api>`. ``time`` returns the
-seconds since 1970, ``localtime`` turns them into a date and a time,
+Every line from ``reset`` on makes an :doc:`API call <api>`. ``time`` returns
+the seconds since 1970, ``localtime`` turns them into a date and a time,
 ``strftime`` turns those into text, and ``write_xstack`` writes the text to the
 console. Each call leaves its data on the :ref:`XSTACK <api-call>`, a stack of
 512 bytes in the RIA, and the next call takes it from there.
@@ -1180,8 +1205,8 @@ arguments and what it returns. For ``open_file``, that is:
 
    ASM open_file path: string, oflag: uint8 → return: int8
 
-A program writes the arguments after the macro, in that order, with commas
-between them. This program reads the last 10 bytes of a file into ``scores``:
+You write the arguments after the macro, in that order, with commas between
+them. This program reads the last 10 bytes of a file into ``scores``:
 
 .. code-block:: rp6asm
    :caption: scores.asm
@@ -1204,6 +1229,11 @@ between them. This program reads the last 10 bytes of a file into ``scores``:
 
    failed: ria_exit #1
 
+``open_file`` returns a **file descriptor**, the number by which the other
+calls know the file. ``bmi`` right after a call branches when the call failed.
+The file is in the current directory, which in the emulator is the one where
+you started it.
+
 An argument is written in one of these ways:
 
 .. list-table::
@@ -1215,15 +1245,15 @@ An argument is written in one of these ways:
    * - ``#10``
      - The number 10.
    * - ``fd``
-     - The variable at ``fd``. It has the size that the declaration gives, so
-       for ``offset`` of ``f_lseek``, which is an ``int32``, it is 4 bytes.
+     - The variable at ``fd``. Its size must be the one in the declaration. The
+       ``offset`` of ``f_lseek`` is an ``int32``, so there it is 4 bytes.
    * - ``uint8(count)``
-     - A variable of another size, here an unsigned byte. The sizes are
-       ``int8``, ``int16``, ``int24``, ``int32``, and ``int64``, and the same
-       with a ``u`` in front for numbers that are never negative.
+     - A variable whose size you give, here an unsigned byte. The sizes are
+       ``uint8``, ``uint16``, ``uint24``, ``uint32``, and ``uint64``, and
+       ``int8`` to ``int64`` for signed numbers.
    * - ``a``, ``ax``
-     - What is in A, or in A and X. Only the last value of a call can be
-       written this way.
+     - What is in A, or in A and X. Only the last argument can be written this
+       way.
    * - ``"scores.dat"``
      - This string.
    * - ``name``
@@ -1234,10 +1264,10 @@ An argument is written in one of these ways:
 A string has at most 255 characters. ``ria_exec`` takes the path of a ROM, and
 then the arguments for it: ``ria_exec "basic.rp6502", "-d4", "trek.bas"``.
 
-The return value is in A, and in A and X when it has 16 bits. A call that fails
-returns -1. X is then $FF, even when the value has 8 bits, and ``bmi`` right
-after the call branches. A call that returns an ``int32`` has its high
-half in RIA_SREG, so there write ``bit RIA_SREG+1`` before the ``bmi``.
+The return value is in A, and in A and X when it has 16 bits. A call that
+returns an ``int32`` has the high half in RIA_SREG, so to find out if it
+failed, write ``bit RIA_SREG+1`` before the ``bmi``. A call can change A, X,
+and Y, so keep in a variable what you need after it.
 
 Constants such as ``O_RDONLY`` and ``SEEK_END`` belong to a call. In the
 arguments of that call, they are written as they are. Elsewhere, the name of
@@ -1249,9 +1279,85 @@ an API Call <api-call>` describes.
 Data on the XSTACK
 ------------------
 
-Some values travel on the XSTACK: data whose type is ``push``, a structure
-such as ``tm``, and a time in seconds, which has 64 bits. Written in the call,
-such a value is pushed by the call:
+The bytes of a file don't fit in the registers, so they go through the
+:ref:`XSTACK <api-call>`. ``read_xstack`` reads from a file to the XSTACK, and
+``write_xstack`` writes what is on the XSTACK to a file. These macros move data
+between the XSTACK and memory:
+
+.. list-table::
+   :widths: 42 58
+   :header-rows: 1
+
+   * - Macro
+     - What it does
+   * - ``xstack_push buffer, #100``
+     - Copies 100 bytes from ``buffer`` to the XSTACK.
+   * - ``xstack_push buffer, uint8(count)``
+     - Copies as many bytes as the variable ``count`` says. Write its size,
+       ``uint8`` or ``uint16``. Without it, ``count`` is taken to be two bytes.
+   * - ``xstack_push "Hello"``
+     - Puts the bytes of a text on the XSTACK.
+   * - ``xstack_pop buffer, #100``
+     - Copies 100 bytes from the XSTACK to ``buffer``. The number can be a
+       variable here too.
+   * - ``xstack_pop buffer``
+     - Copies as many bytes as A and X say, such as all that ``read_xstack``
+       just read.
+   * - ``xstack_drop``
+     - Empties the XSTACK.
+
+The XSTACK holds 512 bytes, so a program reads a large file in parts. This one
+prints a text file in capital letters. ``read_xstack`` returns how many bytes
+it read, and returns 0 at the end of the file:
+
+.. code-block:: rp6asm
+   :caption: capitals.asm
+
+   .include "rp6asm.inc"
+
+   .segment VARIABLES, type=bss
+   fd:     .bss 1
+   count:  .bss 1
+   buffer: .bss 128
+
+   .segment CODE
+   reset:  open_file "story.txt", #O_RDONLY
+           jmi failed
+           sta fd
+
+   more:   read_xstack #128, fd
+           bmi failed
+           sta count
+           cmp #0
+           beq done                ; nothing is left
+           xstack_pop buffer, uint8(count)
+           ldx count
+   @loop:  lda buffer-1,x
+           cmp #'a'
+           bcc @keep
+           cmp #'z'+1
+           bcs @keep
+           sbc #'a'-'A'-1          ; the capital of the letter
+           sta buffer-1,x
+   @keep:  dex
+           bne @loop
+           xstack_push buffer, uint8(count)
+           write_xstack #STDOUT
+           bra more
+
+   done:   close_file fd
+           ria_exit #0
+
+   failed: ria_exit #1
+
+With ``STDIN`` in place of ``fd``, ``read_xstack`` waits for the user to type a
+line and press Enter.
+
+
+Data in a Call
+--------------
+
+Data can also be written in the call. The macro then puts it on the XSTACK:
 
 .. list-table::
    :widths: 20 40 40
@@ -1270,37 +1376,14 @@ such a value is pushed by the call:
      - The label of the 8 bytes.
      - ``localtime seconds``
 
-Left out, the value is taken to be on the XSTACK already, where the call
-before left it or where ``xstack_push`` put it. Only the first values of a
-call can be left out. In ``date.asm``, ``localtime``, ``strftime``, and
-``write_xstack`` each leave out their first value and take what the call
-before returned.
+Leave these out when the data is on the XSTACK already. In ``date.asm``,
+``time`` puts the seconds there, so ``localtime`` needs no argument, and its
+result goes on to ``strftime`` in the same way.
 
-What a call returns with ``pop`` is on the XSTACK afterward. These move the
-data:
-
-.. list-table::
-   :widths: 38 62
-   :header-rows: 1
-
-   * - Macro
-     - What it does
-   * - ``xstack_push buffer, #100``
-     - Copies 100 bytes from ``buffer`` to the XSTACK. The XSTACK holds 512.
-   * - ``xstack_push "Hello"``
-     - Puts the bytes of a text on the XSTACK.
-   * - ``xstack_pop buffer, #100``
-     - Copies 100 bytes from the XSTACK to ``buffer``.
-   * - ``xstack_drop``
-     - Empties the XSTACK.
-
-Without the number, ``xstack_push`` and ``xstack_pop`` copy as many bytes as A
-and X say. That is what ``read_xstack`` returns, so ``xstack_pop scores`` above
-copies all that was read.
-
-``rp6asm.inc`` has the structures that calls return: ``f_stat_t``, which is a
+What a call returns with ``pop`` is on the XSTACK afterward, until the program
+pops it. ``rp6asm.inc`` has the structs for it: ``f_stat_t``, which is a
 :ref:`directory entry <api-directory-entries>`, and ``tm``, which is a date and
-a time. This gets the size of a file:
+a time. These lines get the size of a file:
 
 .. code-block:: rp6asm
 
@@ -1316,18 +1399,19 @@ a time. This gets the size of a file:
 The RP6ASM Segment
 ------------------
 
-The API calls add a segment named ``RP6ASM`` to the program, which shows in
-the table of ``-m``. It holds the strings of the calls, the text and the files
-that ``.word`` stores, and the routines that the macros use, about 200 bytes
-when a program uses all of them. It goes in memory after the other segments.
-`The RP6ASM Segment and Overlays`_ shows how a program puts it elsewhere.
+In the table of ``-m``, a program that makes API calls has a segment named
+``RP6ASM``. It holds the texts that are written in calls, the texts and files
+of ``.word``, and the routines that the macros use, about 200 bytes when a
+program uses all of them. It goes in memory after your segments, and before
+those with ``type=bss``. `The RP6ASM Segment and Overlays`_ shows how to put it
+elsewhere.
 
 
 Why a Call Failed
 -----------------
 
-After a call that failed, RIA_ERRNO holds the errno, a number that says why. A
-program that reads it does this first, once:
+After a call that failed, RIA_ERRNO holds the errno, a number that says why. To
+use it, put this line at the start of the program:
 
 .. code-block:: rp6asm
 
@@ -1335,7 +1419,8 @@ program that reads it does this first, once:
 
 The 2 selects the numbers that ``rp6asm.inc`` has names for, such as
 ``ENOENT``. Until then, RIA_ERRNO is $FFFF after every call that fails.
-:ref:`Errno Translations <api-errno>` lists the names and what they mean.
+:ref:`Errno Translations <api-errno>` lists the names and their numbers, and
+the :doc:`api` page lists which of them each call can set.
 
 .. code-block:: rp6asm
 
@@ -1345,6 +1430,8 @@ The 2 selects the numbers that ``rp6asm.inc`` has names for, such as
            cmp #ENOENT             ; there is no such file
            beq new_game
 
+
+.. _rp6asm-extended-ram:
 
 Extended RAM
 ============
@@ -1374,12 +1461,14 @@ extended RAM. This program shows a picture:
            xreg 1, 0, 1, 3, 2, config, 0   ; mode 3 with 16 colors, plane 0
    wait:   bra wait
 
-The bytes are in the ROM, and are loaded into extended RAM before the program
-starts. ``picture`` and ``config`` are addresses in extended RAM. The first
-``.xram`` of a program begins at $0000, so that is the address of ``picture``.
-:ref:`Mode 3 <vga-mode-3>` describes the values after ``config``. The first of
-them must be at an even address, so ``.align 2`` comes before it.
-``picture.bin`` is 38,400 bytes, half a byte for each pixel, with no header.
+``xreg`` sets up the VGA system, as `Extended Registers`_ describes. The bytes
+between ``.xram`` and ``.end`` are in the ROM, and are loaded into extended RAM
+before the program starts. ``picture`` and ``config`` are addresses in extended
+RAM. The first ``.xram`` of a program begins at $0000, so that is the address
+of ``picture``. :ref:`Mode 3 <vga-mode-3>` describes the values after
+``config``. The first of them must be at an even address, so ``.align 2`` comes
+before it. ``picture.bin`` is 38,400 bytes, half a byte for each pixel, with no
+header.
 
 Instructions such as ``lda`` can't reach extended RAM, so ``lda left`` is an
 error. A program goes through the :ref:`XRAM portals <ria-xram-portals>`,
@@ -1400,6 +1489,17 @@ This moves the picture 20 pixels to the right:
            lda #>20
            sta RIA_RW0
 
+To copy more, set the address and the step once, and write to RIA_RW0 in a
+loop. This loop copies 256 bytes from RAM:
+
+.. code-block:: rp6asm
+
+           ldx #0
+   @loop:  lda new_tiles,x
+           sta RIA_RW0
+           inx
+           bne @loop
+
 
 Segments in Extended RAM
 ------------------------
@@ -1407,8 +1507,8 @@ Segments in Extended RAM
 Between ``.xram`` and its ``.end``, the language is the same as outside. A
 ``.segment`` or a ``.region`` that is defined there is in extended RAM, and
 takes the same options as one in RAM. The lines of ``picture.asm`` have no
-``.segment``, so they are in a segment without a name at $0000, which RP6ASM
-names ``org_0000``.
+``.segment``, so RP6ASM puts them in a segment at $0000 that it names
+``org_0000``.
 
 The keyboard needs 32 bytes, one bit for each key, and the RIA fills them in.
 Nothing is loaded there, so they go in a segment with ``type=bss``:
@@ -1426,9 +1526,8 @@ Nothing is loaded there, so they go in a segment with ``type=bss``:
 
            xreg 0, 0, 0, keyboard
 
-A segment that isn't ``type=bss`` is in the ROM, and is loaded before the
-program starts. ``at=`` gives a segment its address. A segment without an
-address goes in the first free space of extended RAM, from $0000 on:
+``at=`` gives a segment its address, as in RAM. A segment without an address
+goes in the first free space of extended RAM, from $0000 on:
 
 .. code-block:: rp6asm
 
@@ -1438,27 +1537,24 @@ address goes in the first free space of extended RAM, from $0000 on:
    .end
 
 Only the line that defines a segment has to be inside ``.xram``. Afterward,
-its name is enough anywhere in the program. Here, the tiles are next to the
-code that draws them, and they go in extended RAM:
+its name is enough anywhere in the program. Here, a picture is next to the
+subroutine that shows it in the source, and it goes in extended RAM:
 
 .. code-block:: rp6asm
 
    .xram
-   .segment TILES
+   .segment PICTURES
    .end
 
-   draw:   rts
-   .in TILES
-   tiles:  .byte file("tiles.bin")
+   show_map:
+           xreg 1, 0, 1, 3, 2, map_config, 0
+           rts
+   .in PICTURES
+   map_picture:
+           .byte file("map.bin")
    .end
 
-An instruction in a segment of extended RAM is an error, because the 6502
-can't run it there.
-
-A program can have ``.xram`` many times, in any of its files. The lines
-without a ``.segment`` go after those of the ``.xram`` before. ``.org``
-between ``.xram`` and its ``.end`` begins a segment without a name at an
-address in extended RAM.
+The 6502 can't run instructions in extended RAM, so only data can go there.
 
 In C, the file ``xram.h`` is the :ref:`XRAM memory map <sdk-xram-memory-map>`,
 and ``CMakeLists.txt`` lists the files to load. In assembly, ``.xram`` does
@@ -1680,9 +1776,10 @@ all the lines from ``.weak`` to its ``.end`` are left out.
 Regions
 =======
 
-A **region** is an area of memory that has a name. ``.region`` says where it is
-and which segments go in it, one after the other. At the top of the source, it
-is a map of the memory of the program:
+As a program grows, it gets harder to know what is where in memory, and how
+much room is left. A **region** is an area of memory that has a name.
+``.region`` says where it is and which segments go in it, one after the other.
+At the top of the source, it is a map of the memory of the program:
 
 .. code-block:: rp6asm
    :caption: regions.asm
@@ -1719,9 +1816,6 @@ the source. ``-m`` shows the result:
 The column ``left`` shows that ``main`` can grow by 31036 bytes before it
 reaches $8000. The segments need no address of their own, and when one of them
 grows, the ones after it move.
-
-``.region`` begins no segment. Instructions that follow it without a
-``.segment`` are not in the region.
 
 A segment can also name its region. Without ``holds=``, the segments are in the
 order in which they first appear in the source:
@@ -1766,19 +1860,19 @@ These are the options of a region:
      - All the segments in the region, in order. For one segment, the
        parentheses can be left out.
 
-A region needs ``at=``, ``after=``, ``end=``, or ``in=``. With both ``at=``
-and ``end=``, it reaches from the first address to the second. Otherwise, a
-region without ``size=`` is as large as what is in it, rounded up to a
-multiple of its ``align=`` when it has one. `Addresses and Sizes`_ lists the
-numbers that a program can get from a region, such as ``main.size``.
+A region needs ``at=``, ``after=``, ``end=``, or ``in=`` to say where it is.
+With both ``at=`` and ``end=``, it reaches from the first address to the
+second. Without a ``size=``, a region is as large as what is in it.
+`Addresses and Sizes`_ lists the numbers that a program can get from a region,
+such as ``main.size``.
 
-With ``end=``, the last segment of the region ends just before the address,
-and the others are before it. This driver is at the end of RAM, however large
-it is:
+With ``end=``, a region grows toward lower addresses. A music player can sit at
+the end of RAM this way, however large it gets, and the rest of memory stays in
+one piece:
 
 .. code-block:: rp6asm
 
-   .region driver, end=$FF00, holds=(JUMPS, ROUTINES, STATE)
+   .region music, end=$FF00, holds=(JUMPS, ROUTINES, STATE)
 
    .segment JUMPS
            jmp play
@@ -1792,8 +1886,9 @@ it is:
 A Region in a Region
 --------------------
 
-``in=`` puts a region inside another region, so that a part of it has a name
-and a place of its own:
+A region can be divided with ``in=``. Here, 4096 bytes are for data. The tables
+grow up from the start and the buffers grow down from the end, so the room
+between them is there for both:
 
 .. code-block:: rp6asm
 
@@ -1802,10 +1897,8 @@ and a place of its own:
    .region buffers, in=data, end=data.end, holds=(LINE, SOUND)
 
 ``tables`` has no address of its own, so it begins where ``data`` begins.
-``buffers`` ends where ``data`` ends. ``at=``, ``after=``, ``end=``, and
-``align=`` place an inner region as they place any other. It is an error when
-an inner region is not inside the outer one, or when two of them overlap.
-``-m`` shows the inner regions below the outer one:
+``buffers`` ends where ``data`` ends. ``-m`` shows the inner regions below the
+outer one:
 
 .. code-block:: text
 
@@ -1823,9 +1916,10 @@ an inner region is not inside the outer one, or when two of them overlap.
 Overlays
 ========
 
-The code of a game can be larger than the memory for it. **Overlays** are parts
-of a program that use the same memory at different times. A game needs the code
-of only one level at a time, so its levels can be overlays:
+A game can have more levels than fit in memory. It needs the code and the data
+of only one level at a time, so when the player goes on to the next level, that
+level can take the place of the one before. Parts of a program that use the
+same memory at different times are **overlays**. This game has two levels:
 
 .. code-block:: rp6asm
    :caption: levels.asm
@@ -1851,13 +1945,11 @@ of only one level at a time, so its levels can be overlays:
 
 The lines from ``.overlay`` to its ``.end`` are the overlay. Its segments and
 its labels are its own, so the castle and the cave both have a segment ``ROOM``
-and a label ``run``. The segments of an overlay go in memory in the order in
-which they first appear, and those with ``type=bss`` are all first or all last.
-Bytes or labels before the first ``.segment`` of an overlay are an error.
+and a label ``run``.
 
 ``in=`` is the region where the overlay runs. Both overlays begin at the first
-address of the region, because only one of them is there at a time. They take
-turns. Without ``size=``, the region is as large as its largest overlay.
+address of the region and take turns in it. Without ``size=``, the region is as
+large as its largest overlay.
 
 Inside an overlay, its labels are used as they are. Outside, the name of the
 overlay and a dot go before them: ``castle.run`` and ``cave.run``. A name that
@@ -1908,9 +2000,10 @@ that the program can use:
      - How many bytes the segments with ``type=bss`` take.
      - Overlays
 
-The castle has 34 bytes of instructions and text, and one byte for ``doors``.
-So ``castle.data`` is 34, ``castle.bss`` is 1, and ``castle.size`` is 35. The
-size of an overlay in a region is always the sum of the other two.
+The castle has 34 bytes of instructions, and one byte for ``doors``. So
+``castle.data`` is 34, ``castle.bss`` is 1, and ``castle.size`` is 35. The text
+that it prints is not among them, and `The RP6ASM Segment and Overlays`_ shows
+how to put it there.
 
 The name of the overlay goes before the name of its segment, as in
 ``castle.ROOM.size``. A label of an overlay can't be named ``start``, ``end``,
@@ -2060,11 +2153,10 @@ extended RAM. ``-m`` shows the region in the table of extended RAM:
 More Lines for an Overlay
 -------------------------
 
-An ``.overlay`` with a name that was used before adds to that overlay. This
-way, the lines that place the overlays can be together at the top of the
-source, and the code of an overlay can be in a file of its own. The options
-are on one of the ``.overlay`` lines only. The lines begin with a ``.segment``
-every time:
+The code of a level is easier to work on in a file of its own, while the lines
+that place the levels stay together at the top of the source. An ``.overlay``
+with a name that was used before adds to that overlay. Its options are on the
+first line, and the lines after it begin with a ``.segment`` again:
 
 .. code-block:: rp6asm
 
@@ -2079,29 +2171,18 @@ every time:
    .end
    .end
 
-An overlay can't have a segment with the name of a segment outside it.
-``.in`` reaches the segment outside, here the ``ZEROPAGE`` of the program.
-``keys`` is in zero page, which no overlay replaces. Its name still belongs
-to the overlay, so it is ``castle.keys`` outside.
-
-Outside the overlay, ``.in castle.ROOM`` adds lines to its segment ``ROOM``.
-A label on those lines belongs to where it is written, so this one is
-``motto`` and not ``castle.motto``:
-
-.. code-block:: rp6asm
-
-   .in castle.ROOM
-   motto:  .byte "Hold the gate", 0
-   .end
-
-After the ``.end`` of an overlay, the lines go where they went before the
-``.overlay``. An ``.org`` between ``.overlay`` and its ``.end`` is an error.
+The player keeps the keys after leaving the castle, so ``keys`` can't be in the
+overlay. ``.in ZEROPAGE`` puts it in zero page with the other variables of the
+program. Its name still belongs to the overlay, so it is ``castle.keys``
+outside. The segments of an overlay must have other names than those of the
+rest of the program.
 
 
 Placing an Overlay
 ------------------
 
-These are the options of an overlay:
+Most overlays need only ``in=``. The other options are for a region where
+several things are in memory at once, such as a level and its music:
 
 .. list-table::
    :widths: 25 75
@@ -2137,19 +2218,17 @@ These are the options of an overlay:
    * - ``with=``
      - What the overlay comes with. See `Overlays That Come with Another`_.
 
-Overlays of a region that begin at the same address take turns. So do
-overlays with ``end=`` that end at the same address. Overlays that don't
-overlap can be in memory at the same time. An overlay that overlaps another
-in any other way, or a segment of the region, is an error. With ``at=$4008``
-for the cave, that is:
+Overlays that begin at the same address take turns, and so do overlays that
+end at the same address with ``end=``. All others can be in memory at the same
+time, so they must not overlap. If the cave had ``at=$4008``, it would reach
+into the castle, and RP6ASM would stop with this error:
 
 .. code-block:: text
 
    levels.asm:14:1: error: overlay 'cave' overlaps overlay 'castle' by 27 bytes at $4008
 
-A region can hold segments, overlays, and regions together. With these lines
-in ``levels.asm``, the sound effects and one of two songs are in memory with
-either level:
+These lines in ``levels.asm`` add sound effects and two songs. The effects and
+one of the songs are then in memory with either level:
 
 .. code-block:: rp6asm
 
@@ -2199,11 +2278,12 @@ begins, and the castle and the cave still take turns at the first address of
 The Sentinel
 ------------
 
-The debugger shows the labels and the source lines of the overlay that is in
-memory. It finds that overlay by comparing the bytes in memory with the bytes
-of each overlay. A program can say which overlay is loaded instead, in a byte
-that it keeps for this: the **sentinel**. ``loaded=`` names the sentinel of
-an overlay:
+The castle and the cave have the same addresses, so when a program stops at
+$4010, the debugger has to find out which of them is there before it can show
+the right source line. It compares memory with the bytes of each overlay. That
+is a guess when two overlays are much alike, or when a program changes most of
+the bytes of one. A program can say which overlay is loaded, in a byte that it
+keeps for this: the **sentinel**. ``loaded=`` names it:
 
 .. code-block:: rp6asm
 
@@ -2224,10 +2304,10 @@ when a program starts, so the program stores a 0 in a sentinel in RAM first.
 Overlays in Memory at the Start
 -------------------------------
 
-``type=rom`` on an overlay puts it in memory before the program starts, at the
-place where it runs. The ROM loads it there, as it loads the segments that are
-in no overlay. Code that runs only once can be such an overlay, and the first
-level that the program loads takes its place:
+Some code runs only once, when the program starts, such as the title screen of
+a game. It can use the memory where the first level goes later. ``type=rom``
+says that the ROM loads an overlay before the program starts, at the place
+where it runs:
 
 .. code-block:: rp6asm
 
@@ -2240,20 +2320,18 @@ level that the program loads takes its place:
    .segment CODE
    reset:  jsr title.run           ; it is there already
 
-Only one of the overlays that take turns at a place can have ``type=rom``. An
-overlay inside another can have it only when the outer one is in memory at the
-start too. An overlay with ``type=rom`` can also be in an ``.asset``, for a
-program that loads it again later.
+Only one of the overlays that take turns at a place can have ``type=rom``. To
+load the title again later, put it in an ``.asset`` as well.
 
 
 Overlays in an Overlay
 ----------------------
 
-A large part of a program can be an overlay with a memory map of its own. An
-overlay without ``in=`` is in no region. Each of its segments has an address of
-its own, or is in a region of the overlay. It can have regions and overlays
-between its ``.overlay`` and its ``.end``. This ROM has a loader that stays in
-memory, and a game that the loader reads from an asset:
+A ROM can have a small loader that stays in memory, and several games that the
+loader reads from assets. Each game fills most of memory, and has levels that
+take turns. Such a game is an overlay without ``in=``. It has segments with
+addresses of their own, and regions and overlays inside it. Here is a loader
+with a game:
 
 .. code-block:: rp6asm
    :caption: loader.asm
@@ -2299,7 +2377,7 @@ memory, and a game that the loader reads from an asset:
    .segment LOADER
    reset:  open_file "ROM:game", #O_RDONLY
            sta fd
-           read_xstack #game.size, fd
+           read_xstack #game.data, fd
            xstack_pop game.start
            close_file fd
            inc playing
@@ -2312,26 +2390,25 @@ The regions and the overlays of ``game`` are its own, as its segments and
 labels are. Outside it, they are ``game.main``, ``game.castle``, and
 ``game.castle.run``.
 
-After ``.byte`` or in an ``.asset``, ``game`` stands for the bytes of its own
-segments, ``CODE`` and ``TABLES``. They must follow one another in memory.
-``game.start`` is the address of the first of them, and ``game.size`` is how
-many there are. The castle and the cave are not among them, and have assets
-of their own.
+In the ``.asset``, ``game`` stands for the bytes of ``CODE`` and ``TABLES``,
+which must follow one another in memory. ``game.start`` is the address of the
+first of them, and ``game.data`` is how many there are. The castle and the cave
+have assets of their own.
 
-The game here only copies a score to ``lives`` and ends, with the exit code
-3.
+The game here only copies a number to ``lives`` and ends, with the exit code 3.
 
 
 Overlays That Come with Another
 -------------------------------
 
-``with=`` names a segment, a region, or an overlay, and the overlay is loaded
-whenever that one is. Its bytes are kept with the bytes of what it names, so
-the program does nothing more to load it.
+A game often begins with code that sets up its variables and is never needed
+again. As an overlay, that code can give its memory to something else
+afterward. It has to be loaded together with the game, and ``with=`` says so:
+the overlay is loaded whenever the segment, the region, or the overlay after
+``with=`` is loaded.
 
-In ``loader.asm``, the game can have start-up code that runs once. It comes
-with ``main``, and something else can use its memory afterward. These lines go
-in the overlay ``game``, and ``begin`` calls ``startup.run``:
+These lines in the overlay ``game`` of ``loader.asm`` make such an overlay,
+which comes with the region ``main``. ``begin`` then calls ``startup.run``:
 
 .. code-block:: rp6asm
 
@@ -2343,26 +2420,45 @@ in the overlay ``game``, and ``begin`` calls ``startup.run``:
            rts
    .end
 
-The asset ``game`` now has the bytes of ``startup`` too, and the loader reads
-them with the rest. ``startup`` is inside ``game``, so ``game.data`` counts it.
-When an overlay comes with one beside it, each ``.data`` counts only its own
-bytes, and the asset has the sum. One read fills one run of memory, so the
-bytes of ``startup`` have to be next to those of ``main``. Here,
-``end=main.start`` puts them just before.
+The bytes of ``startup`` are now in the asset ``game``. The loader reads them
+with the rest and needs no change, because ``game.start`` and ``game.data``
+count them too. The asset is read to memory in one piece, so ``startup`` must
+be right beside ``main``, and ``end=main.start`` puts it there.
+
+``startup`` is inside ``game``, so it is part of ``game.data``. When an overlay
+comes with another that it is not inside of, each ``.data`` counts only its own
+overlay, and the asset has the sum of the two.
 
 
 The RP6ASM Segment and Overlays
 -------------------------------
 
-`The RP6ASM Segment`_ has the routines of the API calls, which must be in
-memory when a call is made. In a program with overlays, a line for the segment
-puts it in a region that is always there:
+Every part of a program can make API calls, so the routines in `The RP6ASM
+Segment`_ have to stay in memory. In a program with overlays, a line for the
+segment puts it in a region that no overlay uses:
 
 .. code-block:: rp6asm
 
    .segment RP6ASM, in=main
 
 The ``holds=`` of a region can name ``RP6ASM`` too, as in `A Map of Memory`_.
+
+The text in a call such as ``write_xstack "The castle\r\n", #STDOUT`` is in
+that segment too, and stays in memory with it. That doesn't matter for a few
+words. A level with a long story should have its text in the overlay, where it
+makes room for the next level. Give the text a label, and push it on the
+XSTACK:
+
+.. code-block:: rp6asm
+
+   .overlay castle, in=level
+   .segment ROOM
+   run:    xstack_push story, #size(story, story_end)
+           write_xstack #STDOUT
+           rts
+   story:  .byte "The castle\r\n"
+   story_end:
+   .end
 
 
 A Map of Memory
@@ -2481,8 +2577,9 @@ stops in the forest, and its second line fails:
 What Is in Memory
 =================
 
-The option ``-m`` prints a table of the memory. This is the one for the
-``levels.asm`` that keeps its `Overlays`_ in extended RAM:
+When a program no longer fits, or you wonder how much room is left, the option
+``-m`` prints a table of the memory. This is the one for the ``levels.asm``
+that keeps its `Overlays`_ in extended RAM:
 
 .. code-block:: text
 
@@ -2540,7 +2637,8 @@ In a Python function, which `Values from Python`_ describes,
 warning.
 
 A **warning** is about a line that can be assembled but may not do what you
-meant. The ROM is still written. These lines give a warning:
+meant. The ROM is still written. You get one for a program without a ``reset``,
+and for these lines:
 
 .. list-table::
    :widths: 25 37 38
@@ -2560,9 +2658,10 @@ meant. The ROM is still written. These lines give a warning:
 Counting Cycles
 ===============
 
-The 6502 takes a known number of clock cycles for each instruction. The option
-``-l`` writes a **listing**, which shows them after the address and the bytes
-of each line:
+At 8 MHz, the 6502 has 133,333 clock cycles for each of the 60 frames in a
+second. When a game can't keep up, it helps to know how many its loops take.
+Every instruction takes a known number of cycles, and the option ``-l`` writes
+a **listing** that shows them, after the address and the bytes of the line:
 
 .. code-block:: text
 
@@ -2575,8 +2674,7 @@ of each line:
 
 A ``+`` means that the instruction can take longer. A branch takes longer when
 it jumps, and some instructions take longer when adding X or Y to an address
-carries it past a multiple of 256. The lines of a loop, such as ``.for``, are
-there again for each turn.
+carries it past a multiple of 256.
 
 ``cycles()`` counts the instructions from one label up to another. ``.min`` is
 the fewest cycles that they can take, and ``.max`` is the most:
@@ -2591,8 +2689,10 @@ the fewest cycles that they can take, and ``.max`` is the most:
 
    .assert cycles(top, bottom).max <= 20, "the loop is too slow"
 
-Each instruction counts once, so for a loop this is the time of one turn. In
-decimal mode, ``adc`` and ``sbc`` take one more cycle, which isn't counted.
+Every instruction counts once, so for a loop this is the time of one pass. In
+decimal mode, ``adc`` and ``sbc`` take one more cycle, which isn't counted. To
+measure a program while it runs, use the command :ref:`profile <emu-profile>`
+of the emulator.
 
 
 Values from Python
@@ -2623,9 +2723,8 @@ label, a constant, or a macro. A module can get another name when it is
 imported, as in ``import time as clock``, because ``time`` is an API call. The
 parameters and variables inside a function are its own, and can have any name.
 
-Text between ``"""`` can take several lines. The line breaks and the spaces
-are part of the text, so it is most useful with a function that turns it into
-something else. This one makes a byte from each row of a picture:
+A small picture is easy to draw in the source, as text on several lines between
+``"""``. This function makes a byte from every row of it:
 
 .. code-block:: rp6asm
 
@@ -2679,9 +2778,11 @@ value while RP6ASM assembles, which helps to check a table.
 Instructions from Python
 ========================
 
-A Python function can also add instructions to the program. Put functions that
-do so in a ``.py`` file of their own. ``asm()`` assembles the text it is given.
-The text can use the parameters and variables of the function:
+A macro always adds the same lines. A Python function can work out which
+instructions are best: this one copies a few bytes without a loop, which is
+faster, and more bytes with one. ``asm()`` assembles its text, which can use
+the parameters and variables of the function. Such functions go in a ``.py``
+file of their own:
 
 .. code-block:: rp6asm
    :caption: shapes.py
@@ -2714,14 +2815,22 @@ The assembly source imports the function and uses it like an instruction:
 
    reset:  copy position, old_position, 2
            copy title, screen, 40
+   wait:   bra wait
+
+   position:     .res 2
+   old_position: .res 2
+   title:  .byte "A game of forty characters in the title!"
+   screen: .res 40
 
 The first ``copy`` becomes four instructions, and the second becomes the loop.
 Labels in the text are private to each use, as in a macro.
 
-A parameter marked ``raw`` tells how its value was written. ``value.form`` is
-``"#"`` for a number, ``"("`` for an address in parentheses, ``"a"`` or
-``"ax"`` for the registers, and otherwise empty. ``value.value`` is the number
-or the address. This function loads A with a number or from a variable:
+An instruction does different things with ``#5`` and ``5``. A function can do
+that too, when its parameter is marked ``raw``. ``value.value`` is then the
+number or the address, and ``value.form`` says how it was written: ``"#"`` for
+``#5``, ``"("`` for ``(pointer)``, ``"a"`` and ``"ax"`` for the registers, and
+``""`` for a plain address. This function loads A with a number or from a
+variable:
 
 .. code-block:: rp6asm
    :caption: load.py
@@ -2774,9 +2883,9 @@ files. ``asm()`` adds to the program and can be called many times. ``write()``
 writes the ROM and its ELF file. If the program has mistakes, ``write()``
 raises ``BuildError``, which lists them.
 
-A ROM can hold several programs. ``first.write("game.rp6502", second)`` adds
-the memory and the assets of ``second`` to the ROM of ``first``. The ROM starts
-``first``.
+A loader and a game can be two programs in the same ROM. With both as a
+``Program``, ``loader.write("game.rp6502", game)`` adds the memory and the
+assets of ``game`` to the ROM of ``loader``. The ROM starts ``loader``.
 
 
 .. _rp6asm-cmake:
@@ -2818,9 +2927,8 @@ the ``if()``:
 - ``rp6502_test()`` runs the `tests <Testing_>`_ at the end of ``main.asm``.
 - ``rp6502_web()`` packages the ROM into a web player.
 
-The preset sets the CMake variable ``RP6ASM``, which tells the tools that
-RP6ASM builds the project, in place of a compiler. It is also what the ``if()``
-in ``CMakeLists.txt`` tests. From the command line, these build the project and
+The preset sets the CMake variable ``RP6ASM``, which the ``if()`` in
+``CMakeLists.txt`` tests. From the command line, these build the project and
 run its tests:
 
 .. code-block:: text
@@ -2871,16 +2979,19 @@ runs the program:
        assert emu("uint8(score)") != 0
 
 The lines between the ``"""`` are an :ref:`emulator script <emu-scripting>`.
-The rest is Python, and :ref:`Testing <sdk-testing>` on the SDK page lists what
-``emu`` can do. This runs both tests, or only the first:
+``call double 21`` runs the subroutine with 21 in A. Two more numbers after it
+would go in X and Y. The rest is Python, and :ref:`Testing <sdk-testing>` on
+the SDK page lists what ``emu`` can do.
+
+In a `CMake project <CMake Projects_>`_, VS Code and ``ctest`` run the tests.
+To run them from the command line, put the path of the emulator in the
+environment variable ``RP6502_EMU``. The last command runs only the first test:
 
 .. code-block:: text
 
+   export RP6502_EMU=build/rp6asm/hello/rp6502-emu
    python3 tools/rp6asm.py score.asm --test
    python3 tools/rp6asm.py score.asm --test double
-
-The environment variable ``RP6502_EMU`` must have the path of the emulator.
-`CMake Projects`_ shows how CMake runs the tests, without the variable.
 
 When every test passes, nothing is printed. A test that fails prints the line,
 what was expected, what it was, and the state of the machine. With ``== 1`` in
@@ -2902,19 +3013,17 @@ emulator, and starts the emulator itself with arguments for the program:
        with Emu(rom, "--", "level2") as emu:
            emu('wait "Level 2"')
 
-Each test starts the program again. The program runs in a temporary directory,
-which is deleted afterward. A file that the program or the test writes is kept
-only when it is given a full path. ``file("data.bin")`` in a test still reads
-the file beside the source.
+Every test starts the program again, in a temporary directory that is deleted
+afterward. To look at a file that a test wrote, give it a full path.
+``file("data.bin")`` in a test reads the file beside the source.
 
 
 Debugging
 =========
 
 In a `CMake project <CMake Projects_>`_, F5 in VS Code assembles the program
-and starts it in the :doc:`emu`, which debugs it by its source.
-:ref:`Debugging <emu-debugging>` on the emulator page describes the debugger.
-For an RP6ASM program:
+and debugs it in the :doc:`emu`. :ref:`Debugging <emu-debugging>` on the
+emulator page describes the debugger. For an RP6ASM program:
 
 - A breakpoint goes on a line that has an instruction. The instructions of a
   macro belong to the line that uses the macro, so a step runs the whole macro.
@@ -2978,10 +3087,11 @@ Reserved Names
 ==============
 
 These names have a meaning already, so a label, a constant, a macro, a segment,
-a region, an overlay, or a namespace can't have them. Capitals and longer
-names make other names: ``Map`` and ``level_map`` are not ``map``. A local
-label such as ``@next`` can have any of them. The field of a struct can have
-any but the keywords and ``size``.
+a region, an overlay, or a namespace can't have them. ``Map`` and
+``level_map`` are fine, because only ``map`` is reserved. A local label such as
+``@next`` can have any of them. The field of a struct can have any but the
+keywords and ``size``. A label in an overlay can't be ``start``, ``end``,
+``size``, ``data``, or ``bss``.
 
 The keywords of Python:
 
@@ -3076,6 +3186,8 @@ Index
      - `Regions`_, `Placing an Overlay`_
    * - API call, ``open_file``, ``ria_exit``, ...
      - `API Calls`_
+   * - argument, parameter
+     - `Macros`_, `API Calls`_
    * - ``asm()``
      - `Instructions from Python`_, `Building from Python`_
    * - ``.assert``
@@ -3086,8 +3198,12 @@ Index
      - `Placing a Segment`_, `Regions`_, `Placing an Overlay`_
    * - ``bbr0``, ``bbs0``, ...
      - `Branches`_
+   * - ``bmi`` after a call
+     - `API Calls`_, `Why a Call Failed`_
+   * - breakpoint, watch
+     - `Debugging`_
    * - ``.bss``, ``type=bss``
-     - `Room for Variables`_, `Segments in Extended RAM`_
+     - `Room for Variables`_, `Structs`_, `Segments in Extended RAM`_
    * - ``.byte``
      - `Data`_, `Text`_, `Lists`_, `Files`_
    * - ``cycles()``, ``.min``, ``.max``
@@ -3098,6 +3214,8 @@ Index
      - `Addresses and Sizes`_
    * - ``def``, ``import``, lines of Python
      - `Values from Python`_, `Instructions from Python`_
+   * - ``--depfile``
+     - `Options`_
    * - ``.dword``
      - `Data`_
    * - ``.elif``, ``.else``
@@ -3109,10 +3227,12 @@ Index
      - `The Words after .end`_
    * - errno, ``RIA_ERRNO``, ``ENOENT``
      - `Why a Call Failed`_
+   * - error messages
+     - `Hello, World`_
    * - ``error()``, ``warning()``
      - `Checks and Warnings`_
    * - ``f_stat_t``, ``tm``
-     - `Data on the XSTACK`_
+     - `Data in a Call`_
    * - ``file()``
      - `Files`_, `Values from Python`_
    * - ``.for``, ``range()``, repeating lines
@@ -3123,6 +3243,8 @@ Index
      - `Programs in Several Files`_, `Options`_
    * - ``.if``
      - `Conditions`_
+   * - ``import``
+     - `Values from Python`_, `Instructions from Python`_
    * - ``.in``
      - `Lines for Another Segment`_
    * - ``in=``
@@ -3131,20 +3253,30 @@ Index
      - `Programs in Several Files`_
    * - interrupt, ``rti``
      - `Interrupts and Vectors`_
+   * - ``is=``
+     - `The Sentinel`_
    * - ``jeq``, ``jne``, ...
      - `Branches`_
    * - ``-l``, listing, ``+`` after the cycles
      - `Counting Cycles`_, `Options`_
+   * - library
+     - `Libraries`_
    * - ``loaded=``, ``is=``, sentinel
      - `The Sentinel`_, `A Map of Memory`_
    * - ``-m``, memory table
      - `What Is in Memory`_, `Segments`_
    * - ``.macro``
      - `Macros`_
+   * - ``max=``
+     - `Placing a Segment`_, `Regions`_
    * - ``min=``, ``max=``, ``size=``
      - `Placing a Segment`_, `Regions`_, `Placing an Overlay`_
    * - ``.namespace``
      - `Namespaces`_
+   * - NumPy, Pillow
+     - `Values from Python`_
+   * - ``-o``
+     - `Options`_
    * - ``.once``
      - `Programs in Several Files`_
    * - ``.op``, ``O_RDONLY``, the constants of a call
@@ -3152,7 +3284,7 @@ Index
    * - ``.optional``
      - `Libraries`_
    * - ``.org``
-     - `Fixed Addresses`_, `Segments in Extended RAM`_
+     - `Fixed Addresses`_
    * - ``order=``
      - `Lines for Another Segment`_
    * - ``org_0200``
@@ -3161,6 +3293,8 @@ Index
      - `Overlays`_, `More Lines for an Overlay`_, `Overlays in an Overlay`_
    * - ``print()``
      - `Values from Python`_
+   * - printing text, ``STDOUT``
+     - `Hello, World`_, `Data on the XSTACK`_
    * - ``Program``, ``BuildError``
      - `Building from Python`_
    * - ``public=``
@@ -3181,14 +3315,16 @@ Index
      - `CMake Projects`_, `Debugging`_
    * - ``rp6asm.inc``
      - `Names of the Picocomputer`_, `API Calls`_
-   * - ``RIA_RW0``, reading and writing extended RAM
+   * - ``RIA_ADDR0``, ``RIA_RW0``, ``RIA_STEP0``
      - `Extended RAM`_
    * - ``RP6ASM``, the segment
-     - `The RP6ASM Segment`_
+     - `The RP6ASM Segment`_, `The RP6ASM Segment and Overlays`_
    * - ``.segment``
      - `Segments`_, `Placing a Segment`_
    * - ``size()``
      - `Data`_
+   * - self-modifying code
+     - `Self-Modifying Code`_
    * - ``.size`` and the offset of a field
      - `Structs`_
    * - ``.start``, ``.end``, ``.size``
@@ -3208,7 +3344,7 @@ Index
    * - ``with=``
      - `Overlays That Come with Another`_
    * - ``.word``
-     - `Data`_, `Text`_
+     - `Data`_, `Text`_, `Lists`_, `Files`_
    * - ``word()``
      - `Assets`_
    * - ``.xram``

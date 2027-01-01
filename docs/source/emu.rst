@@ -272,26 +272,35 @@ work.
 Debugging
 =========
 
-The emulator is a DAP debug adapter, so any editor that supports the Debug
-Adapter Protocol can do source-level debugging of 6502 code. The
-:doc:`sdk` covers the VS Code side, which the project template already
-configures.
+When a program does something that you don't expect, stop it on a line of its
+source, look at its variables, and run it from there a line at a time. This
+works in VS Code for C and :doc:`rp6asm` programs, and the project template of
+the :doc:`sdk` has it set up already. Other editors can do it too when they
+support the Debug Adapter Protocol (DAP).
 
-C and :doc:`rp6asm` programs have breakpoints on a source line, a function, or
-an instruction, watchpoints on data, and logpoints. You can step in, over, and
-out, see the call stack, the variables and the registers, use watch and hover
-expressions, change a variable, read and write memory, and disassemble.
+- A **breakpoint** stops the program at a line, a function, or an instruction.
+  Click beside the number of the line to set one.
+- A **watchpoint** stops the program when a variable is read or written. It
+  finds the code that changes a variable when it shouldn't. Right-click the
+  variable in the Variables view, and choose "Break on Value Change".
+- A **logpoint** prints a message in the Debug Console at a line, and the
+  program runs on.
+
+While the program is stopped, you can see the call stack and the registers,
+change a variable, and look at memory and at the instructions of the 6502.
 
 A breakpoint can have a condition, such as ``lives == 3``, and a hit count,
 such as ``5``, or ``%3`` for every third time. In a condition or a watch, the
-name of a variable is its value, ``$A`` is a register, and hex is ``0xFF``. A
-breakpoint whose condition has an error stops the program, and the Debug
+name of a variable is its value, ``$A`` is the register A, and hex is ``0xFF``.
+A breakpoint whose condition has an error stops the program, and the Debug
 Console shows the error.
 
 You can set a breakpoint in an :ref:`overlay <rp6asm-overlays>` before the
-program loads it. In the memory view and the watches of VS Code, the addresses
-of XRAM begin at $10000, so XRAM $1000 is $11000. In the Debug Console, that
-byte is ``uint8(xram($1000))``.
+program loads it.
+
+In the memory view and the watches of VS Code, the addresses of XRAM begin at
+$10000, so XRAM $1000 is $11000. In the Debug Console, that byte is
+``uint8(xram($1000))``.
 
 What the debugger knows depends on the language:
 
@@ -348,13 +357,17 @@ can test a program. `Scripting`_ describes all of it.
 
 ``run``, ``run to``, ``wait``, ``call``, and ``wav`` run the program to a
 certain point. They pause it there, so that you can look at the registers and
-the variables before it goes on. ``input`` only types, so a program that was
-running stays running.
+the variables before it goes on. ``wait`` and ``run to`` give up after ten
+seconds. To give them more time, add a number of frames, as in ``wait
+uint8(lives) == 0 within 3600`` for a minute. ``input`` only types, so a
+program that was running stays running.
 
 A name has two meanings in VS Code. In a watch, a hover, or the condition of a
 breakpoint, ``lives`` is the value of the variable. In the Debug Console,
 ``lives`` is the address of the variable, as in ``lives + 1``, and
-``uint8(lives)`` is its value.
+``uint8(lives)`` is its value. ``$A`` is different too: it is the register A in
+a watch, and the number 10 in the Debug Console, where the register is
+``status.a``.
 
 The output of the program shows a line at a time, once the line is complete,
 and without its escape sequences. ``stdout`` at the prompt shows all of it,
@@ -391,8 +404,8 @@ right-click on a byte in Memory makes a breakpoint there, or copies its
 address as such an expression.
 
 Overlays are one of the hard parts of programming a computer with 64 KB of
-memory: code and data that take turns at the same addresses, and a program
-that must never use the one that is not there. :ref:`RP6ASM
+memory: code and data take turns at the same addresses, and a program must
+never use what is not there at the moment. :ref:`RP6ASM
 <rp6asm-overlays>` does much of that work, and Memory Segments shows what it
 made. It is the memory map of the program as a tree, with every segment,
 region and overlay at its address, and which overlays are in memory at this
@@ -443,8 +456,9 @@ the registers of the 6502. The same lines work in three places:
   in a File`_.
 - From a program, such as a test in Python. See `Scripts from a Program`_.
 
-This script tests a game. The Python test sends the same lines, and checks more
-with a loop:
+This script tests a game: it starts the game, skips to the last life, and waits
+for the end. The Python test loses all three lives instead, and checks them in
+a loop:
 
 .. tab:: Script
 
@@ -486,8 +500,8 @@ with a loop:
               assert emu("uint8(lives)") == left
           emu("wait status.exit == 0")
 
-This runs the script. :ref:`Testing <sdk-testing>` on the SDK page shows how to
-run both as tests of a project.
+:ref:`Testing <sdk-testing>` on the SDK page shows how to run both as tests of
+a project. This command runs the script:
 
 .. code-block:: text
 
@@ -527,10 +541,10 @@ Commands that run the program count time in frames. There are 60 frames in a
 second, so ``run 600`` runs the program for ten seconds of its own time,
 however fast the computer is.
 
-``wait``, ``run to``, and ``call`` run the program until something happens,
-and ``input`` runs it until the program has taken what was typed. When that
-has not happened after 600 frames, the line fails. ``within``
-at the end of the line sets another limit:
+``wait``, ``run to``, and ``call`` run the program until something happens, and
+``input`` runs it until everything is typed. When that has not happened after
+600 frames, the line fails. ``within`` at the end of the line sets another
+limit:
 
 .. code-block:: text
 
@@ -543,6 +557,10 @@ unless it is paused.
 
 Commands
 --------
+
+In this table, a word in ``< >`` stands for what you write there. A part in
+parentheses can be left out, and the parentheses are not typed. ``|`` separates
+choices, and ``...`` means that more can follow.
 
 .. list-table::
    :widths: 50 50
@@ -583,10 +601,8 @@ Commands
    * - ``help (<word>)``
      - Explains the language, or a word of it.
 
-A word in ``< >`` stands for what you write there. A part in parentheses can be
-left out, and the parentheses are not typed. ``|`` separates choices, and
-``...`` means that more can follow. The path of a file is in double quotes. A
-path that isn't absolute starts at the directory that the emulator started in.
+The path of a file is in double quotes. A path that isn't absolute starts at
+the directory that the emulator started in.
 
 expect
 ^^^^^^
@@ -595,10 +611,11 @@ expect
 
   expect <expression>
 
-Fails unless the expression is true. As in Python, ``False``, ``None``, 0, and
-an empty string or list count as false, and every other value counts as true.
-The message of a failure shows the values. With 2 lives left, ``expect
-uint8(lives) == 3`` fails with:
+``expect`` checks that the program did what it should: the line fails unless
+the expression is true. As in Python, ``False``, ``None``, 0, and an empty
+string or list count as false, and every other value counts as true. The
+message of a failure shows the values. With 2 lives left, ``expect uint8(lives)
+== 3`` fails with:
 
 .. code-block:: text
 
@@ -620,10 +637,10 @@ wait
 
   wait <expression> (within <frames>)
 
-Runs the program until the expression is true. The expression is checked at
-once, and then after every frame. Text by itself is looked for in ``stdout``,
-as with ``expect``. The line fails after 600 frames, or after the frames of
-``within``.
+``wait`` runs the program until the expression is true. The expression is
+checked at once, and then after every frame. Text by itself is looked for in
+``stdout``, as with ``expect``. The line fails after 600 frames, or after the
+frames of ``within``.
 
 .. code-block:: text
 
@@ -661,10 +678,10 @@ call
 
   call <address> (<a>) (<x>) (<y>) (within <frames>)
 
-Calls a routine of the program, as ``jsr`` does, and runs it until it returns.
-The numbers after the address go into A, X, and Y, and a register without a
-number keeps what it has. Afterward, ``status`` has what the routine left in
-the registers. This checks a routine that doubles A:
+``call`` tests a routine by itself. It calls the routine as ``jsr`` does, and
+runs it until it returns. The numbers after the address go into A, X, and Y,
+and a register without a number keeps what it has. Afterward, ``status`` has
+what the routine left in the registers. This checks a routine that doubles A:
 
 .. code-block:: text
 
@@ -683,9 +700,9 @@ input
 
   input "<text>"|<key> ... (within <frames>)
 
-Types into the console. Text is in double quotes. A key is written by its
-name, with ``+ctrl``, ``+shift``, ``+alt``, or ``+cmd`` after it. ``+cmd`` is
-the Cmd key of a Mac. `keyboard`_ lists the names.
+``input`` types into the console. Text is in double quotes. A key is written by
+its name, with ``+ctrl``, ``+shift``, ``+alt``, or ``+cmd`` after it. ``+cmd``
+is the Cmd key of a Mac. `keyboard`_ lists the names.
 
 .. code-block:: text
 
@@ -698,8 +715,9 @@ the Cmd key of a Mac. `keyboard`_ lists the names.
 
 Enter is the key ``enter``, or ``\r`` in text. ``input eof`` ends ``stdin``
 once the program has read everything typed. A read then returns 0 bytes. The
-line fails when the program has not taken what was typed after 600 frames, or
-after the frames of ``within``.
+line fails when it can't type everything in 600 frames, or in the frames of
+``within``. What is typed waits in the console until the program reads it, so
+``wait`` for the question before you type the answer.
 
 A key sends what it sends on a US keyboard, whatever layout the machine is set
 to, and :doc:`term` lists what every key sends. ``+ctrl`` sends the control
@@ -718,9 +736,11 @@ peek and poke
   peek <memory>
   poke <memory> <value>
 
-Read and write memory the way the 6502 does, so a register of the RIA or the
-VIA does what it does for a program. ``<memory>`` is written as in
-`Memory`_, and ``<value>`` is a number or a list of numbers.
+Some addresses are registers of the RIA or the VIA, where a read or a write
+makes something happen: a read of RX takes a character from the console.
+``peek`` and ``poke`` read and write memory as the 6502 does, and make it
+happen. ``<memory>`` is written as in `Memory`_, and ``<value>`` is a number or
+a list of numbers.
 
 .. code-block:: text
 
@@ -728,9 +748,9 @@ VIA does what it does for a program. ``<memory>`` is written as in
   poke uint8($FFE1) 'A'             # sends an A to the console
   poke uint8(xram(XRAM_PSG + 6)) 0  # ends a note of the PSG
 
-In XRAM, ``poke`` writes as the registers RW0 and RW1 do, so a write to a sound
-generator takes effect. Nothing else in the language triggers a register. A
-line such as ``uint8($FFE2)`` shows what is in RX and leaves it there.
+In XRAM, a ``poke`` to a sound generator takes effect too. Nothing else in the
+language triggers a register. A line such as ``uint8($FFE2)`` shows what is in
+RX and leaves it there.
 
 load, start, and stop
 ^^^^^^^^^^^^^^^^^^^^^
@@ -741,12 +761,11 @@ load, start, and stop
   start
   stop
 
-``stop`` stops the program. If a :ref:`launcher <api-launcher>` started it,
-the launcher runs again. ``start`` starts a stopped program from its
-beginning, with memory as the program left it, and does nothing while the
-program runs. ``load`` loads a ROM and starts
-it. The program must be stopped before ``load``, and afterward the symbols are
-those of the new ROM.
+``stop`` stops the program. If a :ref:`launcher <api-launcher>` started it, the
+launcher runs again. ``start`` starts a stopped program from its beginning,
+with memory as the program left it, and does nothing while the program runs.
+``load`` loads a ROM and starts it. The program must be stopped before
+``load``, and afterward the symbols are those of the new ROM.
 
 .. code-block:: text
 
@@ -761,10 +780,10 @@ state
   state save "<file>"
   state load "<file>"
 
-Saves the whole machine to a file, and loads it. The program goes on from
-where it was when the state was saved. The picture is the old one until the
-next frame. A state can't be saved while the program has a file open for
-writing.
+``state save`` saves the whole machine to a file, and ``state load`` puts it
+back, so a test of the second level doesn't have to play the first one. The
+program goes on from where it was when the state was saved. A state can't be
+saved while the program has a file open for writing.
 
 .. code-block:: text
 
@@ -778,8 +797,8 @@ screenshot
 
   screenshot "<file>"
 
-Saves the canvas as a PNG file. To check a picture without a file, use
-``crc(screenshot)``, as `crc`_ describes.
+``screenshot`` saves the canvas as a PNG file. To check a picture without a
+file, use ``crc(screenshot)``, as `crc`_ describes.
 
 .. code-block:: text
 
@@ -792,12 +811,15 @@ wav
 
   wav "<file>" <frames>
 
-Runs the program for a number of frames and saves the sound of those frames as
-a WAV file, 16-bit stereo at 48 kHz. With ``--mute``, the file is silent.
+``wav`` runs the program for a number of frames and saves the sound of those
+frames as a WAV file, 16-bit stereo at 48 kHz. With ``--mute``, the file is
+silent.
 
 .. code-block:: text
 
   wav "jump.wav" 60
+
+.. _emu-profile:
 
 profile
 ^^^^^^^
@@ -807,8 +829,9 @@ profile
   profile start
   profile stop "<file>"
 
-Counts the instructions that the 6502 runs between ``start`` and ``stop``, and
-saves the counts as a JSON file. The file is a list with an entry for each
+``profile`` finds the part of a program that takes the most time. It counts the
+instructions that the 6502 runs between ``start`` and ``stop``, and saves the
+counts as a JSON file. The file is a list with an entry for each
 instruction that ran:
 
 .. list-table::
@@ -862,9 +885,8 @@ pause and continue
   pause
   continue
 
-Pause the program and continue it, as the buttons of VS Code do. Only the
-Debug Console has these two commands. A script in a file does not have them,
-because its program runs only during a command.
+``pause`` and ``continue`` do what the buttons of VS Code do. Only the Debug
+Console has these two commands.
 
 help
 ^^^^
@@ -929,9 +951,10 @@ Symbols
 
 A script can use the symbols of the program: its variables, functions, and
 labels, and the constants of its ``#define`` lines or of its assembly source.
-The emulator reads them from the ELF file beside the ROM, such as
-``hello.elf`` for ``hello.rp6502``. A project made with the :doc:`sdk` writes
-that file with every build, and so does :doc:`rp6asm`.
+It can't use the local labels of assembly, such as ``@loop``. The emulator
+reads them from the ELF file beside the ROM, such as ``hello.elf`` for
+``hello.rp6502``. A project made with the :doc:`sdk` writes that file with
+every build, and so does :doc:`rp6asm`.
 
 The symbol of a variable, a function, or a label is its address, and a
 constant is its number. So ``lives == 3`` asks whether the variable is at
@@ -946,8 +969,9 @@ with llvm-mos, that is the address, the type, and the value:
   {"address": 1253, "type": "uint8", "value": 3}
 
 For cc65 and for assembly, a variable shows its address and its size, as in
-``{"address": 1253, "size": 1, "type": null}``. A label of code shows its
-address, and a symbol in XRAM or in an overlay also shows where it is.
+``{"address": 1253, "size": 1, "type": null}``. A struct of an :doc:`rp6asm`
+program shows its fields. A label of code shows its address, and a symbol in
+XRAM or in an overlay also shows where it is.
 
 .. list-table::
    :widths: 30 70
@@ -970,11 +994,10 @@ address, and a symbol in XRAM or in an overlay also shows where it is.
    * - ``countof(scores)``
      - The number of elements in the array ``scores``.
 
-The words of expressions, such as ``mouse``, come before a symbol of the same
-name, so a variable named ``mouse`` is ``address(mouse)``. `Lines`_ shows what
-to write for a symbol with the name of a command. When two
-source files define the same name, :ref:`sdk-sizes-and-paths` shows how to
-pick one.
+A word of the language, such as ``mouse``, can also be the name of a variable
+in your program. The variable is then ``address(mouse)``. `Lines`_ shows what
+to write for a symbol with the name of a command. When two source files define
+the same name, :ref:`sdk-sizes-and-paths` shows how to pick one.
 
 A cc65 program has no names for the members of a struct. A compiler that
 optimizes can leave a variable out, or keep it in another form, and then a
@@ -992,7 +1015,7 @@ Memory
    * - ``uint8(lives)``
      - The byte at the address of ``lives``.
    * - ``int16($0200)``
-     - A 16-bit number that can be negative.
+     - A signed 16-bit number.
    * - ``uint16(scores, 8)``
      - A list of 8 numbers.
    * - ``uint8(xram(XRAM_PSG), 32)``
@@ -1004,8 +1027,8 @@ Memory
      - Changes three numbers, from the address of ``board`` up.
 
 The types are ``uint8``, ``uint16``, ``uint24``, and so on to ``uint64``, and
-``int8`` to ``int64`` for numbers that can be negative. The name has the
-number of bits. In memory, the low byte comes first.
+``int8`` to ``int64`` for signed numbers. The name has the number of bits. In
+memory, the low byte comes first.
 
 An address counts bytes, so element 3 of a ``uint16_t`` array is
 ``uint16(scores + 3 * 2)``, or ``uint16(scores, 8)[3]``. To change an element,
@@ -1083,7 +1106,9 @@ also puts the text on the clipboard of the computer.
 status
 ^^^^^^
 
-``status`` alone shows all its fields, and ``status.pc`` shows one.
+``status`` is the state of the machine: the registers of the 6502, whether the
+program runs, and its exit code. ``status`` alone shows all the fields, and
+``status.pc`` shows one.
 
 .. list-table::
    :widths: 30 70
@@ -1308,8 +1333,9 @@ Operators
 Expressions are those of Python, for whole numbers, strings, lists, ``True``,
 ``False``, and ``None``. They give the same result as in Python, or an error,
 with two exceptions: ``$FF`` is hex, and ``'A'`` is the number 65, as in C, so
-a string is always in double quotes. For a C programmer, these are the
-differences:
+a string is always in double quotes. In RP6ASM, ``%1010`` is a number and ``<``
+takes the low byte. Here, binary is ``0b1010``, and the low byte of an address
+is ``scores & $FF``. For a C programmer, these are the differences:
 
 - Hex is also ``0xFF`` and ``0xFF_FF``, binary is ``0b1010``, and octal is
   ``0o17``. ``010`` is an error.
@@ -1345,12 +1371,16 @@ The value of each expression is printed on a line of stdout. After the last
 line, the emulator exits with code 0. The first line that fails ends the
 script, and the exit code is 1. The reason and the status of the machine are
 on stderr. After them, what the program wrote and the script did not use is on
-stdout.
+stdout. What the program writes to its own ``stderr`` goes to stderr as it
+runs.
 
 .. code-block:: text
 
   tests/start.txt:6: expected uint8(lives) == 3, got 2 == 3
   PC=$034A A=$03 X=$02 Y=$01 SP=$F9 P=$07 OP=$18 BUSY=$00 RESB=1 SEED=3086780169 MEMSEED=1727826350 ROM=FS:/home/user/game/build/game.rp6502
+
+The status line has the fields of `status`_. ``RESB`` is 1 while the 6502 runs,
+and 0 once the program has stopped.
 
 :ref:`Testing <sdk-testing>` on the SDK page shows how to run the scripts of a
 project as its tests. An :doc:`rp6asm` program can have :ref:`its tests

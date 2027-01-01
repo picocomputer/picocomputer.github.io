@@ -160,7 +160,9 @@ Extended RAM (XRAM) is 64 KB of memory outside the address space of the
 registers, so the two portals can point at different places in XRAM. The
 functions whose names start with ``xram0_`` use portal 0, and the
 functions whose names start with ``xram1_`` use portal 1. Each function
-changes the registers of its portal.
+changes the registers of its portal. These functions are for C. An assembly
+program uses the registers, as :ref:`Extended RAM <rp6asm-extended-ram>` on
+the RP6ASM page shows.
 
 XRAM_READ
 ~~~~~~~~~
@@ -1636,8 +1638,9 @@ VSYNC
 
 .. c:function:: C unsigned char ria_vsync (void)
 
-   ``ria_vsync()`` returns the VSYNC register. The register increments
-   every 1/60 second while the :doc:`vga` is connected.
+   ``ria_vsync()`` returns the VSYNC register, which is ``RIA_VSYNC`` in
+   assembly. The register increments every 1/60 second while the :doc:`vga`
+   is connected.
 
    :C proto: rp6502.h
 
