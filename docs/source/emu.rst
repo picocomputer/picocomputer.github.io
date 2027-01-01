@@ -296,8 +296,11 @@ byte is ``uint8(xram($1000))``.
 What the debugger knows depends on the language:
 
 - For llvm-mos, variables have their C types, so arrays, structs, and pointers
-  expand. An optimized program can keep a variable in a register, or not at
-  all, and the debugger says so. A ``Debug`` build keeps more of them.
+  expand. An optimized program can keep a variable in a register, and the
+  debugger shows its value from there. In a function that waits for a call to
+  return, that variable shows ``<in a register that the called function may
+  use>``. A variable that the compiler left out shows ``<optimized out>``. A
+  ``Debug`` build keeps more of them in memory.
 - For cc65, the debugger knows the size of a variable and not its type, so a
   struct does not expand. cc65 does not record calls either, so the debugger
   works out the call stack from what is on the stack, and it can be wrong.
@@ -446,8 +449,10 @@ address in the memory of the 6502, and ``xram(<number>)`` is that address in
 XRAM, as in ``xram($C400)``. A number can be added to a place, as in
 ``scores + 2``. A place in XRAM takes every kind but Run at. Written at and
 Read at stop the program there when it writes or reads the byte through RW0
-or RW1. An API call that changes XRAM does not stop the program at Written
-at. Byte at and Word at see the change.
+or RW1. Written at also stops the program when an API call reads a file into
+the byte, while the program waits for the call. What a keyboard, mouse,
+gamepad or tablet keeps in XRAM does not stop it. Byte at and Word at see
+every change.
 
 A breakpoint in an :ref:`overlay <rp6asm-overlays>` stops the program only
 while that overlay is loaded. A symbol of an overlay, such as ``castle.run``,
@@ -498,7 +503,8 @@ changes is yellow for a moment.
 Memory Segments shows the memory map of the program as a tree. RAM and XRAM
 are at the top, each with what the program has in that memory. A row under
 them is a segment, a region or an :ref:`overlay <rp6asm-overlays>`, with its
-first address, its last address and its size in bytes. An overlay opens to the
+first address and its size in bytes. The column End, with its last address,
+starts hidden, and a right-click on a heading shows it. An overlay opens to the
 segments, the regions and the overlays that are written in it. A region opens
 to what is in it: its segments, the overlays that take turns there, and the
 regions that are in that region. A program without regions and overlays, such
@@ -554,16 +560,17 @@ right of the PCM, the left and the right of the PSG, the OPL2, the bell, and
 the left and the right of the mix that you hear.
 
 Timing shows what the emulator spends its time on, in milliseconds for each
-frame of the machine. The rows under Engine are the machine and its window:
-the 6502 and the chips, the video, the sound, the input, and Present, which is
-the frame on its way to the display. The rows under Debug are the on-screen
-debugger. Each open window has a row, Draw the overlay is the rest of the
-drawing, and Overlay check is the look for the overlays of the program in
-memory. An overlay that is found by comparing its bytes has a row under
-Overlay check, with its name. A row has the average of the times that it took
-over the last second, and the low and the high over the last seconds. The
-last column draws them on a scale of powers of ten, from 0.001 to 100
-milliseconds: a line from the low to the high, and a mark at the average.
+frame of the machine. Its first line has the frames per second of the machine.
+The rows under Engine are the machine and its window: the 6502 and the chips,
+the video, the sound, the input, and Present, which is the frame on its way to
+the display. The rows under Debug are the on-screen debugger. Each open window
+has a row, Draw the overlay is the rest of the drawing, and Overlay check is
+the look for the overlays of the program in memory. An overlay that is found by
+comparing its bytes has a row under Overlay check, with its name. A row has the
+average of the times that it took over the last second, and the low and the
+high over the last seconds. The last column draws them on a scale of powers of
+ten, from 0.001 to 100 milliseconds: a line from the low to the high, and a
+mark at the average.
 
 While the program runs, a window shows its contents as they were at a moment
 a few times a second. While the program is paused, every window shows the
