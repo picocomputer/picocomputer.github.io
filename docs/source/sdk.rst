@@ -21,21 +21,18 @@ The SDK builds a ROM, runs it with the :doc:`emu`, an :doc:`pico`, or
 the :doc:`web`, and debugs it in the :doc:`emu` while it runs. A project
 starts as a copy of the `RP6502 project template
 <https://github.com/picocomputer/rp6502-sdk>`__, which builds with
-either of two 6502 compilers, cc65 or llvm-mos. The template includes the
-same "Hello, world!" program four times: in C, in the assembly syntax of
-cc65, in the assembly syntax of llvm-mos, and in BASIC. The C program
-builds with either compiler.
-
-The SDK also has :doc:`rp6asm`, an assembler made for the Picocomputer. A
-project in RP6ASM needs neither compiler. :ref:`CMake Projects <rp6asm-cmake>`
-on the RP6ASM page shows how to set one up.
+either of two 6502 compilers, cc65 or llvm-mos, with :doc:`rp6asm`, an
+assembler made for the Picocomputer, or with BASIC. The template includes the
+same "Hello, world!" program five times: in C, in assembly for RP6ASM, in the
+assembly syntax of cc65, in the assembly syntax of llvm-mos, and in BASIC. The
+C program builds with either compiler. RP6ASM and BASIC need no compiler.
 
 .. image:: _static/sdk/build-light.svg
    :class: only-light
    :width: 700
    :alt: The sources: src/main.c (or an assembly file), src/main.bas,
          src/xram.h, src/help.txt, and CMakeLists.txt. CMake builds the
-         program with cc65 or llvm-mos. Then rp6502.py packages the
+         program with cc65, llvm-mos, or RP6ASM. Then rp6502.py packages the
          program and its assets into the ROM, such as
          build/cc65/debug/hello/hello.rp6502, in the build directory of
          the preset. With the basic preset, rp6502.py packages a BASIC
@@ -50,7 +47,7 @@ on the RP6ASM page shows how to set one up.
    :width: 700
    :alt: The sources: src/main.c (or an assembly file), src/main.bas,
          src/xram.h, src/help.txt, and CMakeLists.txt. CMake builds the
-         program with cc65 or llvm-mos. Then rp6502.py packages the
+         program with cc65, llvm-mos, or RP6ASM. Then rp6502.py packages the
          program and its assets into the ROM, such as
          build/cc65/debug/hello/hello.rp6502, in the build directory of
          the preset. With the basic preset, rp6502.py packages a BASIC
@@ -248,19 +245,18 @@ repository and open its directory in VS Code:
 - Python Debugger, to run ``tools/rp6502.py``.
 
 **3. Choose a configure preset.** The first time the project opens,
-CMake Tools lists five presets. Four are for C or assembly:
+CMake Tools lists six presets. Four are for the compilers:
 ``cc65/Debug``, ``cc65/Release``, ``llvm-mos/Debug``, and
 ``llvm-mos/Release``. Choose a Debug preset to debug the program. A
 Release preset builds an optimized ROM for distribution, where the debugger
-can't find every variable. The fifth preset, ``basic``, is for BASIC. To
-change the preset later, use the Configure row of the CMake view of the
-Side Bar.
+can't find every variable. The preset ``rp6asm`` is for assembly with
+:doc:`rp6asm`, and ``basic`` is for BASIC. To change the preset later, use the
+Configure row of the CMake view of the Side Bar.
 
-A C program goes in ``src/main.c``, and a BASIC program goes in
-``src/main.bas``. To write in assembly, replace ``src/main.c`` in
-``CMakeLists.txt`` with ``src/main-cc65.s`` for cc65 or
-``src/main-llvm-mos.s`` for llvm-mos. To write for :doc:`rp6asm`, see
-:ref:`CMake Projects <rp6asm-cmake>` on its page.
+A C program goes in ``src/main.c``, an RP6ASM program goes in
+``src/main.asm``, and a BASIC program goes in ``src/main.bas``. To write in
+the assembly of a compiler, replace ``src/main.c`` in ``CMakeLists.txt`` with
+``src/main-cc65.s`` for cc65 or ``src/main-llvm-mos.s`` for llvm-mos.
 
 .. image:: _static/sdk/preset-light.png
    :class: only-light
@@ -302,12 +298,13 @@ The project now looks like this:
 
    my-project/
    ├── CMakeLists.txt         the ROMs this project builds
-   ├── CMakePresets.json      the five configure presets
+   ├── CMakePresets.json      the six configure presets
    ├── README.md              web player link, requirements, updating
    ├── .github/               GitHub Pages workflows
    ├── .vscode/               F5 configurations, tasks, extensions
    ├── src/
    │   ├── main.c             Hello, world! in C
+   │   ├── main.asm           the same in RP6ASM, with a test
    │   ├── main-cc65.s        the same in cc65 assembly
    │   ├── main-llvm-mos.s    the same in llvm-mos assembly
    │   ├── main.bas           the same in BASIC
@@ -316,6 +313,8 @@ The project now looks like this:
    ├── tools/                 the tools that build and test
    │   ├── rp6502.cmake
    │   ├── rp6502.py
+   │   ├── rp6asm.py
+   │   ├── rp6asm.inc
    │   ├── cc65-toolchain.cmake
    │   ├── cc65-config.cmake
    │   ├── rp6502-0.40-linux-x86_64.tar.gz
@@ -327,8 +326,9 @@ Your new project supports every compiler and language. You may keep all
 of it, or change it in any way. When you choose one compiler and
 language, these changes remove the parts you do not use:
 
-- In ``CMakeLists.txt``, ``if(RP6502_BASIC)`` has a branch for BASIC and a
-  branch for C. Keep the branch you use, and delete the other branch.
+- In ``CMakeLists.txt``, the ``if()`` has a branch for BASIC, a branch for
+  RP6ASM, and a branch for C. Keep the branch you use, and delete the others
+  and the ``if()``.
 - Delete the presets and the source files that the project does not use.
 
 Commit ``tools/`` with the project. Git ignores some of its files on
@@ -398,7 +398,8 @@ Building a ROM
 
 ``CMakeLists.txt`` describes the ROMs a project builds. This listing is
 the C branch of the ``CMakeLists.txt`` of a new project, without the
-``if()``. A BASIC project calls ``rp6502_basic()`` instead of
+``if()``. :ref:`CMake Projects <rp6asm-cmake>` on the RP6ASM page describes
+the RP6ASM branch. A BASIC project calls ``rp6502_basic()`` instead of
 ``rp6502_executable()``. Learn about it in `BASIC Programs`_, the next
 section.
 
@@ -439,6 +440,7 @@ its target. ``rp6502_align()`` and ``rp6502_asset()`` must come before
 
 Each preset builds into its own directory. With the ``cc65/Debug``
 preset, the ROM is ``build/cc65/debug/hello/hello.rp6502``. With the
+``rp6asm`` preset, it is ``build/rp6asm/hello/hello.rp6502``, and with the
 ``basic`` preset, it is ``build/basic/hello/hello.rp6502``.
 
 

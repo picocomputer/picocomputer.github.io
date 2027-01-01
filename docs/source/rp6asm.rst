@@ -57,9 +57,9 @@ Assemble it, then run it in the :doc:`emu`:
 
 The first command writes two files. ``hello.rp6502`` is the ROM. ``hello.elf``
 has the symbols and the source lines of the program, for the :ref:`debugger
-<emu-debugging>` and for :ref:`emulator scripts <emu-scripting>`. `CMake
-Projects`_ shows how to build a project instead, so that F5 in VS Code
-assembles the program and debugs it.
+<emu-debugging>` and for :ref:`emulator scripts <emu-scripting>`. A new
+project has this program already. `CMake Projects`_ shows how F5 in VS Code
+assembles it and debugs it.
 
 The program starts at the label ``reset``. ``.include`` brings in
 ``rp6asm.inc``, which has the names of the Picocomputer and a **macro** for
@@ -1710,7 +1710,7 @@ that the program can use:
      - How many bytes there are from ``.start`` to ``.end``.
      - Segments, regions, overlays
    * - ``.data``
-     - How many bytes the program has to copy to load the overlay.
+     - How many bytes the overlay has, without its segments with ``type=bss``.
      - Overlays
    * - ``.bss``
      - How many bytes the segments with ``type=bss`` take.
@@ -2173,9 +2173,11 @@ in the overlay ``game``, and ``begin`` calls ``startup.run``:
    .end
 
 The asset ``game`` now has the bytes of ``startup`` too, and the loader reads
-them with the rest. One read fills one run of memory, so the bytes of
-``startup`` have to be next to those of ``main``. Here, ``end=main.start`` puts
-them just before.
+them with the rest. ``startup`` is inside ``game``, so ``game.data`` counts it.
+When an overlay comes with one beside it, each ``.data`` counts only its own
+bytes, and the asset has the sum. One read fills one run of memory, so the
+bytes of ``startup`` have to be next to those of ``main``. Here,
+``end=main.start`` puts them just before.
 
 
 The RP6ASM Segment and Overlays
@@ -2788,71 +2790,54 @@ the memory and the assets of ``second`` to the ROM of ``first``. The ROM starts
 CMake Projects
 ==============
 
-A project made from the :doc:`SDK <sdk>` template builds with CMake, so that
-F5 in VS Code assembles the program and debugs it. ``rp6502_asm()`` assembles
-a source and adds it to the ROM of a target. This is the ``CMakeLists.txt`` of
-a project in assembly:
+A project made from the :doc:`SDK <sdk>` template builds with CMake. It has
+this page's hello world in ``src/main.asm``. Choose the preset ``rp6asm`` in
+the CMake view of the Side Bar of VS Code, and press F5. VS Code assembles the
+program and debugs it in the :doc:`emu`.
+
+This listing is the RP6ASM branch of the project's ``CMakeLists.txt``, without
+the ``if()``:
 
 .. code-block:: cmake
    :caption: CMakeLists.txt
 
    cmake_minimum_required(VERSION 3.28)
-   include(${CMAKE_CURRENT_LIST_DIR}/tools/rp6502.cmake)
-   project(MY-GAME RP6ASM)
 
-   add_executable(game)
-   rp6502_asm(game src/game.asm)
-   rp6502_executable(game)
-   rp6502_test(NAME game COMMAND src/game.asm)
+   include(${CMAKE_CURRENT_LIST_DIR}/tools/rp6502.cmake)
+
+   project(MY-RP6502-PROJECT RP6ASM)
+   add_executable(hello)
+   rp6502_asm(hello src/main.asm)
+   rp6502_asset(hello help src/help.txt)
+   rp6502_executable(hello)
+   rp6502_test(NAME excitement COMMAND src/main.asm)
+   rp6502_web(hello)
 
 - ``project()`` names the project and its language, ``RP6ASM``.
-- ``add_executable(game)`` creates the program, a CMake target named ``game``.
-- ``rp6502_asm()`` assembles ``src/game.asm``. Values after the source replace
-  its weak constants, as `Defaults`_ describes:
-  ``rp6502_asm(game src/game.asm PLAYERS=2)``.
-- ``rp6502_executable()`` packages the program into ``game.rp6502``.
-- ``rp6502_test()`` runs the `tests <Testing_>`_ at the end of ``game.asm``.
+- ``add_executable(hello)`` creates the program, a CMake target named
+  ``hello``.
+- ``rp6502_asm()`` assembles ``src/main.asm`` and adds it to the ROM. Values
+  after the source replace its weak constants, as `Defaults`_ describes:
+  ``rp6502_asm(hello src/main.asm PLAYERS=2)``.
+- ``rp6502_asset()`` adds the help text of the ROM.
+- ``rp6502_executable()`` packages the program into ``hello.rp6502``.
+- ``rp6502_test()`` runs the `tests <Testing_>`_ at the end of ``main.asm``.
+- ``rp6502_web()`` packages the ROM into a web player.
 
-The CMake variable ``RP6ASM`` tells the tools that RP6ASM builds the project,
-in place of a compiler. In VS Code, a configure preset sets it. In the
-``CMakePresets.json`` of the project, add the first of these to
-``configurePresets`` and the second to ``buildPresets``. Then choose
-``rp6asm`` in the CMake view of the Side Bar, and press F5.
-
-.. code-block:: json
-
-   {
-       "name": "rp6asm",
-       "displayName": "rp6asm",
-       "description": "RP6ASM",
-       "inherits": "base",
-       "binaryDir": "${sourceDir}/build/rp6asm",
-       "cacheVariables": {
-           "RP6ASM": "ON"
-       }
-   }
-
-.. code-block:: json
-
-   {
-       "name": "rp6asm",
-       "displayName": "rp6asm",
-       "configurePreset": "rp6asm",
-       "targets": ["all"]
-   }
-
-From the command line, these build the project and run its tests:
+The preset sets the CMake variable ``RP6ASM``, which tells the tools that
+RP6ASM builds the project, in place of a compiler. It is also what the ``if()``
+in ``CMakeLists.txt`` tests. From the command line, these build the project and
+run its tests:
 
 .. code-block:: text
 
-   cmake -S . -B build -G Ninja -DRP6ASM=ON
-   cmake --build build
-   ctest --test-dir build
+   cmake --preset rp6asm
+   cmake --build build/rp6asm
+   ctest --test-dir build/rp6asm
 
-The ROM is then ``build/game/game.rp6502``, and the listing is in
-``build/game/asm``. With the preset, both are under ``build/rp6asm``. The
-:doc:`sdk` page describes the rest of a project, such as assets, web players,
-and running on an RP6502-PICO.
+The ROM is then ``build/rp6asm/hello/hello.rp6502``, and the listing is in
+``build/rp6asm/hello/asm``. The :doc:`sdk` page describes the rest of a
+project, such as assets, web players, and running on an RP6502-PICO.
 
 
 .. _rp6asm-testing:
