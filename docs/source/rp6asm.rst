@@ -1329,11 +1329,17 @@ This moves the picture 20 pixels to the right:
            sta RIA_RW0
 
 
-Room in Extended RAM
---------------------
+Segments in Extended RAM
+------------------------
 
-``.bss`` makes room in extended RAM too, and nothing is loaded there. The
-keyboard needs 32 bytes, one bit for each key, and the RIA fills them in:
+Between ``.xram`` and its ``.end``, the language is the same as outside. A
+``.segment`` or a ``.region`` that is defined there is in extended RAM, and
+takes the same options as one in RAM. The lines of ``picture.asm`` have no
+``.segment``, so they are in a segment without a name at $0000, which RP6ASM
+names ``org_0000``.
+
+The keyboard needs 32 bytes, one bit for each key, and the RIA fills them in.
+Nothing is loaded there, so they go in a segment with ``bss``:
 
 .. code-block:: rp6asm
 
@@ -1342,25 +1348,45 @@ keyboard needs 32 bytes, one bit for each key, and the RIA fills them in:
    .end
 
    .xram
+   .segment KEYBOARD, bss
    keyboard: .bss keyboard_t
    .end
 
            xreg 0, 0, 0, keyboard
 
-Between ``.xram`` and its ``.end``, ``.bss`` can be next to ``.byte`` and
-``.res``. Only the bytes of ``.byte`` and ``.res`` are in the ROM and are
-loaded.
-
-A program can have ``.xram`` many times, also in different files. The lines of
-each one go after those of the one before it. ``.org`` between ``.xram`` and
-its ``.end`` sets the address in extended RAM for the lines that follow:
+A segment that isn't ``bss`` is in the ROM, and is loaded before the program
+starts. ``at=`` gives a segment its address. A segment without an address goes
+in the first free space of extended RAM, from $0000 on:
 
 .. code-block:: rp6asm
 
    .xram
-           .org $8000
+   .segment SPRITES, at=$8000, bss
    sprites: .bss 2048
    .end
+
+Only the line that defines a segment has to be inside ``.xram``. Afterward,
+its name is enough anywhere in the program. Here, the tiles are next to the
+code that draws them, and they go in extended RAM:
+
+.. code-block:: rp6asm
+
+   .xram
+   .segment TILES
+   .end
+
+   draw:   rts
+   .in TILES
+   tiles:  .byte file("tiles.bin")
+   .end
+
+An instruction in a segment of extended RAM is an error, because the 6502
+can't run it there.
+
+A program can have ``.xram`` many times, also in different files. The lines
+without a ``.segment`` go after those of the ``.xram`` before. ``.org``
+between ``.xram`` and its ``.end`` begins a segment without a name at an
+address in extended RAM.
 
 For a program that moves over from C: there, the :ref:`XRAM memory map
 <sdk-xram-memory-map>` is the file ``xram.h``, and ``CMakeLists.txt`` lists
@@ -1373,7 +1399,7 @@ the files to load. In assembly, ``.xram`` does both:
    * - C and CMake
      - RP6ASM
    * - ``keyboard_t keyboard;`` in ``xram_layout_t``
-     - ``keyboard: .bss keyboard_t``
+     - ``keyboard: .bss keyboard_t`` in a segment with ``bss``
    * - ``offsetof(xram_layout_t, keyboard)``
      - ``keyboard``
    * - ``rp6502_asset(hello XRAM(XRAM_LOGO) logo.bin)``
@@ -1444,6 +1470,7 @@ A program opens the second asset as ``ROM:level2``. This program reads the map,
    TILES = 40 * 30
 
    .xram
+   .segment MAP, bss
    tiles:  .bss TILES
    .end
 
@@ -1704,6 +1731,7 @@ program starts. This is the rest of ``levels.asm``:
    :caption: levels.asm, continued
 
    .xram
+   .segment COPIES
    castle_copy: .byte castle
    cave_copy: .byte cave
    .end
@@ -1816,9 +1844,8 @@ of the asset to that address in extended RAM with ``read_xram``.
 
 Such an overlay holds data only, because the 6502 can't run instructions in
 extended RAM. The two languages take turns in ``words``, as the levels do in
-their region. A region of extended RAM is for overlays, and a segment can't
-name it with ``in=``. The other lines of the ``.xram`` are not in the region:
-they go on from the address of the lines before it. ``-m`` shows the region
+their region. A region of extended RAM holds segments too, as one in RAM
+does. ``-m`` shows the region
 in the table of extended RAM:
 
 .. code-block:: text
@@ -1979,10 +2006,10 @@ begins, and the castle and the cave still take turns at the first address of
 .. code-block:: text
 
    $4000-$43FF    1024     512  level, a region
-   $4000-$4022      35     377    castle, an overlay, data 34 + bss 1, in extended RAM
+   $4000-$4022      35     377    castle, an overlay, data 34 + bss 1, in COPIES
    $4000-$4021      34              ROOM
    $4022-$4022       1              THINGS, bss
-   $4000-$401E      31     381    cave, an overlay, data 31 + bss 0, in extended RAM
+   $4000-$401E      31     381    cave, an overlay, data 31 + bss 0, in COPIES
    $4000-$401E      31              ROOM
    $419C-$41FF     100     377    effects, an overlay, data 100 + bss 0, in the asset "effects"
    $419C-$41FF     100              NOTES
@@ -1991,7 +2018,6 @@ begins, and the castle and the cave still take turns at the first address of
    $4200-$432B     300                NOTES
    $4200-$42C7     200     312      waltz, an overlay, data 200 + bss 0, in the asset "waltz"
    $4200-$42C7     200                NOTES
-
 
 The Sentinel
 ------------
@@ -2445,16 +2471,15 @@ The option ``-m`` prints a table of the memory. This is the one for the
    $023B-$026C      50          RP6ASM
    $026D-$3FFF   15763          (free)
    $4000-$43FF    1024     989  level, a region
-   $4000-$4022      35     989    castle, an overlay, data 34 + bss 1, in extended RAM
+   $4000-$4022      35     989    castle, an overlay, data 34 + bss 1, in COPIES
    $4000-$4021      34              ROOM
    $4022-$4022       1              THINGS, bss
-   $4000-$401E      31     993    cave, an overlay, data 31 + bss 0, in extended RAM
+   $4000-$401E      31     993    cave, an overlay, data 31 + bss 0, in COPIES
    $4000-$401E      31              ROOM
    $4400-$FEFF   47872          (free)
 
-   XRAM          bytes
-   $0000-$0021      34          castle_copy
-   $0022-$0040      31          cave_copy
+   XRAM          bytes    left
+   $0000-$0040      65          COPIES
    $0041-$FFFF   65471          (free)
 
 The parts of a region or an overlay are indented below it, also when they are
@@ -2469,9 +2494,9 @@ A segment named ``org_`` and an address is one that ``.org`` began, as `Fixed
 Addresses`_ describes, or all of a program that has no ``.segment``. `The
 RP6ASM Segment`_ is the one that the API calls add.
 
-The table of extended RAM has a row for each label, and for each region with
-its overlays below it. When the ROM has assets, a third table shows the size
-of each one. The option ``-l`` puts the tables at the end of the listing.
+The table of extended RAM has the same form. When the ROM has assets, a third
+table shows the size of each one. The option ``-l`` puts the tables at the end
+of the listing.
 
 
 Checks and Warnings
@@ -3057,7 +3082,7 @@ Index
    * - ``bbr0``, ``bbs0``, ...
      - `Branches`_
    * - ``.bss``, ``bss``
-     - `Room for Variables`_, `Room in Extended RAM`_
+     - `Room for Variables`_, `Segments in Extended RAM`_
    * - ``.byte``
      - `Data`_, `Text`_, `Lists`_, `Files`_
    * - ``cycles()``, ``.min``, ``.max``
@@ -3120,7 +3145,7 @@ Index
    * - ``.optional``
      - `Libraries`_
    * - ``.org``
-     - `Fixed Addresses`_, `Room in Extended RAM`_
+     - `Fixed Addresses`_, `Segments in Extended RAM`_
    * - ``order=``
      - `Lines for Another Segment`_
    * - ``org_0200``
@@ -3174,7 +3199,7 @@ Index
    * - ``word()``
      - `Data Overlays`_
    * - ``.xram``
-     - `Extended RAM`_, `Room in Extended RAM`_
+     - `Extended RAM`_, `Segments in Extended RAM`_
    * - ``xreg``
      - `Extended Registers`_
    * - ``xstack_push``, ``xstack_pop``, ``xstack_drop``

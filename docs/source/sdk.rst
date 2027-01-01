@@ -617,8 +617,8 @@ labeled ``xram.h`` or ``xram.inc`` and holds the structure of the device,
 its constants, and the macros for its extended register (XREG). Choose
 the C, ca65, llvm-mc, or RP6ASM tab, then use the "Copy to clipboard" button in
 the corner of the code block. Then add a member for the device to the
-layout. :doc:`rp6asm` has no layout: a line with ``.bss`` in ``.xram`` makes
-room for the device.
+layout. :doc:`rp6asm` has no layout: a line with ``.bss`` in a segment of
+``.xram`` makes room for the device.
 
 The compiler supplies ``rp6502.h`` for C and ``rp6502.inc`` for assembly, and
 RP6ASM supplies ``rp6asm.inc``. They provide the API calls, including
@@ -760,6 +760,7 @@ A type marked ``/* layout */`` is a block that goes in
       .end
 
       .xram
+      .segment KEYBOARD, bss
       XRAM_KEYBOARD: .bss keyboard_t
       .end
 
