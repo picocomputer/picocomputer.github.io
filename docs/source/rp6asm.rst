@@ -536,17 +536,20 @@ A segment with ``at=`` stays at its address. The segments without an address
 go together in the first free space that is large enough for all of them.
 Segments that overlap are an error.
 
-Programs written for other assemblers set the address with ``* =``. RP6ASM
-assembles that line as it is, to help with moving such a program over:
+``.org`` sets the address without a ``.segment``:
 
 .. code-block:: rp6asm
 
-           * = $0200
+           .org $0200
 
-``* =`` begins a segment without a name, which RP6ASM names after its address:
+It begins a segment without a name, which RP6ASM names after its address:
 ``org_0200``. That name shows in error messages, in the memory table of
-``-m``, and in the debugger. ``* =`` between ``.in`` and its ``.end`` is an
-error. In a new program, write ``.segment`` with ``at=``.
+``-m``, and in the debugger. ``.org`` between ``.in`` and its ``.end`` is an
+error.
+
+``* = $0200`` does the same as ``.org $0200``. Programs written for other
+assemblers have such lines, and RP6ASM assembles them as they are. A new
+program should use ``.org``.
 
 
 Placing a Segment
@@ -1349,13 +1352,13 @@ Between ``.xram`` and its ``.end``, ``.bss`` can be next to ``.byte`` and
 loaded.
 
 A program can have ``.xram`` many times, also in different files. The lines of
-each one go after those of the one before it. ``* =`` between ``.xram`` and its
-``.end`` sets the address in extended RAM for the lines that follow:
+each one go after those of the one before it. ``.org`` between ``.xram`` and
+its ``.end`` sets the address in extended RAM for the lines that follow:
 
 .. code-block:: rp6asm
 
    .xram
-           * = $8000
+           .org $8000
    sprites: .bss 2048
    .end
 
@@ -1683,8 +1686,8 @@ that the program can use:
      - Overlays
 
 The castle has 34 bytes of instructions and text, and one byte for ``doors``.
-So ``castle.data`` is 34, ``castle.bss`` is 1, and ``castle.size`` is 35. The size
-of an overlay in a region is always the sum of the other two.
+So ``castle.data`` is 34, ``castle.bss`` is 1, and ``castle.size`` is 35. The
+size of an overlay in a region is always the sum of the other two.
 
 The name of the overlay goes before the name of its segment, as in
 ``castle.ROOM.size``. A label of an overlay can't be named ``start``, ``end``,
@@ -1889,7 +1892,7 @@ A label on those lines belongs to where it is written, so this one is
    .end
 
 After the ``.end`` of an overlay, the lines go where they went before the
-``.overlay``. A ``* =`` between ``.overlay`` and its ``.end`` is an error.
+``.overlay``. An ``.org`` between ``.overlay`` and its ``.end`` is an error.
 
 
 Placing an Overlay
@@ -2373,8 +2376,8 @@ This program uses the library:
 The lines from ``.optional`` to its ``.end`` go in the program only when
 something in the program uses a name that they define. The program uses
 ``print_hex``, and ``print_hex`` uses ``hex_digit``, so both go in. Nothing
-uses ``new_line``, so it is left out. Give each subroutine an ``.optional`` of its
-own. Data that nothing else uses, such as ``digits``, belongs with its
+uses ``new_line``, so it is left out. Give each subroutine an ``.optional`` of
+its own. Data that nothing else uses, such as ``digits``, belongs with its
 subroutine.
 
 The subroutines go in the segment that the ``.include`` is in. With ``.in``, a
@@ -2462,7 +2465,7 @@ overlay with a `sentinel <The Sentinel_>`_ has it there too, as in ``there
 while current = 1``, and an overlay with ``with=`` has what it comes with, as
 in ``with CODE``.
 
-A segment named ``org_`` and an address is one that ``* =`` began, as `Fixed
+A segment named ``org_`` and an address is one that ``.org`` began, as `Fixed
 Addresses`_ describes, or all of a program that has no ``.segment``. `The
 RP6ASM Segment`_ is the one that the API calls add.
 
@@ -3024,7 +3027,7 @@ Index
    * - ``*``, the address
      - `Numbers and Expressions`_
    * - ``* =``
-     - `Fixed Addresses`_, `Room in Extended RAM`_
+     - `Fixed Addresses`_
    * - ``*`` before a parameter or a list
      - `Macros`_
    * - ``( )`` around an address
@@ -3116,6 +3119,8 @@ Index
      - `API Calls`_
    * - ``.optional``
      - `Libraries`_
+   * - ``.org``
+     - `Fixed Addresses`_, `Room in Extended RAM`_
    * - ``order=``
      - `Lines for Another Segment`_
    * - ``org_0200``
