@@ -498,8 +498,8 @@ way:
 
 The segment must have a ``.segment`` line, which can be anywhere in the
 program. An ``.in`` can be inside another ``.in``, and each ``.end`` goes back
-to where the lines went before its ``.in``. A ``.segment`` or a ``* =``
-between ``.in`` and its ``.end`` is an error.
+to where the lines went before its ``.in``. A ``.segment`` between ``.in`` and
+its ``.end`` is an error.
 
 Several files can add to the same segment. Here, each file of a game adds its
 commands to a table. ``order=first`` puts the lines before all the others in
@@ -532,19 +532,21 @@ A segment can have one ``order=first`` and one ``order=last``.
 Fixed Addresses
 ---------------
 
-``* =`` begins a segment at an address, without a name. Programs written for
-other assemblers begin this way, and RP6ASM assembles the line as it is:
+A segment with ``at=`` stays at its address. The segments without an address
+go together in the first free space that is large enough for all of them.
+Segments that overlap are an error.
+
+Programs written for other assemblers set the address with ``* =``. RP6ASM
+assembles that line as it is, to help with moving such a program over:
 
 .. code-block:: rp6asm
 
            * = $0200
 
-RP6ASM names such a segment after its address: ``org_0200``. That name shows
-in error messages, in the memory table of ``-m``, and in the debugger.
-
-A segment with an address stays there. The segments without one go together
-in the first free space that is large enough for all of them. Segments that
-overlap are an error.
+``* =`` begins a segment without a name, which RP6ASM names after its address:
+``org_0200``. That name shows in error messages, in the memory table of
+``-m``, and in the debugger. ``* =`` between ``.in`` and its ``.end`` is an
+error. In a new program, write ``.segment`` with ``at=``.
 
 
 Placing a Segment
@@ -622,19 +624,11 @@ source, so the subroutines can come first:
 
 .. code-block:: rp6asm
 
-   putc:   bit RIA_READY
-           bpl putc
-           sta RIA_TX
+   greet:  write_xstack "Hello\r\n", #STDOUT
            rts
 
-   reset:  lda #'A'                ; the program starts here
-           jsr putc
-
-``putc`` prints the character in A. RIA_READY and RIA_TX are :ref:`registers of
-the RIA <ria-registers>`, and their names are in ``rp6asm.inc``. Bit 7 of
-RIA_READY is 1 when the console can take a character. ``bit`` copies that bit
-to the N flag, so ``bpl`` loops until it is 1. A byte stored in RIA_TX goes to
-the console.
+   reset:  jsr greet               ; the program starts here
+           ria_exit #0
 
 A program has only one ``reset``. That is also so in `Namespaces`_ and
 `Overlays`_, where a name can otherwise be used again.
@@ -676,12 +670,12 @@ byte first. ``rp6asm.inc`` has names for them:
      - The handler for interrupts, and for the instruction ``brk``.
 
 RP6ASM puts the address of ``reset`` in the reset vector. A program sets the
-other two vectors itself. ``* =`` begins at the address of the vector, and
+other two vectors itself, with a segment at the address of the vector.
 ``.word`` adds the address of a label:
 
 .. code-block:: rp6asm
 
-           * = IRQ_VECTOR
+   .segment VECTORS, at=IRQ_VECTOR
            .word tick
 
 A program written for another assembler may set the reset vector this way
@@ -704,7 +698,7 @@ whatever else it does:
    seconds: .byte 0
    frames:  .byte 60
 
-           * = IRQ_VECTOR
+   .segment VECTORS, at=IRQ_VECTOR
            .word tick
 
    .segment CODE
@@ -729,9 +723,6 @@ whatever else it does:
 ``tick`` is the handler. The 6502 finds its address in the IRQ vector, which is
 in the ROM and is loaded with the rest of the program. A handler ends with
 ``rti``, and leaves A, X, and Y as they were.
-
-``* = IRQ_VECTOR`` begins a segment like any other ``* =``, so the lines after
-the ``.word`` need a ``.segment`` or a ``* =`` of their own.
 
 :ref:`IRQ <api-irq>` lists the events that can interrupt the 6502.
 
@@ -953,24 +944,21 @@ can have **parameters**, names that stand for the values given at each use:
 the line that uses it.
 
 A label inside a macro is private to each use, so a macro with labels can be
-used many times. This one prints text with the subroutine ``putc``, and keeps
-the text between its own instructions:
+used many times. This one keeps a variable from going over a limit:
 
 .. code-block:: rp6asm
 
-   .macro say text
-           ldx #0
-   @loop:  lda string,x
-           beq done
-           jsr putc
-           inx
-           bra @loop
-   string: .byte text, 0
+   .macro limit value, most        ; value = min(value, most)
+           lda value
+           cmp #most
+           bcc done
+           lda #most
+           sta value
    done:
    .end
 
-           say "GAME OVER"
-           say "PRESS START"
+           limit speed, 8
+           limit lives, 9
 
 A parameter in braces puts what was given for it into the line, as an
 instruction or as part of a name:
@@ -1042,8 +1030,8 @@ Every source that uses these names can now include ``screen.inc``. RP6ASM
 assembles the file the first time and skips it after that. ``rp6asm.inc`` has
 a ``.once`` too.
 
-A file can have a ``.segment`` or a ``* =`` of its own. The lines after the
-``.include`` go on in the segment that the lines before it were in.
+A file can have a ``.segment`` of its own. The lines after the ``.include``
+go on in the segment that the lines before it were in.
 
 
 Names of the Picocomputer
@@ -1064,7 +1052,7 @@ These are its names:
 
    * - Names
      - What they are
-   * - ``RIA_TX``, ``RIA_ADDR0``, ...
+   * - ``RIA_ADDR0``, ``RIA_RW0``, ...
      - The :ref:`registers of the RIA <ria-registers>`.
    * - ``open_file``, ``read_xram``, ...
      - The :doc:`API calls <api>`, as `API Calls`_ describes.
@@ -1626,18 +1614,17 @@ of only one level at a time, so its levels can be overlays:
 
    .overlay castle, in=level
    .segment ROOM
-   run:    lda #'A'
-           sta doors
-           lda doors
-           jmp putc
+   run:    stz doors
+           write_xstack "The castle\r\n", #STDOUT
+           rts
    .segment THINGS, bss
    doors:  .bss 1
    .end
 
    .overlay cave, in=level
    .segment ROOM
-   run:    lda #'B'
-           jmp putc
+   run:    write_xstack "The cave\r\n", #STDOUT
+           rts
    .end
 
 The lines from ``.overlay`` to its ``.end`` are the overlay. Its segments and
@@ -1653,8 +1640,8 @@ turns. Without ``size=``, the region is as large as its largest overlay.
 
 Inside an overlay, its labels are used as they are. Outside, the name of the
 overlay and a dot go before them: ``castle.run`` and ``cave.run``. A name that
-the overlay doesn't have is looked for outside it, so both overlays can use
-the ``putc`` of the program.
+the overlay doesn't have is looked for outside it, so an overlay can use the
+labels of the rest of the program.
 
 An overlay is not in the region when the program starts. The program copies it
 there when it needs it. So that there is something to copy, the source has to
@@ -1663,8 +1650,7 @@ name of an overlay stands for its bytes. `Overlays in Extended RAM`_ and
 `Overlays in Files`_ show both.
 
 Segments with ``bss`` have no bytes to copy. After the castle is loaded,
-``doors`` has an unknown value, so ``castle.run`` stores one before it uses
-``doors``.
+``doors`` has an unknown value, so ``castle.run`` stores a 0 there first.
 
 
 Addresses and Sizes
@@ -1696,8 +1682,8 @@ that the program can use:
      - How many bytes the segments with ``bss`` take.
      - Overlays
 
-The castle has 11 bytes of instructions and one byte for ``doors``. So
-``castle.data`` is 11, ``castle.bss`` is 1, and ``castle.size`` is 12. The size
+The castle has 34 bytes of instructions and text, and one byte for ``doors``.
+So ``castle.data`` is 34, ``castle.bss`` is 1, and ``castle.size`` is 35. The size
 of an overlay in a region is always the sum of the other two.
 
 The name of the overlay goes before the name of its segment, as in
@@ -1721,105 +1707,74 @@ program starts. This is the rest of ``levels.asm``:
 
    .segment CODE
    reset:  lda #<castle_copy
-           sta RIA_ADDR0
-           lda #>castle_copy
-           sta RIA_ADDR0+1
-           ldx #<castle.data
-           ldy #>(castle.data+255)
+           ldx #>castle_copy
+           ldy #castle.data
            jsr load
            jsr castle.run
            lda #<cave_copy
-           sta RIA_ADDR0
-           lda #>cave_copy
-           sta RIA_ADDR0+1
-           ldx #<cave.data
-           ldy #>(cave.data+255)
+           ldx #>cave_copy
+           ldy #cave.data
            jsr load
            jsr cave.run
            ria_exit #0
 
-   load:   lda #1                  ; from extended RAM at RIA_ADDR0
+   load:   sta RIA_ADDR0           ; A and X: the address in extended RAM
+           stx RIA_ADDR0+1
+           lda #1
            sta RIA_STEP0
-           lda #<level.start       ; to the region
-           sta to
-           lda #>level.start
-           sta to+1
+           ldx #0
    @loop:  lda RIA_RW0
-           sta to: level.start
-           inc to
-           bne @next
-           inc to+1
-   @next:  dex                     ; X and Y count the bytes
-           bne @loop
-           dey
+           sta level.start,x
+           inx
+           dey                     ; Y: how many bytes
            bne @loop
            rts
 
-   putc:   bit RIA_READY
-           bpl putc
-           sta RIA_TX
-           rts
+The program prints:
 
-The program prints ``AB``. The labels in an overlay are the addresses that it
-has in the region, where it runs. ``castle_copy`` is where its bytes are kept.
+.. code-block:: text
 
-X and Y tell ``load`` how many bytes to copy. X counts down to 0, first from
-the low byte of ``castle.data``, and then through 256 bytes at a time. Y is how
-many times X does that. Adding 255 rounds Y up, so that the first count is
-included even when it is shorter than 256.
+   The castle
+   The cave
+
+The labels in an overlay are the addresses that it has in the region, where it
+runs. ``castle_copy`` is where its bytes are kept. ``load`` copies as many
+bytes as Y says, up to 255, through the :ref:`XRAM portal <ria-xram-portals>`
+at RIA_RW0.
 
 
 Overlays in Files
 -----------------
 
-Extended RAM is also needed for pictures and sounds. Overlays that are assets
-stay in the ROM until the program reads them, and extended RAM only needs room
-for one at a time. In the rest of ``levels.asm``, these lines replace the ones
-before ``load``:
+Overlays that are assets stay in the ROM until the program reads them, and
+take no room in extended RAM. In ``levels.asm``, these lines take the place of
+the ones from ``.xram`` on:
 
 .. code-block:: rp6asm
 
    .asset "castle", castle
    .asset "cave", cave
 
-   BUFFER_SIZE = max(castle.data, cave.data)
-
-   .xram
-   buffer: .bss BUFFER_SIZE
-   .end
-
-   .segment ZEROPAGE, at=$00, bss
-   fd:     .bss 1
-   count:  .bss 2
-
    .segment CODE
    reset:  open_file "ROM:castle", #O_RDONLY
-           jsr read
+           jsr load
            jsr castle.run
            open_file "ROM:cave", #O_RDONLY
-           jsr read
+           jsr load
            jsr cave.run
            ria_exit #0
 
-   read:   sta fd                  ; the file descriptor
-           read_xram #buffer, #BUFFER_SIZE, fd
-           sta count               ; how many bytes it read
-           stx count+1
+   load:   sta fd                  ; the file descriptor
+           read_xstack #max(castle.data, cave.data), fd
+           xstack_pop level.start
            close_file fd
+           rts
 
-           lda #<buffer
-           sta RIA_ADDR0
-           lda #>buffer
-           sta RIA_ADDR0+1
-           ldy count+1
-           ldx count
-           beq @copy
-           iny                     ; for the bytes that X counts
-   @copy:  jmp load                ; copies the buffer to the region
+   fd:     .res 1
 
-``read`` reads the open file and closes it. Then it goes on
-to ``load``, which copies the level from extended RAM to the region. The buffer
-only has to be as large as the largest ``.data``.
+``read_xstack`` reads the asset to the XSTACK, and ``xstack_pop`` copies what
+was read to the region. ``max()`` gives the size of the larger level. The
+XSTACK holds 512 bytes, so this is for overlays up to that size.
 
 
 Data Overlays
@@ -1983,7 +1938,7 @@ for the cave, that is:
 
 .. code-block:: text
 
-   levels.asm:15:1: error: overlay 'cave' overlaps overlay 'castle' by 4 bytes at $4008
+   levels.asm:14:1: error: overlay 'cave' overlaps overlay 'castle' by 27 bytes at $4008
 
 A region can hold segments, overlays, and regions together. With these lines
 in ``levels.asm``, the sound effects and one of two songs are in memory with
@@ -2021,12 +1976,12 @@ begins, and the castle and the cave still take turns at the first address of
 .. code-block:: text
 
    $4000-$43FF    1024     512  level, a region
-   $4000-$400B      12     400    castle, an overlay, data 11 + bss 1, in extended RAM
-   $4000-$400A      11              ROOM
-   $400B-$400B       1              THINGS, bss
-   $4000-$4004       5     407    cave, an overlay, data 5 + bss 0, in extended RAM
-   $4000-$4004       5              ROOM
-   $419C-$41FF     100     400    effects, an overlay, data 100 + bss 0, in the asset "effects"
+   $4000-$4022      35     377    castle, an overlay, data 34 + bss 1, in extended RAM
+   $4000-$4021      34              ROOM
+   $4022-$4022       1              THINGS, bss
+   $4000-$401E      31     381    cave, an overlay, data 31 + bss 0, in extended RAM
+   $4000-$401E      31              ROOM
+   $419C-$41FF     100     377    effects, an overlay, data 100 + bss 0, in the asset "effects"
    $419C-$41FF     100              NOTES
    $4200-$43FF     512     212    songs, a region
    $4200-$432B     300     212      march, an overlay, data 300 + bss 0, in the asset "march"
@@ -2076,8 +2031,8 @@ first level that the program loads takes its place:
 
    .overlay title, in=level, with=CODE
    .segment ROOM
-   run:    lda #'T'
-           jmp putc
+   run:    write_xstack "The title\r\n", #STDOUT
+           rts
    .end
 
    .segment CODE
@@ -2213,7 +2168,6 @@ and one of them is in memory at a time:
    .in ZEROPAGE
    here:   .bss 1                  ; the sentinel
    fd:     .bss 1
-   text:   .bss 2
    .end
 
    .segment CODE
@@ -2241,32 +2195,16 @@ and one of them is in memory at a time:
            sta here
            rts
 
-   say:    sta text                ; prints the text at A and X
-           stx text+1
-           ldy #0
-   @loop:  lda (text),y
-           beq @done
-   @wait:  bit RIA_READY
-           bpl @wait
-           sta RIA_TX
-           iny
-           bne @loop
-   @done:  rts
-
    .overlay forest
    .segment ROOM
-   enter:  lda #<words
-           ldx #>words
-           jmp say
-   words:  .byte "You are in a forest.\r\n", 0
+   enter:  write_xstack "You are in a forest.\r\n", #STDOUT
+           rts
    .end
 
    .overlay tower
    .segment ROOM
-   enter:  lda #<words
-           ldx #>words
-           jmp say
-   words:  .byte "You are in a tower.\r\n", 0
+   enter:  write_xstack "You are in a tower.\r\n", #STDOUT
+           rts
    .end
 
 ``go`` reads the forest or the tower from its asset to the region.
@@ -2284,18 +2222,18 @@ has its bytes:
 .. code-block:: text
 
    RAM           bytes    left
-   $0000-$0003       4     252  ZEROPAGE, bss
-   $0004-$00FF     252          (free)
+   $0000-$0001       2     254  ZEROPAGE, bss
+   $0002-$00FF     254          (free)
    $0100-$01FF     256          (the stack)
-   $0200-$02EF     240   15632  main, a region
-   $0200-$029A     155            CODE
-   $029B-$02EF      85            RP6ASM
-   $02F0-$3FFF   15632          (free)
-   $4000-$41FF     512     482  place, a region
-   $4000-$401D      30     482    forest, an overlay, data 30 + bss 0, there while here = 1, in the asset "forest"
-   $4000-$401D      30              ROOM
-   $4000-$401C      29     483    tower, an overlay, data 29 + bss 0, there while here = 2, in the asset "tower"
-   $4000-$401C      29              ROOM
+   $0200-$0320     289   15583  main, a region
+   $0200-$0284     133            CODE
+   $0285-$0320     156            RP6ASM
+   $0321-$3FFF   15583          (free)
+   $4000-$41FF     512     481  place, a region
+   $4000-$401E      31     481    forest, an overlay, data 31 + bss 0, there while here = 1, in the asset "forest"
+   $4000-$401E      31              ROOM
+   $4000-$401E      31     481    tower, an overlay, data 31 + bss 0, there while here = 2, in the asset "tower"
+   $4000-$401E      31              ROOM
    $4200-$FEFF   48384          (free)
 
 In an :ref:`emulator script <emu-scripting>`, a label of an overlay is an
@@ -2305,7 +2243,7 @@ stops in the forest, and its second line fails:
 .. code-block:: text
 
    run to forest.enter
-   expect uint8(tower.words) == 89
+   uint8(tower.enter)
 
 .. code-block:: text
 
@@ -2388,32 +2326,35 @@ rarely uses all of them. ``.optional`` leaves out the ones that it doesn't use:
    .include "rp6asm.inc"
 
    .optional
-   putc:   bit RIA_READY           ; prints the character in A
-           bpl putc
-           sta RIA_TX
-           rts
-   .end
-
-   .optional
-   newline: lda #$0D               ; begins a new line
-           jsr putc
-           lda #$0A
-           jmp putc
-   .end
-
-   .optional
-   puthex: pha                     ; prints A as two hexadecimal digits
-           lsr a
-           lsr a
-           lsr a
-           lsr a
-           jsr digit
-           pla
+   hex_digit:                      ; the digit for the low 4 bits of A
            and #$0F
-   digit:  tax
+           tax
            lda digits,x
-           jmp putc
+           rts
    digits: .byte "0123456789ABCDEF"
+   .end
+
+   .optional
+   print_hex:                      ; prints A as two hexadecimal digits
+           pha
+   .for i in range(4)
+           lsr a
+   .end
+           jsr hex_digit
+           sta pair
+           pla
+           jsr hex_digit
+           sta pair+1
+           xstack_push pair, #2
+           write_xstack #STDOUT
+           rts
+   pair:   .res 2
+   .end
+
+   .optional
+   new_line:                       ; begins a new line
+           write_xstack "\r\n", #STDOUT
+           rts
    .end
 
 This program uses the library:
@@ -2424,15 +2365,15 @@ This program uses the library:
    .include "rp6asm.inc"
 
    reset:  lda #$C0
-           jsr puthex
+           jsr print_hex
            ria_exit #0
 
    .include "text.asm"
 
 The lines from ``.optional`` to its ``.end`` go in the program only when
 something in the program uses a name that they define. The program uses
-``puthex``, and ``puthex`` uses ``putc``, so both go in. Nothing uses
-``newline``, so it is left out. Give each subroutine an ``.optional`` of its
+``print_hex``, and ``print_hex`` uses ``hex_digit``, so both go in. Nothing
+uses ``new_line``, so it is left out. Give each subroutine an ``.optional`` of its
 own. Data that nothing else uses, such as ``digits``, belongs with its
 subroutine.
 
@@ -2444,9 +2385,8 @@ program includes it:
 
    .optional
    .in TEXT
-   putc:   bit RIA_READY
-           bpl putc
-           sta RIA_TX
+   new_line:
+           write_xstack "\r\n", #STDOUT
            rts
    .end
    .end
@@ -2498,20 +2438,21 @@ The option ``-m`` prints a table of the memory. This is the one for the
    RAM           bytes    left
    $0000-$00FF     256          (free)
    $0100-$01FF     256          (the stack)
-   $0200-$025F      96          CODE
-   $0260-$3FFF   15776          (free)
-   $4000-$43FF    1024    1012  level, a region
-   $4000-$400B      12    1012    castle, an overlay, data 11 + bss 1, in extended RAM
-   $4000-$400A      11              ROOM
-   $400B-$400B       1              THINGS, bss
-   $4000-$4004       5    1019    cave, an overlay, data 5 + bss 0, in extended RAM
-   $4000-$4004       5              ROOM
+   $0200-$023A      59          CODE
+   $023B-$026C      50          RP6ASM
+   $026D-$3FFF   15763          (free)
+   $4000-$43FF    1024     989  level, a region
+   $4000-$4022      35     989    castle, an overlay, data 34 + bss 1, in extended RAM
+   $4000-$4021      34              ROOM
+   $4022-$4022       1              THINGS, bss
+   $4000-$401E      31     993    cave, an overlay, data 31 + bss 0, in extended RAM
+   $4000-$401E      31              ROOM
    $4400-$FEFF   47872          (free)
 
    XRAM          bytes
-   $0000-$000A      11          castle_copy
-   $000B-$000F       5          cave_copy
-   $0010-$FFFF   65520          (free)
+   $0000-$0021      34          castle_copy
+   $0022-$0040      31          cave_copy
+   $0041-$FFFF   65471          (free)
 
 The parts of a region or an overlay are indented below it, also when they are
 regions and overlays themselves. The column ``left`` shows how many bytes
@@ -2765,22 +2706,16 @@ A Python script can build a ROM itself. This one makes a ROM for each language:
    from rp6asm import Program
 
    def build(message, path):
-       p = Program("src")
+       p = Program()
        p.asm("""
-           .include "console.asm"  ; has putc and halt
-           reset:  ldx #0
-           loop:   lda text,x
-                   beq done
-                   jsr putc
-                   inx
-                   bra loop
-           done:   jmp halt
-           text:   .byte message, 0
+           .include "rp6asm.inc"
+           reset:  write_xstack message, #STDOUT
+                   ria_exit #0
        """)
        p.write(path)
 
-   build("Good morning", "english.rp6502")
-   build("Guten Morgen", "german.rp6502")
+   build("Good morning\r\n", "english.rp6502")
+   build("Guten Morgen\r\n", "german.rp6502")
 
 Keep the script in the same directory as ``rp6asm.py``, where Python finds it,
 and run it with ``python3 tools/build.py``. ``Program()`` starts an empty
@@ -3089,7 +3024,7 @@ Index
    * - ``*``, the address
      - `Numbers and Expressions`_
    * - ``* =``
-     - `Fixed Addresses`_, `Vectors`_, `Room in Extended RAM`_
+     - `Fixed Addresses`_, `Room in Extended RAM`_
    * - ``*`` before a parameter or a list
      - `Macros`_
    * - ``( )`` around an address
