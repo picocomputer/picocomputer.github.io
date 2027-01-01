@@ -691,10 +691,10 @@ call
 
 ``call`` tests a routine by itself. It calls the routine as ``jsr`` does, and
 runs it until it returns. The numbers after the address go into A, X, and Y.
-Put a negative number, or a calculation, in parentheses, as in ``call double
-(-1)``. A register without a number has the value that it has in the program at
-that moment. Afterward, ``status`` has what the routine left in the registers.
-This checks a routine that doubles A:
+Put a calculation in parentheses, as in ``call double (20 + 1)``. A register
+without a number has the value that it has in the program at that moment.
+Afterward, ``status`` has what the routine left in the registers. This checks a
+routine that doubles A:
 
 .. code-block:: text
 
