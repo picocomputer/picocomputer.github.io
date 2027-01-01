@@ -1507,9 +1507,9 @@ line without a value answers ``ok null``. After a failure, the script goes on:
 .. code-block:: text
 
   wait "Press Enter"         -> ok null
-  val(lives)               -> ok 3
-  expect val(lives) == 2   -> fail "expected val(lives) == 2, got 3 == 2"
-      stdout                     -> ok "\n"
+  val(lives)                 -> ok 3
+  expect val(lives) == 2     -> fail "expected val(lives) == 2, got 3 == 2"
+  stdout                     -> ok "\n"
 
 Comments and empty lines get no answer. The end of stdin ends the emulator.
 
