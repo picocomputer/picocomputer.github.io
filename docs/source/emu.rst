@@ -425,9 +425,9 @@ symbol or an address, and click Add.
 
    * - Kind
      - Stops the program when
-   * - Run at
+   * - Execute at
      - The 6502 gets to the instruction there.
-   * - Byte at, Word at
+   * - Byte is, Word is
      - The byte or the word there becomes equal to a value. In place of
        ``==``, the comparison can be ``!=``, ``>``, ``<``, ``>=`` or ``<=``.
        The value is decimal, or hexadecimal with ``$`` in front.
@@ -440,18 +440,18 @@ A row of the table says what stops the program, where, and how many times it
 has. On switches a breakpoint off and on, and Remove removes it. When a
 breakpoint stops the program, its row is yellow, and the line above the table
 of the Disassembler says so, as in ``Paused at $022B again+3  tree.asm:44
-(breakpoint)``. For a kind other than Run at, the brackets have the
-breakpoint, as in ``(turns: byte == $05)``.
+(breakpoint)``. For a kind other than Execute at, the brackets have the
+breakpoint, as in ``(turns: Byte == $05)``.
 
 A place is typed as in a :ref:`script <emu-scripting>`. A symbol needs nothing
 in front, whether it is in RAM, in XRAM, or in an overlay. A number is an
 address in the memory of the 6502, and ``xram(<number>)`` is that address in
 XRAM, as in ``xram($C400)``. A number can be added to a place, as in
-``scores + 2``. A place in XRAM takes every kind but Run at. Written at and
+``scores + 2``. A place in XRAM takes every kind but Execute at. Written at and
 Read at stop the program there when it writes or reads the byte through RW0
 or RW1. Written at also stops the program when an API call reads a file into
 the byte, while the program waits for the call. What a keyboard, mouse,
-gamepad or tablet keeps in XRAM does not stop it. Byte at and Word at see
+gamepad or tablet keeps in XRAM does not stop it. Byte is and Word is see
 every change.
 
 A breakpoint in an :ref:`overlay <rp6asm-overlays>` stops the program only
@@ -477,7 +477,7 @@ and ``emulator`` for one that only the on-screen debugger has:
   view of VS Code, has no Remove, and its dot in the Disassembler and in
   Source is blue. Only the editor removes it.
 - A breakpoint at an address that has no line of source is the emulator's,
-  and so is every Byte at, Word at, Written at, Read at, IRQ and NMI. Without
+  and so is every Byte is, Word is, Written at, Read at, IRQ and NMI. Without
   an editor, every breakpoint is the emulator's.
 
 ``load`` in `The Debug Console`_ loads another build of the program, as
@@ -498,7 +498,10 @@ Memory shows RAM, XRAM or the XSTACK as bytes and as text. The last column
 has the symbols that begin in the row. Point at a byte to see its symbol, its
 segment, its overlay and its source line. Click a byte and type hex digits to
 change it; a byte of an instruction chooses the whole instruction. A byte that
-changes is yellow for a moment.
+changes is yellow for a moment. A right-click on a byte of RAM or XRAM opens a
+menu that makes a Written at or a Read at breakpoint there, or copies the
+address, the byte, or the value. The value is the bytes of the instruction or
+of the variable that the byte is part of.
 
 Memory Segments shows the memory map of the program as a tree. RAM and XRAM
 are at the top, each with what the program has in that memory. A row under
