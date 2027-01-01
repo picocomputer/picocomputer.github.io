@@ -373,8 +373,8 @@ The on-screen debugger
 ``--debug`` opens the machine debugger over the emulated screen. Some of its
 windows show the program: the source, the instructions, the call stack, the
 variables, the execution history, the breakpoints, the profile, the memory
-and the segments. The
-others show the machine: the CPU and the VIA with their pins, the RIA's
+and the segments. Timing shows the time that the emulator takes. The others
+show the machine: the CPU and the VIA with their pins, the RIA's
 registers, an audio scope, a stopwatch and a memory heatmap. A debug session
 of VS Code has the on-screen debugger too.
 
@@ -398,7 +398,8 @@ are the program's.
 Source shows a source file of the program, with the same arrow and the same
 breakpoints. A click before the number of a line sets or removes the
 breakpoint of the line. A click on the number shows the instructions of the
-line in the Disassembler.
+line in the Disassembler. The window scrolls sideways when a line is longer
+than it is wide, and the numbers of the lines stay in place.
 
 While the program is paused, Call Stack lists the function it is in and the
 functions that called it. A click on one shows it in the Disassembler, and
@@ -479,24 +480,25 @@ instructions it ran, their cycles, and its share of all the cycles. A click on
 a column sorts by it. A function opens to its instructions, and a branch has
 the times it was taken where a function has its calls.
 
-Memory shows RAM, XRAM or the XSTACK as bytes and as text. A byte of RAM has
-the color of its segment, faint, and bright where it is part of the place
-that is chosen. The last column has the symbols that begin in the row. Point
-at a byte to see its symbol, its segment, its overlay and its source line.
-Click a byte and type hex digits to change it; a byte of an instruction
-chooses the whole instruction. A byte that changes is yellow for a moment.
+Memory shows RAM, XRAM or the XSTACK as bytes and as text. The last column
+has the symbols that begin in the row. Point at a byte to see its symbol, its
+segment, its overlay and its source line. Click a byte and type hex digits to
+change it; a byte of an instruction chooses the whole instruction. A byte that
+changes is yellow for a moment.
 
-Memory Segments shows the memory map of the program as a tree. A row is a
-segment, a region or an :ref:`overlay <rp6asm-overlays>`, with its first
-address, its last address and its size in bytes. An overlay opens to the
+Memory Segments shows the memory map of the program as a tree. RAM and XRAM
+are at the top, each with what the program has in that memory. A row under
+them is a segment, a region or an :ref:`overlay <rp6asm-overlays>`, with its
+first address, its last address and its size in bytes. An overlay opens to the
 segments, the regions and the overlays that are written in it. A region opens
 to what is in it: its segments, the overlays that take turns there, and the
-regions that are in that region. A region of XRAM and its overlays have ``in
-XRAM`` in the last column. A program without regions and overlays, such as a
-C program, has only the rows of its segments.
+regions that are in that region. A program without regions and overlays, such
+as a C program, has only the rows of its segments, under RAM.
 
-The bar ``now`` above the tree is memory from $0000 to $FFFF, with the
-segments that are in memory now. The other columns of the tree are:
+The bars ``RAM`` and ``XRAM`` above the tree are each memory from $0000 to
+$FFFF, with the segments that are in memory now. A region of XRAM is a frame
+in its bar. The columns after the size have the names of the keys of
+``.overlay``, and a row has in them what the program wrote:
 
 .. list-table::
    :widths: 25 75
@@ -504,71 +506,67 @@ segments that are in memory now. The other columns of the tree are:
 
    * - Column
      - What it shows
-   * - There
+   * - Loaded
      - ``yes`` for an overlay that is in memory now, and ``no`` for one that
        is not. A row that is not in memory is gray, with the rows in it.
-   * - How that is known
-     - How the debugger tells whether the overlay is there. The texts are
-       below.
-   * - Its bytes wait
+   * - loaded=
+     - The label of the sentinel of the overlay, the byte that says whether
+       the overlay is in memory.
+   * - is=
+     - The value that the sentinel has while the overlay is loaded. Without
+       ``is=``, the overlay is loaded while the sentinel is not 0.
+   * - now
+     - The value of the sentinel now, in decimal.
+   * - with=
+     - The segment or the region that the overlay is loaded with.
+   * - asset
      - Where the bytes of the overlay or the region are until the program
-       loads them, when the assembler knows: ``in the asset dialect-5``, ``in
-       XRAM at $CB12``, or ``in startup.INITPARTS``, which is a segment of the
-       program.
+       loads them, when the assembler knows: the name of an asset, as in
+       ``dialect-5``, a place in XRAM, as in ``XRAM $CB12``, or a segment of
+       the program, as in ``startup.INITPARTS``.
    * - Where
      - A bar from $0000 to $FFFF with the segments of the row. A segment that
        is not in memory now is an outline.
 
-The texts of How that is known have the names of the program. In these,
-``dialect`` and ``snd_in`` are labels, and ``main`` is a region:
+An overlay that has neither ``loaded=`` nor ``with=`` is loaded while memory
+has the bytes of the overlay. A click on a row that is in memory chooses its
+bytes.
 
-.. list-table::
-   :widths: 40 60
-   :header-rows: 1
+Timing shows what the emulator spends its time on, in milliseconds for each
+frame of the machine. The rows under Engine are the machine and its window:
+the 6502 and the chips, the video, the sound, the input, and Present, which is
+the frame on its way to the display. The rows under Debug are the on-screen
+debugger. Each open window has a row, Draw the overlay is the rest of the
+drawing, and Overlay check is the look for the overlays of the program in
+memory. An overlay that is found by comparing its bytes has a row under
+Overlay check, with its name. A row has its average over the last second, and
+its low and its high over the last seconds. The last column draws them on a
+scale of powers of ten, from 0.001 to 100 milliseconds: a line from the low to
+the high, and a mark at the average. The average counts every frame, and the
+low and the high count the frames that the row took time in, so a window that
+is drawn in every second frame can have an average below its low.
 
-   * - How that is known
-     - What it means
-   * - ``there while dialect = 5``
-     - The overlay has a sentinel, the byte that ``loaded=`` names, which is
-       ``dialect`` here. The overlay is there while the sentinel is 5.
-   * - ``there while snd_in``
-     - The overlay is there while its sentinel is not 0.
-   * - ``there while dialect = 4, now 5``
-     - The sentinel is 5, so the overlay is not there.
-   * - ``there while snd_in, cave is there``
-     - The sentinel is not 0, but the overlay ``cave`` has the same sentinel,
-       and memory has the bytes of ``cave``.
-   * - ``there while dialect = 5, came with main``
-     - The overlay has a sentinel and ``with=main``. The sentinel says
-       whether it is there.
-   * - ``by its bytes``
-     - The overlay has no sentinel. It is there while memory has the bytes
-       of the overlay.
-   * - ``came with main``
-     - The overlay has ``with=main``. Its bytes were loaded with those of
-       ``main``, and they are still there.
-   * - ``came with main, and went``
-     - The program has written other bytes over that overlay.
-   * - ``nothing is loaded``
-     - On a region: none of the overlays of the region is there.
-
-A click on a row that is in memory chooses its bytes, and the segment that
-has the chosen place is bright.
+While the program runs, a window shows its contents as they were at a moment
+a few times a second. While the program is paused, every window shows the
+machine exactly as it is.
 
 A click in any of these windows chooses a place in memory: an instruction, a
 line of source, a variable, a byte, the place of a breakpoint, or a row of
 Memory Segments. Every window that has the place marks it and brings it into
 view, so a click on a variable shows its bytes in Memory, a click on a line of
 source shows its instructions in the Disassembler, and a click on an overlay
-shows its code in the Disassembler and in Source. The mark is fainter than the
-yellow row with the arrow, which stays the instruction that runs. A window
+shows its code in the Disassembler and in Source. Memory Segments marks the
+row of the segment, the overlay or the region that has the place. The mark is
+fainter than the yellow row with the arrow, which stays the instruction that
+runs. A window
 that moves to the place stops following the program until you tick Follow
 again.
 
 The Debug and Hardware menus open and close the windows. The windows of the
 program open beside and below the emulated screen, which makes room for them.
 Drag a window by its title to move it, or to dock it at another side or as a
-tab of another window.
+tab of another window. A right-click on a heading of a table lists the
+columns of the table, to hide and to show each.
 
 The File menu opens another ROM with the file dialog of your desktop. On
 Linux the dialog is ``zenity`` or ``kdialog``, and the menu item is gray when
@@ -579,7 +577,9 @@ name.
 The Options menu sets window and UI scale, the theme and the transparency of
 the windows, it switches between the window and fullscreen, and it shows the
 loaded ROM's own help and the credits. The emulator keeps the scale, the
-theme, the transparency and the layout of the windows for the next run.
+theme, the transparency and the layout of the windows for the next run. The
+themes are RP6 Dark, RP6 Light, Dark, Light and Classic, and a first run has
+RP6 Dark.
 
 .. _emu-dap:
 
