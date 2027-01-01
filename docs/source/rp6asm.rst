@@ -139,8 +139,10 @@ anonymous label.
 
 .. code-block:: rp6asm
 
-   :       bit RIA_READY
-           bpl :-
+           ldx #40
+   :       stz buffer-1,x          ; clears 40 bytes
+           dex
+           bne :-
 
 
 Numbers and Expressions
@@ -627,6 +629,12 @@ source, so the subroutines can come first:
 
    reset:  lda #'A'                ; the program starts here
            jsr putc
+
+``putc`` prints the character in A. RIA_READY and RIA_TX are :ref:`registers of
+the RIA <ria-registers>`, and their names are in ``rp6asm.inc``. Bit 7 of
+RIA_READY is 1 when the console can take a character. ``bit`` copies that bit
+to the N flag, so ``bpl`` loops until it is 1. A byte stored in RIA_TX goes to
+the console.
 
 A program has only one ``reset``. That is also so in `Namespaces`_ and
 `Overlays`_, where a name can otherwise be used again.
@@ -1177,13 +1185,35 @@ an API Call <api-call>` describes.
 Data on the XSTACK
 ------------------
 
-An argument whose type is ``push`` is data that the call takes from the
-XSTACK. A text or a list can be written in the call, which pushes it, as in
-``write_xstack "Game over\r\n", #STDOUT``. Other data is pushed before the
-call, and the argument is left out. An argument whose type is a structure,
-such as ``tm``, is the label of one, as in ``mktime when``, or is left out to
-use the one on the XSTACK. What a call returns with ``pop`` is on the XSTACK
-afterward. These move the data:
+Some values travel on the XSTACK: data whose type is ``push``, a structure
+such as ``tm``, and a time in seconds, which has 64 bits. Written in the call,
+such a value is pushed by the call:
+
+.. list-table::
+   :widths: 20 40 40
+   :header-rows: 1
+
+   * - Type
+     - Written as
+     - Example
+   * - ``push``
+     - A text or a list.
+     - ``write_xstack "Game over\r\n", #STDOUT``
+   * - ``tm``
+     - The label of the structure.
+     - ``mktime when``
+   * - ``int64``
+     - The label of the 8 bytes.
+     - ``localtime seconds``
+
+Left out, the value is taken to be on the XSTACK already, where the call
+before left it or where ``xstack_push`` put it. Only the first values of a
+call can be left out. In ``date.asm``, ``localtime``, ``strftime``, and
+``write_xstack`` each leave out their first value and take what the call
+before returned.
+
+What a call returns with ``pop`` is on the XSTACK afterward. These move the
+data:
 
 .. list-table::
    :widths: 38 62
@@ -1217,10 +1247,6 @@ a time. This gets the size of a file:
 
    .segment BUFFERS, bss
    entry:  .bss f_stat_t
-
-A time in seconds has 64 bits and also goes on the XSTACK. ``localtime
-seconds`` pushes the 8 bytes at ``seconds``. ``localtime`` alone takes the
-time that is on the XSTACK already, as in ``date.asm``.
 
 
 The RP6ASM Segment
@@ -1743,59 +1769,6 @@ many times X does that. Adding 255 rounds Y up, so that the first count is
 included even when it is shorter than 256.
 
 
-Data Overlays
--------------
-
-An overlay can also be data in extended RAM. A ``.region`` between ``.xram``
-and its ``.end`` is a region of extended RAM, and overlays go in it with
-``in=``:
-
-.. code-block:: rp6asm
-
-   .xram
-   .region words, at=$C000, size=$0400
-   .end
-
-   .overlay english, in=words
-   .segment TEXT
-   hello:  .byte "Hello", 0
-   bye:    .byte "Goodbye", 0
-   .end
-
-   .overlay german, in=words
-   .segment TEXT
-   hello:  .byte "Hallo", 0
-   bye:    .byte "Auf Wiedersehen", 0
-   .end
-
-   .asset "english", word(words.start), english
-   .asset "german", word(words.start), german
-
-``word()`` makes two bytes from a number, low byte first, where ``.word``
-can't be written. Here, the first two bytes of each asset are the address of
-the region. The program reads those two bytes first, and then reads the rest
-of the asset to that address in extended RAM with ``read_xram``.
-``german.bye`` is the address that the message has there.
-
-Such an overlay holds data only, because the 6502 can't run instructions in
-extended RAM. The two languages take turns in ``words``, as the levels do in
-their region. A region of extended RAM is for overlays, and a segment can't
-name it with ``in=``. The other lines of the ``.xram`` are not in the region:
-they go on from the address of the lines before it. ``-m`` shows the region
-in the table of extended RAM:
-
-.. code-block:: text
-
-   XRAM          bytes    left
-   $0000-$BFFF   49152          (free)
-   $C000-$C3FF    1024    1002  words, a region
-   $C000-$C00D      14    1010    english, an overlay, data 14 + bss 0, in the asset "english"
-   $C000-$C00D      14              TEXT
-   $C000-$C015      22    1002    german, an overlay, data 22 + bss 0, in the asset "german"
-   $C000-$C015      22              TEXT
-   $C400-$FFFF   15360          (free)
-
-
 Overlays in Files
 -----------------
 
@@ -1847,6 +1820,59 @@ before ``load``:
 ``read`` reads the open file and closes it. Then it goes on
 to ``load``, which copies the level from extended RAM to the region. The buffer
 only has to be as large as the largest ``.data``.
+
+
+Data Overlays
+-------------
+
+An overlay can also be data in extended RAM. A ``.region`` between ``.xram``
+and its ``.end`` is a region of extended RAM, and overlays go in it with
+``in=``:
+
+.. code-block:: rp6asm
+
+   .xram
+   .region words, at=$C000, size=$0400
+   .end
+
+   .overlay english, in=words
+   .segment TEXT
+   hello:  .byte "Hello", 0
+   bye:    .byte "Goodbye", 0
+   .end
+
+   .overlay german, in=words
+   .segment TEXT
+   hello:  .byte "Hallo", 0
+   bye:    .byte "Auf Wiedersehen", 0
+   .end
+
+   .asset "english", word(words.start), english
+   .asset "german", word(words.start), german
+
+``word()`` makes two bytes from a number, low byte first, where ``.word``
+can't be written. Here, the first two bytes of each asset are the address of
+the region. The program reads those two bytes first, and then reads the rest
+of the asset to that address in extended RAM with ``read_xram``.
+``german.bye`` is the address that the message has there.
+
+Such an overlay holds data only, because the 6502 can't run instructions in
+extended RAM. The two languages take turns in ``words``, as the levels do in
+their region. A region of extended RAM is for overlays, and a segment can't
+name it with ``in=``. The other lines of the ``.xram`` are not in the region:
+they go on from the address of the lines before it. ``-m`` shows the region
+in the table of extended RAM:
+
+.. code-block:: text
+
+   XRAM          bytes    left
+   $0000-$BFFF   49152          (free)
+   $C000-$C3FF    1024    1002  words, a region
+   $C000-$C00D      14    1010    english, an overlay, data 14 + bss 0, in the asset "english"
+   $C000-$C00D      14              TEXT
+   $C000-$C015      22    1002    german, an overlay, data 22 + bss 0, in the asset "german"
+   $C000-$C015      22              TEXT
+   $C400-$FFFF   15360          (free)
 
 
 Private Labels

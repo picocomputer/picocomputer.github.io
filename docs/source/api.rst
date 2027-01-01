@@ -103,13 +103,19 @@ is to the right:
 
    * - Left of the arrow
      - What the program passes
-   * - ``int8``, ``uint8``, ``int16``, ...
+   * - ``int8``, ``uint8``, ``int16``, ..., ``uint32``
      - A number of this many bits. One with a ``u`` is never negative.
    * - ``string``
      - Text that ends with a 0. The macro pushes it on the XSTACK.
+   * - ``int64``
+     - The label of the 8 bytes. The macro pushes them on the XSTACK.
+   * - ``tm``
+     - The label of the structure. The macro pushes it on the XSTACK.
    * - ``push``
-     - A structure or a buffer. The program pushes it on the XSTACK before the
-       call, so it is not one of the values after the macro.
+     - A text or a list. The macro pushes it on the XSTACK.
+
+An ``int64``, a ``tm``, or ``push`` data that is on the XSTACK already is left
+out of the call, as `Chaining API Calls`_ shows.
 
 .. list-table::
    :widths: 30 70
