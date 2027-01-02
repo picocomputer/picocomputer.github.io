@@ -1090,7 +1090,7 @@ A name needs nothing in front, whether it is in RAM, in XRAM, or in an
 :ref:`overlay <rp6asm-overlays>`. What is in an overlay is an error while the
 overlay is not loaded. A number is an address in the memory of the 6502, and
 ``xram(<number>)`` is that address in XRAM. For an address in an overlay, count
-from a name of the overlay, as in ``uint8(castle.start + 2)``. An assignment
+from a name of the overlay, as in ``uint8(castle + 2)``. An assignment
 changes memory and triggers no register, so it does not change a sound that is
 playing. `peek and poke`_ read and write the way the 6502 does.
 
