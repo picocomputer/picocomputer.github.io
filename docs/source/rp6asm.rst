@@ -468,9 +468,10 @@ What belongs to a label depends on the line after it.
 such as ``score: .res uint16``.
 
 **Without a type, it is everything up to where something else begins.** That is
-the next label, another ``.segment``, the ``.end`` of the overlay or the loop
-that it is in, or the end of the file, whichever comes first. A local label
-doesn't end it. So ``title`` can have several lines:
+the next label, another ``.segment``, the ``.end`` of the lines that it is in,
+except for an ``.if``, or the end of the file, whichever comes first. A local
+label, such as ``@loop``, doesn't end it, and neither does an anonymous label,
+which is only a ``:``. So ``title`` can have several lines:
 
 .. code-block:: rp6asm
 
@@ -478,8 +479,8 @@ doesn't end it. So ``title`` can have several lines:
            .byte 0
    next_title:
 
-A loop under a label shows the difference. It adds many lines, and only the
-first of them belongs to a label with a type:
+A `loop <Loops_>`_ under a label shows the difference. It repeats its lines up
+to the ``.end``, and only the first belongs to a label with a type:
 
 .. code-block:: rp6asm
 
@@ -491,8 +492,9 @@ first of them belongs to a label with a type:
    table:  .uint16 [40 * row for row in range(30)]     ; table is all 30
 
 Code has no type, so ``size(draw)`` is the size of the subroutine ``draw`` when
-the labels inside it are local, such as ``@loop``. For the distance between any
-two labels, subtract them, as in ``blanks - title``.
+the labels inside it are local or anonymous, and so are those in the macros and
+loops that it uses. For the distance between any two labels, subtract them, as
+in ``blanks - title``.
 
 
 Segments
@@ -745,7 +747,8 @@ and stops with an error where it can't.
 
 Write ``init=data`` for a part that is not in an overlay and not in memory at
 the start, such as a second font. The program reads it from an `asset
-<Assets_>`_ when it needs it, to the address of the segment:
+<Assets_>`_ when it needs it, to the address of the segment. ``FANCY.data`` is
+the bytes of the segment:
 
 .. code-block:: rp6asm
 
@@ -1116,10 +1119,10 @@ used many times. This one keeps a variable from going over a limit:
    .macro limit value, most        ; value = min(value, most)
            lda value
            cmp #most
-           bcc done
+           bcc @done
            lda #most
            sta value
-   done:
+   @done:
    .end
 
            limit speed, 8
@@ -1684,8 +1687,9 @@ Nothing is loaded there, so ``.res`` makes the room:
 
            xreg 0, 0, 0, keyboard
 
-``at=`` gives a segment its address, as in RAM. A segment without an address
-goes in the first free space of extended RAM, from $0000 on:
+``at=`` gives a segment its address, as in RAM. The segments without an address
+go together in the first free space of extended RAM that is large enough for
+all of them:
 
 .. code-block:: rp6asm
 
@@ -2147,10 +2151,10 @@ is. In this program, ``castle`` is $4000. These go after the name:
      - The address after the last byte.
      - Segments, regions, overlays
    * - ``.size``
-     - How many bytes of memory it takes.
+     - How many bytes there are from its address to its ``.end``.
      - Segments, regions, overlays
    * - ``.data``
-     - The bytes that have to be loaded, as a list.
+     - The bytes that have to be loaded.
      - Segments, overlays
    * - ``.res``
      - How many bytes of room it has for variables.
@@ -2163,9 +2167,10 @@ shows how to put it there.
 
 Copy ``len(castle.data)`` bytes to ``castle``, and the castle is there. That is
 what ``.data`` promises, so RP6ASM gives an error where it isn't true: when
-room comes before the values or between them, or when a part is in extended
-RAM. Put the variables last, or load the segments by themselves, with their own
-``.data``, such as ``castle.ROOM.data``.
+there is room or a gap between the values, when an overlay with ``in=`` begins
+with room, or when some values are in RAM and others in extended RAM. Put the
+variables last, or load the segments by themselves, with their own ``.data``,
+such as ``castle.ROOM.data``.
 
 The name of the overlay goes before the name of its segment, as in
 ``castle.ROOM.size``. A label of an overlay can't be named ``end``,
@@ -2256,7 +2261,8 @@ the ones from ``.xram`` on:
 
 ``read_xstack`` reads the asset to the XSTACK, and ``xstack_pop`` copies what
 was read to the region. ``max()`` gives the size of the larger level. The
-XSTACK holds 512 bytes, so this is for overlays up to that size.
+XSTACK holds 512 bytes. For a larger overlay, call ``read_xstack`` again for
+the next part, and copy that with ``xstack_pop level+512``.
 
 
 Data Overlays
@@ -2595,16 +2601,16 @@ them in one go, to the address of the first:
            read_xstack #len(game.startup.data) + len(game.data), fd
            xstack_pop game.startup
 
-With the address in front, as in ``word(game.startup), game.startup.data,
-game.data``, a loader can read from the file where the rest of it goes. It then
-works for every game.
+With two addresses in front, as in ``word(game.startup), word(game.begin),
+game.startup.data, game.data``, a loader can read from the file where the rest
+of it goes and where the game begins. It then works for every game.
 
 
 Packed Overlays
 ---------------
 
-``castle.data`` is a list of bytes, so a function of Python can take it and
-give back other bytes. This one packs the castle. It replaces equal bytes that
+A `function of Python <Values from Python_>`_ can take ``castle.data`` and give
+back other bytes. This one packs the castle. It replaces equal bytes that
 follow one another by their number and the byte. That suits maps and pictures.
 Code rarely has equal bytes in a row, and needs a better method:
 
@@ -2622,18 +2628,45 @@ Code rarely has equal bytes in a row, and needs a better method:
 
    .asset "castle", pack(castle.data)
 
-The program unpacks it when it loads the castle. The packed bytes can also stay
-in memory. Give them a segment that comes after the code:
+The packed bytes can also stay in memory. Give them a segment that comes after
+the code, and after the routines of the API calls in `The RP6ASM Segment`_:
 
 .. code-block:: rp6asm
 
-   .segment PACKED, after=CODE
+   .segment RP6ASM, after=CODE
+   .segment PACKED, after=RP6ASM
    castle_packed: .byte pack(castle.data)
+
+``unpack`` puts the castle in the region. ``source`` and ``target`` are
+pointers in zero page. Store the address of ``castle_packed`` in ``source`` and
+that of ``castle`` in ``target`` before the call:
+
+.. code-block:: rp6asm
+
+   unpack: lda (source)            ; the number
+           beq @done
+           tax
+           ldy #1
+           lda (source),y          ; the byte
+   @fill:  sta (target)
+           inc target
+           bne @same
+           inc target+1
+   @same:  dex
+           bne @fill
+           lda source              ; the next pair
+           clc
+           adc #2
+           sta source
+           bcc unpack
+           inc source+1
+           bra unpack
+   @done:  rts
 
 The address of every subroutine that the castle calls is in its bytes. If the
 packed bytes were in front of those subroutines, each change of their length
-would move the subroutines and so change the bytes again. RP6ASM tries a few
-times, and then stops with an error.
+would move the subroutines and so change the bytes again. RP6ASM works them out
+a few times, and stops with an error if they still change.
 
 
 The RP6ASM Segment and Overlays
@@ -2766,8 +2799,8 @@ has its bytes:
    $4000-$401E      31              ROOM, data
    $4200-$FEFF   48384          (free)
 
-In an :ref:`emulator script <emu-scripting>`, a label of an overlay is an
-error while the sentinel says that the overlay is not loaded. This script
+In an :ref:`emulator script <emu-scripting>`, to read what is in an overlay is
+an error while the sentinel says that the overlay is not loaded. This script
 stops in the forest, and its second line fails:
 
 .. code-block:: text
@@ -2950,17 +2983,18 @@ A small picture is easy to draw in the source, as text on several lines between
 ``.byte``, ``.word``, and ``.dword`` take the arrays of NumPy like lists.
 NumPy and Pillow are not part of Python, so install them first. This makes the
 same table of a sine wave, and puts a picture in extended RAM, with a byte for
-each pixel:
+each pixel. ``file()`` finds the picture beside the source:
 
 .. code-block:: rp6asm
 
+   from io import BytesIO
    import numpy as np
    from PIL import Image
 
    sine:   .byte np.rint(50 + 50 * np.sin(np.arange(256) * 2 * np.pi / 256)).astype(int)
 
    .xram
-   photo:  .byte np.array(Image.open("photo.png").convert("P"))
+   photo:  .byte np.array(Image.open(BytesIO(file("photo.png"))).convert("P"))
    .end
 
 ``file()`` works in Python too, and gives the bytes of a file. This function
@@ -3233,13 +3267,14 @@ and debugs it in the :doc:`emu`. :ref:`Debugging <emu-debugging>` on the
 emulator page describes the debugger. For an RP6ASM program:
 
 - A breakpoint goes on a line that has an instruction. The instructions of a
-  macro belong to the line that uses the macro, so a step runs the whole macro.
+  macro belong to the line that uses the macro, so Step Over runs the whole
+  macro. Step Into can enter a routine of ``rp6asm.inc`` that the macro calls.
 - Step Into follows a ``jsr`` into its subroutine, and the Call Stack shows
   the way back.
 - The Variables view has the registers of the 6502, and under Globals every
-  label that has data. The data shows in the form that the source gives it:
-  bytes for ``.byte``, 16-bit numbers for ``.word``, a number for a type such
-  as ``int16``, and the fields of a struct.
+  label that has data and is in memory. The data shows in the form that the
+  source gives it: bytes for ``.byte``, 16-bit numbers for ``.word``, a number
+  for a type such as ``int16``, and the fields of a struct.
 - Watches, and the conditions of breakpoints, are written in the :ref:`script
   language <emu-scripting>` of the emulator. A label is an address there, as it
   is in the source, and ``val(lives) == 0`` asks about the number at it.
@@ -3391,8 +3426,8 @@ Index
      - `Text`_, `Values from Python`_
    * - ``\n``, escape sequence
      - `Text`_
-   * - ``[ ]``, an element or a list
-     - `Structs`_, `Lists`_
+   * - ``[ ]``, an array, an element, or a list
+     - `Numbers`_, `Structs`_, `Lists`_
    * - ``{ }``
      - `Macros`_
    * - ``a:``, ``z:``
@@ -3405,6 +3440,8 @@ Index
      - `API Calls`_
    * - argument, parameter
      - `Macros`_, `API Calls`_
+   * - array
+     - `Numbers`_, `Structs`_
    * - ``asm()``
      - `Instructions from Python`_, `Building from Python`_
    * - ``.assert``
@@ -3425,7 +3462,7 @@ Index
      - `Counting Cycles`_
    * - ``-D``
      - `Conditions`_, `Defaults`_, `Options`_
-   * - ``.data``, the bytes of an overlay
+   * - ``.data``, the bytes of a segment or an overlay
      - `Addresses, Sizes, and Bytes`_
    * - ``def``, ``import``, lines of Python
      - `Values from Python`_, `Instructions from Python`_
@@ -3435,6 +3472,10 @@ Index
      - `Bytes and Addresses`_
    * - ``.elif``, ``.else``
      - `Conditions`_
+   * - ``encode()``, code page
+     - `Text`_
+   * - ``.end``, ``.size``
+     - `Placing a Segment`_, `Addresses, Sizes, and Bytes`_
    * - ``.end``
      - `Conditions`_, `Loops`_, `Macros`_, and the other directives with lines
        in between
@@ -3444,8 +3485,6 @@ Index
      - `Why a Call Failed`_
    * - error messages
      - `Hello, World`_
-   * - ``encode()``, code page
-     - `Text`_
    * - ``error()``, ``warning()``
      - `Checks and Warnings`_
    * - ``f_stat_t``, ``tm``
@@ -3460,8 +3499,6 @@ Index
      - `Programs in Several Files`_, `Options`_
    * - ``.if``
      - `Conditions`_
-   * - ``import``
-     - `Values from Python`_, `Instructions from Python`_
    * - ``.in``
      - `Lines for Another Segment`_
    * - ``in=``
@@ -3476,6 +3513,8 @@ Index
      - `The Sentinel`_
    * - ``jeq``, ``jne``, ...
      - `Branches`_
+   * - keyboard
+     - `Segments in Extended RAM`_
    * - ``-l``, listing, ``+`` after the cycles
      - `Counting Cycles`_
    * - ``len()``
@@ -3512,12 +3551,12 @@ Index
      - `Fixed Addresses`_, `What Is in Memory`_
    * - ``.overlay``
      - `Overlays`_, `More Lines for an Overlay`_, `Overlays in an Overlay`_
+   * - packing, compressing
+     - `Packed Overlays`_
    * - ``print()``
      - `Values from Python`_
    * - printing text, ``STDOUT``
      - `Hello, World`_, `Data on the XSTACK`_
-   * - packing, compressing
-     - `Packed Overlays`_
    * - ``Program``, ``BuildError``
      - `Building from Python`_
    * - ``public=``
@@ -3535,33 +3574,33 @@ Index
    * - ``reset``
      - `Where a Program Starts`_
    * - ``.res``, room for variables
-     - `Room for Variables`_, `Structs`_
+     - `Room for Variables`_, `Structs`_, `Addresses, Sizes, and Bytes`_
    * - ``RESET_VECTOR``, ``IRQ_VECTOR``, ``NMI_VECTOR``, vector
      - `Interrupts and Vectors`_
+   * - ``RIA_ADDR0``, ``RIA_RW0``, ``RIA_STEP0``
+     - `Extended RAM`_
+   * - ``ria_exit``
+     - `Hello, World`_
    * - ``rp6502_asm()``, VS Code, F5
      - `CMake Projects`_
    * - ``rp6asm.inc``
      - `Names of the Picocomputer`_, `API Calls`_
-   * - ``ria_exit``
-     - `Hello, World`_
-   * - ``RIA_ADDR0``, ``RIA_RW0``, ``RIA_STEP0``
-     - `Extended RAM`_
    * - ``RP6ASM``, the segment
      - `The RP6ASM Segment`_, `The RP6ASM Segment and Overlays`_
    * - ``.segment``
      - `Segments`_, `Placing a Segment`_
-   * - ``size()``
-     - `The Size of Data`_
    * - self-modifying code
      - `Self-Modifying Code`_
+   * - ``size()``
+     - `The Size of Data`_
    * - ``.size`` and the offset of a field
      - `Structs`_
-   * - ``.end``, ``.size``
-     - `Placing a Segment`_, `Addresses, Sizes, and Bytes`_
    * - ``.struct``, ``.union``
      - `Structs`_
    * - text in an overlay
      - `The RP6ASM Segment and Overlays`_
+   * - tiles, sprites, video modes
+     - `Extended Registers`_
    * - ``--test``, ``test_...()``, ``emu``, ``rom``, ``RP6502_EMU``
      - `Testing`_
    * - ``.uint8``, ``.int16``, ..., types

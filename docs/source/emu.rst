@@ -290,10 +290,10 @@ While the program is stopped, you can see the call stack and the registers,
 change a variable, and look at memory and at the instructions of the 6502.
 
 A breakpoint can have a condition, such as ``val(lives) == 3``, and then stops
-the program only when that is true. It can also have a hit count, such as ``5``
-for the fifth time, or ``%3`` for every third time. A breakpoint whose
-condition has an error stops the program, and the Debug Console shows the
-error.
+the program only when that is true. It can also have a hit count, such as
+``==5`` for the fifth time, ``5`` for the fifth time and every one after it, or
+``%3`` for every third time. A breakpoint whose condition has an error stops
+the program, and the Debug Console shows the error.
 
 You write conditions, watches, and the ``{ }`` of a logpoint in the language of
 your program:
@@ -301,17 +301,17 @@ your program:
 - For RP6ASM, that is the `script language <Scripting_>`_, the same one as in
   the Debug Console. A name is an address, as in your source, so ``lives == 3``
   asks about the address. ``val(lives) == 3`` asks about the number there, and
-  ``status.a == 3`` about the register A. A watch of a name alone shows its
-  value.
+  ``status.a == 3`` about the register A. A name alone, in a watch or in
+  ``{ }``, shows its value.
 - For C, it is C. ``lives == 3`` asks about the value of the variable, ``$A``
   is the register A, and hex is ``0xFF``.
 
 You can set a breakpoint in an :ref:`overlay <rp6asm-overlays>` before the
 program loads it.
 
-In the memory view and the watches of VS Code, the addresses of XRAM begin at
-$10000, so XRAM $1000 is $11000. In the Debug Console, that byte is
-``uint8(xram($1000))``.
+In the memory view of VS Code, and in the watches of a C program, the addresses
+of XRAM begin at $10000, so XRAM $1000 is $11000. In the script language, that
+byte is ``uint8(xram($1000))``.
 
 What the debugger knows depends on the language:
 
@@ -974,9 +974,9 @@ Symbols
 ^^^^^^^
 
 A script can use the symbols of the program: its variables, functions, and
-labels, and the constants of its ``#define`` lines or of its assembly source.
-It can't use the local labels of assembly, such as ``@loop``. The emulator
-reads them from the ELF file beside the ROM, such as ``hello.elf`` for
+labels, and the numbers that its ``#define`` lines or its assembly source give
+a name. It can't use the local labels of assembly, such as ``@loop``. The
+emulator reads them from the ELF file beside the ROM, such as ``hello.elf`` for
 ``hello.rp6502``. A project made with the :doc:`sdk` writes that file with
 every build, and so does :doc:`rp6asm`.
 
@@ -1395,7 +1395,7 @@ comparisons, from ``==`` to ``is not None``, are on one level:
 
    * - Operator
      - What it does
-   * - ``scores[1]``, ``text[-20:]``
+   * - ``val(scores)[1]``, ``stdout[-20:]``
      - One of a list or a text, or a part of it. The first is 0, and negative
        numbers count from the end: -1 is the last.
    * - ``2 ** 3``
