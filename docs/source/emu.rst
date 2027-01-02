@@ -288,6 +288,7 @@ support the Debug Adapter Protocol (DAP).
 
 While the program is stopped, you can see the call stack and the registers,
 change a variable, and look at memory and at the instructions of the 6502.
+Point at a name in the source to see what is there.
 
 A breakpoint can have a condition, such as ``val(lives) == 3``, and then stops
 the program only when that is true. It can also have a hit count, such as
@@ -338,7 +339,8 @@ The Debug Console of VS Code shows what the program writes to ``stdout`` and
 ``stderr``. At its prompt, you can type a line of the `script language
 <Scripting_>`_ to look at the machine or to change it, and the answer appears
 below the line. This works while the program runs, so you can change a game as
-you play it.
+you play it. As you type, VS Code offers the commands, the names of your
+program, and after a dot, the fields of a structure.
 
 .. list-table::
    :widths: 38 62
@@ -988,20 +990,20 @@ number, and ``val()`` gets it. So ``lives == 3`` asks whether the variable is
 at address 3, and ``val(lives) == 3`` asks whether it holds a 3. The name of a
 constant is its number.
 
-A name alone on a line shows what is known about it, the way a line of
-:doc:`rp6asm` would declare it, with the address after the ``#``. This is a
-number, an array of two structures, something in XRAM, and a routine:
+A name alone on a line shows what is known about it, the way Python shows an
+object. This is a number, an array of two structures, something in XRAM, and a
+routine:
 
 .. code-block:: text
 
   lives
-  lives: uint8(3)  # $0002
+  Symbol(name="lives", address=0x0002, value=uint8(3))
   enemies
-  enemies: Enemy([(160, 20, 16), (40, 0, 8)])  # $0010
+  Symbol(name="enemies", address=0x0010, value=Enemy([(160, 20, 16), (40, 0, 8)]))
   tiles
-  tiles: uint8([7, 7, 0, 1])  # XRAM+$0200
+  Symbol(name="tiles", address=XRAM+0x0200, value=uint8([7, 7, 0, 1]))
   draw
-  draw:  # $0300
+  Symbol(name="draw", address=0x0300)
 
 ``uint8`` and ``Enemy`` are **classes**. The class of a variable says how many
 bytes it has and how to read them. :ref:`Numbers <rp6asm-types>` on the RP6ASM
@@ -1029,8 +1031,8 @@ start of an ``Enemy``, and ``sizeof(Enemy)`` is the size of one.
 
 ``score+1`` is the address after ``score``. It has no class, because nothing
 says what is there. The variables of a cc65 program have none either, only a
-size, as in ``lives:  # $04E5, 1 byte``. Without a class, give ``val()`` one,
-as `Memory`_ describes.
+size, which a name alone shows as ``size=1``. Without a class, give ``val()``
+one, as `Memory`_ describes.
 
 The segments, the regions, and the overlays of an RP6ASM program are symbols as
 well. A label in one can have its name in front, as in ``castle.doors``:
@@ -1038,12 +1040,12 @@ well. A label in one can have its name in front, as in ``castle.doors``:
 .. code-block:: text
 
   castle
-  castle:  # $4000, 35 bytes
+  Segment(name="castle", address=0x4000, size=35)
   castle.doors
-  castle.doors: uint8(1)  # $4010 in castle
+  Symbol(name="castle.doors", address=0x4010, value=uint8(1), overlay="castle")
 
-While the overlay is not loaded, its variables show no values, as in
-``castle.doors: uint8  # $4010 in castle, not loaded``.
+While the overlay is not loaded, its variables show their class in place of a
+value, as in ``type=uint8``, and ``loaded=False``.
 
 A variable of yours can have the name of a part of the machine, such as
 ``mouse``. ``mouse.left = 1`` is then still the mouse. In the parentheses of

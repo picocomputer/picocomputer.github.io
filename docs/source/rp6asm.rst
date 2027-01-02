@@ -596,12 +596,12 @@ option ``-m``, RP6ASM prints where everything went:
 
 .. code-block:: text
 
-   RAM            data     res    left
+   RAM           bytes    room    left
    $0000-$00FF                     256  (free)
    $0100-$01FF                          (the stack)
    $0200-$0209      10                  CODE, rom
    $020A-$020F       6                  TABLES, rom
-   $0210-$06BF            1200          SCREEN, res
+   $0210-$06BF            1200          SCREEN, none
    $06C0-$FEFF                   63552  (free)
 
 This program only stores a number in memory, so there is nothing to see when
@@ -726,7 +726,7 @@ its name, with commas between them:
      - The segment is part of the region ``main``. See `Regions`_. ``in=XRAM``
        puts it in `extended RAM <Extended RAM_>`_.
    * - ``init=``
-     - ``rom``, ``data``, or ``res``. See `What a Segment Holds`_.
+     - ``rom``, ``bytes``, or ``none``. See `What a Segment Holds`_.
    * - ``align=256``
      - The segment begins at a multiple of this number. With ``end=``, it
        ends as little before that address as this asks for.
@@ -770,25 +770,26 @@ later. ``init=`` is a promise about it:
    * - ``init=rom``
      - The values of the segment are there when the program starts. The ROM
        loads them.
-   * - ``init=data``
-     - The program brings the values itself.
-   * - ``init=res``
+   * - ``init=bytes``
+     - The program brings the values itself. The source gets them with
+       ``bytes()``.
+   * - ``init=none``
      - There are no values, only reserved memory.
 
 Most of the time you can leave it out. Values are ``rom``, and in an `overlay
-<Overlays_>`_ they are ``data``. Write it where that isn't what you want, or to
+<Overlays_>`_ they are ``bytes``. Write it where that isn't what you want, or to
 say it to whoever reads the source. RP6ASM keeps the promise, and stops with an
 error where it can't. The promise is only about values, so a segment with
 ``init=rom`` can reserve memory too.
 
-Write ``init=data`` for a part that is not in an overlay and not in memory at
+Write ``init=bytes`` for a part that is not in an overlay and not in memory at
 the start, such as a second font. The program reads it from an `asset
 <Assets_>`_ when it needs it, to the address of the segment. ``bytes(FANCY)``
 is the bytes of the segment:
 
 .. code-block:: rp6asm
 
-   .segment FANCY, at=$8000, init=data
+   .segment FANCY, at=$8000, init=bytes
    fancy:  .byte file("fancy.bin")
 
    .asset "fancy"
@@ -2069,7 +2070,7 @@ the source. ``-m`` shows the result:
    $0200-$06C3                   31036  main, a region
    $0200-$020D      14                    CODE, rom
    $020E-$0213       6                    TABLES, rom
-   $0214-$06C3            1200            BUFFERS, res
+   $0214-$06C3            1200            BUFFERS, none
 
 The column ``left`` shows that ``main`` can grow by 31036 bytes before it
 reaches $8000. The segments need no address of their own, and when one of them
@@ -2146,8 +2147,8 @@ outer one:
    $8000-$80FF     256                      SINE, rom
    $8100-$8103       4                      COLORS, rom
    $8DB0-$8FFF                    3244    buffers, a region
-   $8DB0-$8DFF              80              LINE, res
-   $8E00-$8FFF             512              SOUND, res
+   $8DB0-$8DFF              80              LINE, none
+   $8E00-$8FFF             512              SOUND, none
 
 
 .. _rp6asm-overlays:
@@ -2379,13 +2380,13 @@ extended RAM. ``-m`` shows the region in the table of extended RAM:
 
 .. code-block:: text
 
-   XRAM           data     res    left
+   XRAM          bytes    room    left
    $0000-$BFFF                   49152  (free)
    $C000-$C3FF                       0  sprites, a region
-   $C000-$C3FF    1024               0    people, an overlay, init=data, in the asset "people"
-   $C000-$C3FF    1024                      org_C000, data
-   $C000-$C1FF     512             512    animals, an overlay, init=data, in the asset "animals"
-   $C000-$C1FF     512                      org_C000, data
+   $C000-$C3FF    1024               0    people, an overlay, init=bytes, in the asset "people"
+   $C000-$C3FF    1024                      org_C000, bytes
+   $C000-$C1FF     512             512    animals, an overlay, init=bytes, in the asset "animals"
+   $C000-$C1FF     512                      org_C000, bytes
    $C400-$FFFF                   15360  (free)
 
 
@@ -2437,7 +2438,7 @@ without a region. These are its own options:
      - What it does
    * - ``public=``
      - The names that the rest of the program can use. See `Private Names`_.
-   * - ``loaded=``, ``is=``
+   * - ``sentinel=``, ``is=``
      - The byte that says whether the overlay is in memory. See `The
        Sentinel`_.
 
@@ -2490,17 +2491,17 @@ begins, and the castle and the cave still take turns at the first address of
 .. code-block:: text
 
    $4000-$43FF                     589  level, a region
-   $4000-$4022      34       1     377    castle, an overlay, init=data, in COPIES
-   $4000-$4022      34       1              org_4000, data
-   $4000-$401E      31             381    cave, an overlay, init=data, in COPIES
-   $4000-$401E      31                      org_4000, data
-   $419C-$41FF     100             377    effects, an overlay, init=data, in the asset "effects"
-   $419C-$41FF     100                      org_419C, data
+   $4000-$4022      34       1     377    castle, an overlay, init=bytes, in COPIES
+   $4000-$4022      34       1              org_4000, bytes
+   $4000-$401E      31             381    cave, an overlay, init=bytes, in COPIES
+   $4000-$401E      31                      org_4000, bytes
+   $419C-$41FF     100             377    effects, an overlay, init=bytes, in the asset "effects"
+   $419C-$41FF     100                      org_419C, bytes
    $4200-$432B                     212    songs, a region
-   $4200-$432B     300             212      march, an overlay, init=data, in the asset "march"
-   $4200-$432B     300                        org_4200, data
-   $4200-$42C7     200             312      waltz, an overlay, init=data, in the asset "waltz"
-   $4200-$42C7     200                        org_4200, data
+   $4200-$432B     300             212      march, an overlay, init=bytes, in the asset "march"
+   $4200-$432B     300                        org_4200, bytes
+   $4200-$42C7     200             312      waltz, an overlay, init=bytes, in the asset "waltz"
+   $4200-$42C7     200                        org_4200, bytes
 
 
 The Sentinel
@@ -2511,18 +2512,18 @@ $4010, the debugger has to find out which of them is there before it can show
 the right source line. It compares memory with the bytes of each overlay. That
 is a guess when two overlays are much alike, or when a program changes most of
 the bytes of one. A program can say which overlay is loaded, in a byte that it
-keeps for this: the **sentinel**. ``loaded=`` names it:
+keeps for this, the **sentinel**:
 
 .. code-block:: rp6asm
 
-   .overlay castle, in=level, loaded=current, is=1
+   .overlay castle, in=level, sentinel=current, is=1
 
-   .overlay cave, in=level, loaded=current, is=2
+   .overlay cave, in=level, sentinel=current, is=2
 
 The castle is in memory while the byte at ``current`` is 1, and the cave while
 it is 2. Without ``is=``, an overlay is in memory while its sentinel is not 0.
 
-``loaded=`` adds no code. The program stores the values itself: 0 before it
+``sentinel=`` adds no code. The program stores the values itself: 0 before it
 loads an overlay, and the number of the overlay afterward. The sentinel is a
 label in RAM or in extended RAM, outside the overlay. RAM has unknown values
 when a program starts, so the program stores a 0 in a sentinel in RAM first.
@@ -2574,7 +2575,7 @@ with a game:
 
    .segment LOADER, end=$FF00              ; always there
 
-   .overlay game, loaded=playing
+   .overlay game, sentinel=playing
    .segment VARIABLES, at=$00
    .region  level, at=$4000, size=$0400
    .region  main, end=LOADER, holds=(CODE, TABLES)
@@ -2787,9 +2788,9 @@ and one of them is in memory at a time:
 
    ; ---- the place where the player is
    .region  place, at=$4000, size=$0200
-   .overlay forest, in=place, loaded=here, is=1, public=(enter)
+   .overlay forest, in=place, sentinel=here, is=1, public=(enter)
    .end
-   .overlay tower, in=place, loaded=here, is=2, public=(enter)
+   .overlay tower, in=place, sentinel=here, is=2, public=(enter)
    .end
 
    .asset "forest"
@@ -2853,8 +2854,8 @@ has its bytes:
 
 .. code-block:: text
 
-   RAM            data     res    left
-   $0000-$0001               2     254  ZEROPAGE, res
+   RAM           bytes    room    left
+   $0000-$0001               2     254  ZEROPAGE, none
    $0002-$00FF                     254  (free)
    $0100-$01FF                          (the stack)
    $0200-$0320                   15583  main, a region
@@ -2862,10 +2863,10 @@ has its bytes:
    $0285-$0320     156                    RP6ASM, rom
    $0321-$3FFF                   15583  (free)
    $4000-$41FF                     481  place, a region
-   $4000-$401E      31             481    forest, an overlay, there while here = 1, init=data, in the asset "forest"
-   $4000-$401E      31                      org_4000, data
-   $4000-$401E      31             481    tower, an overlay, there while here = 2, init=data, in the asset "tower"
-   $4000-$401E      31                      org_4000, data
+   $4000-$401E      31             481    forest, an overlay, there while here = 1, init=bytes, in the asset "forest"
+   $4000-$401E      31                      org_4000, bytes
+   $4000-$401E      31             481    tower, an overlay, there while here = 2, init=bytes, in the asset "tower"
+   $4000-$401E      31                      org_4000, bytes
    $4200-$FEFF                   48384  (free)
 
 In an :ref:`emulator script <emu-scripting>`, to read what is in an overlay is
@@ -2891,25 +2892,25 @@ that keeps its `Overlays`_ in extended RAM:
 
 .. code-block:: text
 
-   RAM            data     res    left
+   RAM           bytes    room    left
    $0000-$00FF                     256  (free)
    $0100-$01FF                          (the stack)
    $0200-$023A      59                  CODE, rom
    $023B-$026C      50                  RP6ASM, rom
    $026D-$3FFF                   15763  (free)
    $4000-$43FF                     989  level, a region
-   $4000-$4022      34       1     989    castle, an overlay, init=data, in COPIES
-   $4000-$4022      34       1              org_4000, data
-   $4000-$401E      31             993    cave, an overlay, init=data, in COPIES
-   $4000-$401E      31                      org_4000, data
+   $4000-$4022      34       1     989    castle, an overlay, init=bytes, in COPIES
+   $4000-$4022      34       1              org_4000, bytes
+   $4000-$401E      31             993    cave, an overlay, init=bytes, in COPIES
+   $4000-$401E      31                      org_4000, bytes
    $4400-$FEFF                   47872  (free)
 
-   XRAM           data     res    left
+   XRAM          bytes    room    left
    $0000-$0040      65                  COPIES, rom
    $0041-$FFFF                   65471  (free)
 
 The parts of a region or an overlay are indented below it, and so are the
-regions and overlays inside it. ``data`` is how many bytes have values, ``res``
+regions and overlays inside it. ``bytes`` is how many have values, ``room``
 is how many are reserved, and ``left`` is how many bytes something can still
 grow before it reaches its limit. A part without a number there shares the one
 of the region that it is in, or of the free memory after it. After the name of
@@ -3330,6 +3331,7 @@ emulator page describes the debugger. For an RP6ASM program:
 - The Variables view has the registers of the 6502, and under Globals every
   label that has data and is in memory. The data shows as its class says: a
   number, the elements of an array, or the fields of a structure.
+- Point at a name in the source to see its address and what is there.
 - Watches, and the conditions of breakpoints, are written in the :ref:`script
   language <emu-scripting>` of the emulator. A label is an address there, as it
   is in the source, and ``val(lives) == 0`` asks about the value at it.
@@ -3579,8 +3581,6 @@ Index
      - `Numbers`_, `Structures`_
    * - library
      - `Libraries`_
-   * - ``loaded=``, sentinel
-     - `The Sentinel`_, `A Map of Memory`_
    * - ``-m``, memory table
      - `What Is in Memory`_, `Segments`_
    * - ``.macro``
@@ -3651,6 +3651,8 @@ Index
      - `Segments`_, `Placing a Segment`_
    * - self-modifying code
      - `Self-Modifying Code`_
+   * - ``sentinel=``
+     - `The Sentinel`_, `A Map of Memory`_
    * - ``size=``
      - `Placing a Segment`_, `Regions`_
    * - ``sizeof()``
