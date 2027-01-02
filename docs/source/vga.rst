@@ -1104,44 +1104,38 @@ color byte of the two 4-bit depths.
       def MODE1_BG_FG(bg, fg):
           return bg << 4 | fg
 
-      .struct mode1_config_t
-      x_wrap:           .res uint8
-      y_wrap:           .res uint8
-      x_pos_px:         .res int16
-      y_pos_px:         .res int16
-      width_chars:      .res int16
-      height_chars:     .res int16
-      xram_data_ptr:    .res uint16
-      xram_palette_ptr: .res uint16
-      xram_font_ptr:    .res uint16
-      .end
+      class mode1_config_t(Struct):
+          x_wrap: uint8
+          y_wrap: uint8
+          x_pos_px: int16
+          y_pos_px: int16
+          width_chars: int16
+          height_chars: int16
+          xram_data_ptr: uint16
+          xram_palette_ptr: uint16
+          xram_font_ptr: uint16
 
-      .struct mode1_1bpp_data_t
-      glyph_code:       .res uint8
-      .end
+      class mode1_1bpp_data_t(Struct):
+          glyph_code: uint8
 
-      .struct mode1_4bppr_data_t
-      glyph_code:       .res uint8
-      fg_bg_index:      .res uint8
-      .end
+      class mode1_4bppr_data_t(Struct):
+          glyph_code: uint8
+          fg_bg_index: uint8
 
-      .struct mode1_4bpp_data_t
-      glyph_code:       .res uint8
-      bg_fg_index:      .res uint8
-      .end
+      class mode1_4bpp_data_t(Struct):
+          glyph_code: uint8
+          bg_fg_index: uint8
 
-      .struct mode1_8bpp_data_t
-      glyph_code:       .res uint8
-      fg_index:         .res uint8
-      bg_index:         .res uint8
-      .end
+      class mode1_8bpp_data_t(Struct):
+          glyph_code: uint8
+          fg_index: uint8
+          bg_index: uint8
 
-      .struct mode1_16bpp_data_t
-      glyph_code:       .res uint8
-      user_data:        .res uint8
-      fg_color:         .res uint16
-      bg_color:         .res uint16
-      .end
+      class mode1_16bpp_data_t(Struct):
+          glyph_code: uint8
+          user_data: uint8
+          fg_color: uint16
+          bg_color: uint16
 
 Glyphs are 8x8 or 8x16. For the built-in font, set ``xram_font_ptr`` to
 $FFFF. Its first 128 glyphs are the lower half of code page 437, the IBM
@@ -1438,23 +1432,22 @@ the top left.
           return MODE2_CUSTOM | (height // 4 - 1) << 8 | (width // 4 - 1) << 4
 
       def MODE2_TILE(bpp, side):
-          """The bytes of a tile, as in .res MODE2_TILE(4, 8) * 256."""
+          """The bytes of a tile, as in uint8 * MODE2_TILE(4, 8)."""
           return side * bpp // 8 * side
 
       def MODE2_CUSTOM_TILE(bpp, width, height):
           return (width * bpp + 7) // 8 * height
 
-      .struct mode2_config_t
-      x_wrap:           .res uint8
-      y_wrap:           .res uint8
-      x_pos_px:         .res int16
-      y_pos_px:         .res int16
-      width_tiles:      .res int16
-      height_tiles:     .res int16
-      xram_data_ptr:    .res uint16
-      xram_palette_ptr: .res uint16
-      xram_tile_ptr:    .res uint16
-      .end
+      class mode2_config_t(Struct):
+          x_wrap: uint8
+          y_wrap: uint8
+          x_pos_px: int16
+          y_pos_px: int16
+          width_tiles: int16
+          height_tiles: int16
+          xram_data_ptr: uint16
+          xram_palette_ptr: uint16
+          xram_tile_ptr: uint16
 
 Tiles are 8x8 or 16x16, stored one after another. ``MODE2_TILE``
 declares the type of a tile from its color depth and size:
@@ -1658,16 +1651,15 @@ The configuration structure is ``mode3_config_t``:
       MODE3_HDOUBLE      = $10
       MODE3_VDOUBLE      = $20
 
-      .struct mode3_config_t
-      x_wrap:           .res uint8
-      y_wrap:           .res uint8
-      x_pos_px:         .res int16
-      y_pos_px:         .res int16
-      width_px:         .res int16
-      height_px:        .res int16
-      xram_data_ptr:    .res uint16
-      xram_palette_ptr: .res uint16
-      .end
+      class mode3_config_t(Struct):
+          x_wrap: uint8
+          y_wrap: uint8
+          x_pos_px: int16
+          y_pos_px: int16
+          width_px: int16
+          height_px: int16
+          xram_data_ptr: uint16
+          xram_palette_ptr: uint16
 
 The bitmap is stored row by row from the top, and each row starts on a
 new byte:
@@ -1962,7 +1954,7 @@ A sprite later in the array covers the sprites before it.
           return bool(solid) << 31 | start << 16 | end
 
       def MODE4_IMAGE(log_size):
-          """The bytes of an image, for .res."""
+          """The bytes of an image, as in uint8 * MODE4_IMAGE(4)."""
           side = 1 << log_size
           return side * side * 2
 
@@ -1970,22 +1962,20 @@ A sprite later in the array covers the sprites before it.
           side = 1 << log_size
           return side * side * 2 + side * 4
 
-      .struct mode4_sprite_t
-      x_pos_px:         .res int16
-      y_pos_px:         .res int16
-      xram_sprite_ptr:  .res uint16
-      log_size:         .res uint8
-      has_opacity_metadata: .res uint8
-      .end
+      class mode4_sprite_t(Struct):
+          x_pos_px: int16
+          y_pos_px: int16
+          xram_sprite_ptr: uint16
+          log_size: uint8
+          has_opacity_metadata: uint8
 
-      .struct mode4_asprite_t
-      transform:        .res int16 * 6
-      x_pos_px:         .res int16
-      y_pos_px:         .res int16
-      xram_sprite_ptr:  .res uint16
-      log_size:         .res uint8
-      has_opacity_metadata: .res uint8
-      .end
+      class mode4_asprite_t(Struct):
+          transform: int16 * 6
+          x_pos_px: int16
+          y_pos_px: int16
+          xram_sprite_ptr: uint16
+          log_size: uint8
+          has_opacity_metadata: uint8
 
 A mode 4 image is always square, with sides of 2 to the power
 ``log_size`` pixels, from 1 to 128. For example,
@@ -2384,31 +2374,29 @@ holds more than 512 colors:
       MODE5_VDOUBLE = $80
 
       def MODE5_IMAGE(bpp, side):
-          """The bytes of an image, for .res."""
+          """The bytes of an image, as in uint8 * MODE5_IMAGE(4, 16)."""
           return side * bpp // 8 * side
 
       def MODE5_SIZE(width, height):
-          """A value for .byte."""
+          """A value for width_height."""
           return (height // 4 - 1) << 4 | width // 4 - 1
 
       def MODE5_CUSTOM_IMAGE(bpp, width, height):
           return (width * bpp + 7) // 8 * height
 
-      .struct mode5_sprite_t
-      x_pos_px:         .res int16
-      y_pos_px:         .res int16
-      xram_sprite_ptr:  .res uint16
-      palette_ptr:      .res uint16
-      .end
+      class mode5_sprite_t(Struct):
+          x_pos_px: int16
+          y_pos_px: int16
+          xram_sprite_ptr: uint16
+          palette_ptr: uint16
 
-      .struct mode5_csprite_t
-      x_pos_px:         .res int16
-      y_pos_px:         .res int16
-      xram_sprite_ptr:  .res uint16
-      palette_ptr:      .res uint16
-      width_height:     .res uint8
-      attributes:       .res uint8
-      .end
+      class mode5_csprite_t(Struct):
+          x_pos_px: int16
+          y_pos_px: int16
+          xram_sprite_ptr: uint16
+          palette_ptr: uint16
+          width_height: uint8
+          attributes: uint8
 
 ``typedef MODE5_IMAGE(4, 16) image_t;`` declares a 4-bit color image of
 size 16x16. An image has the same format as a :ref:`mode 2 <vga-mode-2>`

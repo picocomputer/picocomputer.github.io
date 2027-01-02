@@ -470,9 +470,8 @@ lights.
               xreg $0, $0, $00, *settings
       .end
 
-      .struct keyboard_t
-      keys:   .res uint8 * 32
-      .end
+      class keyboard_t(Struct):
+          keys: uint8 * 32
 
 These are the standard USB keycodes, the same numbers that the USB
 Implementers Forum gives them in its HID Usage Tables. Copy the names a
@@ -1573,14 +1572,13 @@ input, read the mouse from an interrupt handler every 8 ms or faster.
               xreg $0, $0, $01, *settings
       .end
 
-      .struct mouse_t
-      buttons: .res uint8
-      x:      .res uint8
-      y:      .res uint8
-      wheel:  .res uint8
-      pan:    .res uint8
-      pad:    .res uint8                  ; alignment, unused
-      .end
+      class mouse_t(Struct):
+          buttons: uint8
+          x: uint8
+          y: uint8
+          wheel: uint8
+          pan: uint8
+          pad: uint8  # alignment, unused
 
 
 .. _ria-tablet:
@@ -1715,7 +1713,7 @@ writes at most once every millisecond, so that third read is clean.
    .. code-block:: rp6asm
 
       .segment BUFFERS
-      tablet: .res tablet_pointer_t
+      tablet: tablet_pointer_t
 
       .segment CODE
 
@@ -1739,7 +1737,7 @@ writes at most once every millisecond, so that third read is clean.
               inx                     ; A byte changed
       @same:  sta tablet,y
               iny
-              cpy #size(tablet)
+              cpy #sizeof(tablet)
               bne @loop
               txa
       @done:  rts
@@ -1982,28 +1980,25 @@ VGA terminal still selects and pastes text. To turn that off, clear
               xreg $0, $0, $03, *settings
       .end
 
-      .struct tablet_contact_t
-      flags:  .res uint8
-      y_lo:   .res uint8
-      x_lo:   .res uint8
-      yx_hi:  .res uint8
-      .end
+      class tablet_contact_t(Struct):
+          flags: uint8
+          y_lo: uint8
+          x_lo: uint8
+          yx_hi: uint8
 
-      .struct tablet_pointer_t
-      cursor: .res uint8
-      status: .res uint8
-      wheel:  .res uint8
-      pan:    .res uint8
-      contact: .res tablet_contact_t
-      .end
+      class tablet_pointer_t(Struct):
+          cursor: uint8
+          status: uint8
+          wheel: uint8
+          pan: uint8
+          contact: tablet_contact_t
 
-      .struct tablet_t
-      cursor: .res uint8
-      status: .res uint8
-      wheel:  .res uint8
-      pan:    .res uint8
-      contact: .res tablet_contact_t * TABLET_CONTACTS
-      .end
+      class tablet_t(Struct):
+          cursor: uint8
+          status: uint8
+          wheel: uint8
+          pan: uint8
+          contact: tablet_contact_t * TABLET_CONTACTS
 
 
 .. _ria-gamepads:
@@ -2388,22 +2383,20 @@ Here's what each field holds:
               xreg $0, $0, $02, *settings
       .end
 
-      .struct gamepad_player_t
-      dpad:   .res uint8
-      sticks: .res uint8
-      btn0:   .res uint8
-      btn1:   .res uint8
-      lx:     .res int8
-      ly:     .res int8
-      rx:     .res int8
-      ry:     .res int8
-      l2:     .res uint8
-      r2:     .res uint8
-      .end
+      class gamepad_player_t(Struct):
+          dpad: uint8
+          sticks: uint8
+          btn0: uint8
+          btn1: uint8
+          lx: int8
+          ly: int8
+          rx: int8
+          ry: int8
+          l2: uint8
+          r2: uint8
 
-      .struct gamepad_t
-      player: .res gamepad_player_t * GAMEPAD_PLAYERS
-      .end
+      class gamepad_t(Struct):
+          player: gamepad_player_t * GAMEPAD_PLAYERS
 
 
 .. _ria-psg:
@@ -2690,19 +2683,17 @@ logarithmic scale. A rate is how long a full change of volume takes:
       def PSG_PAN(pan):
           return pan * 2 & 0xFF
 
-      .struct psg_channel_t
-      freq:   .res uint16
-      duty:   .res uint8
-      attack: .res uint8
-      decay:  .res uint8
-      release_wave: .res uint8
-      pan_gate: .res uint8
-      reserved: .res uint8
-      .end
+      class psg_channel_t(Struct):
+          freq: uint16
+          duty: uint8
+          attack: uint8
+          decay: uint8
+          release_wave: uint8
+          pan_gate: uint8
+          reserved: uint8
 
-      .struct psg_t
-      channel: .res psg_channel_t * PSG_CHANNELS
-      .end
+      class psg_t(Struct):
+          channel: psg_channel_t * PSG_CHANNELS
 
 
 .. _ria-opl2:
@@ -2823,9 +2814,8 @@ interrupts, and status register. Time music with the VIA's timers or
               xreg $0, $1, $01, *settings
       .end
 
-      .struct opl_t
-      reg:    .res uint8 * 256
-      .end
+      class opl_t(Struct):
+          reg: uint8 * 256
 
 
 .. _ria-pcm:

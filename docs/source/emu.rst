@@ -301,8 +301,9 @@ your program:
 - For RP6ASM, that is the `script language <Scripting_>`_, the same one as in
   the Debug Console. A name is an address, as in your source, so ``lives == 3``
   asks about the address. ``val(lives) == 3`` asks about the number there, and
-  ``status.a == 3`` about the register A. A name alone, in a watch or in
-  ``{ }``, shows its value.
+  ``status.a == 3`` about the register A. A name alone, a field such as
+  ``boss.health``, or an element such as ``scores[1]`` shows its value in a
+  watch and in ``{ }``.
 - For C, it is C. ``lives == 3`` asks about the value of the variable, ``$A``
   is the register A, and hex is ``0xFF``.
 
@@ -311,7 +312,7 @@ program loads it.
 
 In the memory view of VS Code, and in the watches of a C program, the addresses
 of XRAM begin at $10000, so XRAM $1000 is $11000. In the script language, that
-byte is ``uint8(xram($1000))``.
+address is ``XRAM+$1000``.
 
 What the debugger knows depends on the language:
 
@@ -324,8 +325,9 @@ What the debugger knows depends on the language:
 - For cc65, the debugger knows the size of a variable and not its type, so a
   struct does not expand. cc65 does not record calls either, so the debugger
   works out the call stack from what is on the stack, and it can be wrong.
-- For RP6ASM, structs expand, and the call stack is exact. It ends early at a
-  routine that changes the stack in a way that the assembler can't follow.
+- For RP6ASM, arrays and structures expand, and the call stack is exact. It
+  ends early at a routine that changes the stack in a way that the assembler
+  can't follow.
 
 .. _emu-debug-console:
 
@@ -349,7 +351,7 @@ you play it.
        have, and ``help`` with a word from those lists, such as ``help run``,
        explains that word.
    * - ``score``
-     - Shows all that is known about ``score``, a variable of the program.
+     - Shows what ``score``, a variable of the program, is and where.
    * - ``val(score)``
      - Shows its value.
    * - ``val(score) = 9999``
@@ -359,9 +361,9 @@ you play it.
        there.
    * - ``wait val(lives) == 0``
      - Runs the program until the last life is lost, and pauses it.
-   * - ``uint8(table, 8)``
-     - Shows eight bytes of ``table`` as a list.
-   * - ``21 in uint8(table, 8)``
+   * - ``val(table, uint8 * 8)``
+     - Shows eight bytes from ``table`` on, as a list.
+   * - ``21 in val(table, uint8 * 8)``
      - Says whether one of them is 21.
 
 The language can also type into the program, hold keys and gamepad buttons
@@ -405,8 +407,8 @@ instructions in the Disassembler. A window that went somewhere stops
 following the program until you tick Follow again.
 
 Where a window takes an address, it takes an expression of the `script
-language <Scripting_>`_: a symbol, a number such as ``$0200``, arithmetic such
-as ``sprites + 6 * 4``, and ``xram($C400)`` for a place in XRAM. `Expressions`_
+language <Scripting_>`_: a name, a number such as ``$0200``, arithmetic such as
+``sprites + 6 * 4``, and ``XRAM+$C400`` for a place in XRAM. `Expressions`_
 has the rest. The boxes that say ``address expression`` take one. A
 right-click on a byte in Memory makes a breakpoint there, or copies its
 address as such an expression.
@@ -533,10 +535,9 @@ value in memory, a register, or a device.
 command. Anything in parentheses is an expression, so for a program with a
 routine named ``run``, write ``(run)``.
 
-The value of an expression is shown as JSON. A script in a file prints it, the
-Debug Console shows it as the answer, and ``emu()`` in Python returns it. JSON
-shows ``True``, ``False``, and ``None`` as ``true``, ``false``, and ``null``.
-In a line, write them the way Python does.
+The value of an expression is shown the way Python writes it, such as ``3``,
+``"Ready"``, ``[1, 2, 3]``, or ``True``. A script in a file prints it, the
+Debug Console shows it as the answer, and ``emu()`` in Python returns it.
 
 A line fails when it has a mistake, when the machine can't do it, or when a
 check such as ``expect`` is false. A script in a file ends at its first line
@@ -588,9 +589,9 @@ choices, and ``...`` means that more can follow.
      - Runs a routine until it returns.
    * - ``input "<text>"|<key> ... (within <frames>)``
      - Types into the console.
-   * - ``peek <memory>``
+   * - ``peek <address>(, <class>)``
      - Reads memory the way the 6502 does.
-   * - ``poke <memory> <value>``
+   * - ``poke <address> <value>``
      - Writes memory the way the 6502 does.
    * - ``load "<rom>"``
      - Loads a ROM and starts it.
@@ -638,7 +639,7 @@ expression, say where to look, as in ``expect "Ready" in stdout and val(lives)
 
   expect "Ready"
   expect "error" not in stderr
-  expect uint8(board, 3) == [1, 2, 0]
+  expect val(board, uint8 * 3) == [1, 2, 0]
 
 wait
 ^^^^
@@ -750,24 +751,25 @@ peek and poke
 
 .. code-block:: text
 
-  peek <memory>
-  poke <memory> <value>
+  peek <address>(, <class>)
+  poke <address> <value>
 
 Some addresses are registers of the RIA or the VIA, where a read or a write
 makes something happen: a read of the register IRQ ends the interrupt.
 ``peek`` and ``poke`` read and write memory as the 6502 does, and make it
-happen. ``<memory>`` is written as in `Memory`_, and ``<value>`` is a number or
-a list of numbers.
+happen. The class of the address says how much to read or write, as `Memory`_
+describes. An address without a class is a byte. A list is written one number
+after the other.
 
 .. code-block:: text
 
-  peek uint8($FFF0)                 # reads IRQ, and ends the interrupt
-  poke uint8($FFE1) 'A'             # sends an A to the console
-  poke uint8(xram(XRAM_PSG + 6)) 0  # ends a note of the PSG
+  peek $FFF0                 # reads IRQ, and ends the interrupt
+  poke $FFE1 'A'             # sends an A to the console
+  poke XRAM+$C006 0          # ends a note of a PSG at $C000 in XRAM
 
 In XRAM, a ``poke`` to a sound generator takes effect too. Nothing else in the
-language triggers a register. A line such as ``uint8($FFF0)`` shows what is in
-IRQ and leaves it there.
+language triggers a register. ``val($FFF0, uint8)`` shows what is in IRQ and
+leaves it there.
 
 load, start, and stop
 ^^^^^^^^^^^^^^^^^^^^^
@@ -850,8 +852,8 @@ profile
 
 ``profile`` finds the part of a program that takes the most time. It counts the
 instructions that the 6502 runs between ``start`` and ``stop``, and saves the
-counts as a JSON file. The file is a list with an entry for each
-instruction that ran:
+counts in a file, as a list of Python. It has a ``dict`` for each instruction
+that ran:
 
 .. list-table::
    :widths: 25 75
@@ -866,21 +868,21 @@ instruction that ran:
    * - ``cycles``
      - The cycles that it took in all.
    * - ``taken``
-     - How many times it branched, or ``null`` for an instruction that is not
+     - How many times it branched, or ``None`` for an instruction that is not
        a branch.
    * - ``function``
-     - The function or routine that it is in, or ``null`` for the routine in the
+     - The function or routine that it is in, or ``None`` for the routine in the
        RIA where a program waits for an API call.
    * - ``line``
-     - Its source file and line, or ``null``.
+     - Its source file and line, or ``None``.
    * - ``overlay``
-     - Its overlay, or ``null``.
+     - Its overlay, or ``None``.
 
 This test in Python prints the ten instructions that took the most time:
 
 .. code-block:: python
 
-  import json
+  import ast
   import rp6502
 
   with rp6502.Emu() as emu:
@@ -888,11 +890,11 @@ This test in Python prints the ten instructions that took the most time:
           run to main
           profile start
           run 60
-          profile stop "profile.json"
+          profile stop "profile.txt"
       """)
 
-  with open("profile.json") as file:
-      profile = json.load(file)
+  with open("profile.txt") as file:
+      profile = ast.literal_eval(file.read())
   profile.sort(key=lambda entry: entry["cycles"], reverse=True)
   for entry in profile[:10]:
       print(entry["cycles"], entry["function"], entry["line"])
@@ -937,13 +939,11 @@ Expressions
    * - ``lives``
      - A name in the program, which is an address.
    * - ``val(lives)``
-     - The value of a variable that has a type.
-   * - ``uint8(<address>)``
-     - A number in memory, of 8 to 64 bits.
-   * - ``uint8(<address>, <count>)``
-     - A list of numbers in memory.
-   * - ``uint8(xram(<address>))``
-     - A number in XRAM.
+     - The value of a variable.
+   * - ``val(<address>, <class>)``
+     - What is in memory at any address.
+   * - ``XRAM+<number>``
+     - An address in XRAM.
    * - ``stdout``, ``stderr``, ``console``
      - What the program printed.
    * - ``clipboard``
@@ -962,6 +962,8 @@ Expressions
      - The CRC-32 of a value.
    * - ``len(<value>)``, ``hex(<number>)``
      - The number of elements, and a number as hexadecimal text.
+   * - ``sizeof(<name>)``
+     - How many bytes something has.
 
 The `operators <Operators_>`_ are those of Python, as in ``val(lives) * 2 + 1``
 and ``"error" in stdout``. ``=`` changes memory, a register, or a device, and
@@ -980,71 +982,73 @@ emulator reads them from the ELF file beside the ROM, such as ``hello.elf`` for
 ``hello.rp6502``. A project made with the :doc:`sdk` writes that file with
 every build, and so does :doc:`rp6asm`.
 
-A name alone on a line shows all that is known about it. This is a variable
-with the value 3:
+The name of a variable, a function, or a label is a **symbol**. A symbol is an
+address that knows what is there. A **value** is what is there, such as a
+number, and ``val()`` gets it. So ``lives == 3`` asks whether the variable is
+at address 3, and ``val(lives) == 3`` asks whether it holds a 3. The name of a
+constant is its number.
+
+A name alone on a line shows what is known about it, the way a line of
+:doc:`rp6asm` would declare it, with the address after the ``#``. This is a
+number, an array of two structures, something in XRAM, and a routine:
 
 .. code-block:: text
 
   lives
-  {"addr": 1253, "size": 1, "type": "uint8", "val": 3, "overlay": null}
+  lives: uint8(3)  # $0002
+  enemies
+  enemies: Enemy([(160, 20, 16), (40, 0, 8)])  # $0010
+  tiles
+  tiles: uint8([7, 7, 0, 1])  # XRAM+$0200
+  draw
+  draw:  # $0300
 
-Anywhere else, the name of a variable, a function, or a label is its address,
-and the name of a constant is its number. So ``lives == 3`` asks whether the
-variable is at address 3, and ``val(lives) == 3`` asks whether it holds a 3.
+``uint8`` and ``Enemy`` are **classes**. The class of a variable says how many
+bytes it has and how to read them. :ref:`Numbers <rp6asm-types>` on the RP6ASM
+page describes those for numbers, from ``int8`` and ``uint8`` to ``int64`` and
+``uint64``. They are the same for a program in C, where ``unsigned char
+lives;`` has the class ``uint8``, and a ``struct`` is a class with its own
+name.
 
-These functions take a name and give one of the things that the line above
-shows:
-
-.. list-table::
-   :widths: 30 70
-   :header-rows: 1
-
-   * - Function
-     - What it gives
-   * - ``val(lives)``
-     - The value, as its type says. A struct is a ``dict`` of its fields, and an
-       array is a list. ``val(lives) = 5`` changes it.
-   * - ``addr(lives)``
-     - The address.
-   * - ``size(lives)``
-     - The number of bytes.
-   * - ``type(lives)``
-     - The type, such as ``"uint8"`` or ``"Player"``.
-   * - ``overlay(lives)``
-     - The name of the overlay that it is in, or ``None``.
-
-Every variable of a C program built with llvm-mos has a type. In an
-:doc:`rp6asm` program, a variable has one when the source gives it one of the
-:ref:`types <rp6asm-types>`, such as ``int16``. For a variable without a type,
-and for cc65, ``val()`` is an error. Say how to read it, as in
-``uint8(lives)``.
-
-A field of a struct and an element of an array have addresses too, so
-everything that takes a name takes them:
+A field of a structure and an element of an array are symbols too, so what
+takes a name takes them:
 
 .. code-block:: text
 
-  val(player.x)             # a field
-  val(scores[0])            # the first element
-  val(scores[-1])           # the last one
-  val(balls[2].speed) = 5   # a field of the third ball
+  val(boss)                 # a structure: (160, 20, 16)
+  val(boss.x)               # a field: 160
+  val(scores)               # an array: [1000, 500, 250]
+  val(scores[0])            # its first element
+  val(scores[-1])           # its last one
+  val(enemies[1].y) = 5     # a field of the second enemy
   len(scores)               # the number of elements
+  sizeof(scores)            # the number of bytes
 
-The segments, the regions, and the overlays of an RP6ASM program are names as
-well. Their type is ``"segment"``, ``"region"``, or ``"overlay"``:
+With the name of a structure, ``Enemy.x`` is how many bytes ``x`` is from the
+start of an ``Enemy``, and ``sizeof(Enemy)`` is the size of one.
+
+``score+1`` is the address after ``score``. It has no class, because nothing
+says what is there. The variables of a cc65 program have none either, only a
+size, as in ``lives:  # $04E5, 1 byte``. Without a class, give ``val()`` one,
+as `Memory`_ describes.
+
+The segments, the regions, and the overlays of an RP6ASM program are symbols as
+well. A label in one can have its name in front, as in ``castle.doors``:
 
 .. code-block:: text
 
-  CODE
-  {"addr": 512, "size": 133, "type": "segment", "val": null, "overlay": null}
+  castle
+  castle:  # $4000, 35 bytes
+  castle.doors
+  castle.doors: uint8(1)  # $4010 in castle
 
-With the name of a struct, ``Player.x`` is how many bytes ``x`` is from the
-start of a ``Player``, and ``size(Player)`` is the size of one.
+While the overlay is not loaded, its variables show no values, as in
+``castle.doors: uint8  # $4010 in castle, not loaded``.
 
 A variable of yours can have the name of a part of the machine, such as
 ``mouse``. ``mouse.left = 1`` is then still the mouse. In the parentheses of
-``val()``, ``uint8()``, and the other functions that take a name, ``mouse`` is
-your variable. `Lines`_ shows what to write for a name that is also a command.
+``val()``, ``sizeof()``, and ``len()``, ``mouse`` is your variable. `Lines`_
+shows what to write for a name that is also a command.
 
 When two C files have a ``static`` variable or a ``#define`` of the same name,
 a line that uses it fails, and the message lists the files. Give one of them
@@ -1057,8 +1061,9 @@ line that uses the variable fails with a message that says so.
 Memory
 ^^^^^^
 
-``val()`` reads a variable as its type says. To read any bytes, in any way,
-say what they are:
+``val()`` reads and changes memory. The class of a symbol says what is there.
+For any other address, or to read the same bytes in another way, write the
+class after the address:
 
 .. list-table::
    :widths: 45 55
@@ -1066,31 +1071,35 @@ say what they are:
 
    * - Expression
      - What it is
-   * - ``uint8($0200)``
+   * - ``val($0200, uint8)``
      - The byte at $0200.
-   * - ``int16(speed)``
+   * - ``val(speed, int16)``
      - A signed 16-bit number, at the address of ``speed``.
-   * - ``uint16(table, 8)``
+   * - ``val(table, uint16 * 8)``
      - A list of 8 numbers.
-   * - ``uint8(xram($C400), 32)``
+   * - ``val($0300, Enemy)``
+     - The values of a structure, as a tuple, which is a list that can't
+       change: ``(160, 20, 16)``.
+   * - ``val(XRAM+$C400, uint8 * 32)``
      - A list of 32 bytes in XRAM.
-   * - ``uint8($0200) = 99``,
-       ``uint8($0200) -= 1``
+   * - ``val($0200, uint8) = 99``,
+       ``val($0200, uint8) -= 1``
      - Changes the number.
-   * - ``uint8(board) = [1, 2, 0]``
+   * - ``val(board, uint8 * 3) = [1, 2, 0]``
      - Changes three numbers, from the address of ``board`` up.
+   * - ``val(boss) = (160, 20, 16)``
+     - Changes all the fields of a structure.
 
-The types are ``uint8``, ``uint16``, ``uint24``, and so on to ``uint64``, and
-``int8`` to ``int64`` for signed numbers. The name has the number of bits. In
-memory, the low byte comes first. The type says how to read memory and converts
-nothing: ``uint32()`` of a variable of two bytes reads the two bytes after it
-too.
+The class says how to read memory and converts nothing: ``val(lives, uint32)``
+of a variable of one byte reads the three bytes after it too. When a value
+doesn't fit, or a list has another length than the array, the line fails and
+changes nothing.
 
 A name needs nothing in front, whether it is in RAM, in XRAM, or in an
 :ref:`overlay <rp6asm-overlays>`. What is in an overlay is an error while the
 overlay is not loaded. A number is an address in the memory of the 6502, and
-``xram(<number>)`` is that address in XRAM. For an address in an overlay, count
-from a name of the overlay, as in ``uint8(castle + 2)``. An assignment
+``XRAM+<number>`` is that address in XRAM. For an address in an overlay, count
+from a name of the overlay, as in ``val(castle+2, uint8)``. An assignment
 changes memory and triggers no register, so it does not change a sound that is
 playing. `peek and poke`_ read and write the way the 6502 does.
 
@@ -1225,7 +1234,7 @@ keyboard
        they start off.
    * - ``keyboard``
      - Shows the keys that are down and the locks that are on, such as
-       ``{"space": true, "num": true}``.
+       ``{"space": True, "num": True}``.
 
 A key stays down until the script releases it. The program reads the key only
 while it runs, so a script in a file needs a ``run`` or a ``wait`` in between:
@@ -1306,8 +1315,8 @@ with analog sticks.
    * - ``lt rt``
      - The triggers, from 0 to 255.
 
-``gamepad[0]`` alone shows only the fields that are not 0, false, or empty, and
-so do ``keyboard``, ``mouse``, and ``tablet``.
+``gamepad[0]`` alone shows only the fields that are not 0, ``False``, or empty,
+and so do ``keyboard``, ``mouse``, and ``tablet``.
 
 mouse
 ^^^^^
@@ -1371,23 +1380,25 @@ crc
 
 ``crc(<value>)`` is the CRC-32 of a value, a number that changes when
 anything in the value does. The value is a string, memory such as
-``uint8(level, 256)``, or a list of bytes. ``crc(screenshot)`` is the CRC-32
-of the canvas, so a test can check a picture without a file. Show the number
-once when the picture is right, then check for that number:
+``val(level, uint8 * 256)``, or a list of bytes. ``crc(screenshot)`` is the
+CRC-32 of the canvas, so a test can check a picture without a file. Show the
+number once when the picture is right, then check for that number:
 
 .. code-block:: text
 
   crc(screenshot)
   expect crc(screenshot) == 4095608525
-  crc(uint8(xram(0), 4096))
+  crc(val(XRAM, uint8 * 4096))
 
 Operators
 ^^^^^^^^^
 
-Expressions are a part of Python, for whole numbers, text, lists, ``True``,
-``False``, and ``None``. What is here gives the same result as in Python, and
-this is all of it. The operators at the top of the table come first. All the
-comparisons, from ``==`` to ``is not None``, are on one level:
+Expressions are a part of Python, for whole numbers, text, lists, tuples,
+``True``, ``False``, and ``None``. Numbers can also be written as in assembly,
+and ``<`` and ``>`` take the bytes of an address. All else gives the same
+result as in Python, and this is all of it. The operators at the top of the
+table come first. All the comparisons, from ``==`` to ``is not None``, are on
+one level:
 
 .. list-table::
    :widths: 35 65
@@ -1402,6 +1413,9 @@ comparisons, from ``==`` to ``is not None``, are on one level:
      - Raises to a power: 8.
    * - ``-x``, ``~x``
      - The negative of a number, and the number with every bit inverted.
+   * - ``<x``, ``>x``
+     - The low byte and the high byte of a number or an address. ``<score+1``
+       is ``(<score)+1``.
    * - ``*``, ``//``, ``%``
      - Multiplies, divides, and gives the remainder, of numbers. ``//`` rounds down, so
        ``7 // 2`` is 3, and ``-7 // 2`` is -4.
@@ -1417,7 +1431,7 @@ comparisons, from ``==`` to ``is not None``, are on one level:
      - The bits that are 1 in either.
    * - ``==``, ``!=``, ``<``, ``<=``, ``>``, ``>=``
      - Compares numbers. ``1 < x < 5`` is true when ``x`` is between the two.
-       ``==`` and ``!=`` compare text and lists too.
+       ``==`` and ``!=`` compare text, lists, and tuples too.
    * - ``in``, ``not in``
      - Looks for a text in a text, or for a value in a list, as in
        ``3 in [1, 3]``.
@@ -1443,8 +1457,10 @@ Values are written this way:
      - What it is
    * - ``255``, ``$FF``, ``0xFF``
      - The same number, decimal and hexadecimal.
-   * - ``0b1010``, ``0o17``
-     - A binary and an octal number.
+   * - ``%1010``, ``0b1010``
+     - The same number in binary.
+   * - ``0o17``
+     - An octal number.
    * - ``'A'``
      - The number of a character, 65, as in an assembler.
    * - ``"Ready\n"``
@@ -1452,6 +1468,8 @@ Values are written this way:
        ``\\`` a backslash, and ``\x1B`` the character with that number.
    * - ``[1, 2, 3]``
      - A list.
+   * - ``(1, 2, 3)``
+     - A tuple, such as the values of a structure.
    * - ``True``, ``False``, ``None``
      - Yes, no, and no value.
 
@@ -1501,12 +1519,13 @@ Scripts from a Program
 
 With ``--script -``, the emulator reads the lines from stdin, so a program in
 any language can drive it. Every line gets one line of answer on stdout once it
-has finished: ``ok`` and the value, or ``fail`` and the reason, both as JSON. A
-line without a value answers ``ok null``. After a failure, the script goes on:
+has finished: ``ok`` and the value, or ``fail`` and the reason, both the way
+Python writes them. A line without a value answers ``ok None``, and a name
+alone answers with its number. After a failure, the script goes on:
 
 .. code-block:: text
 
-  wait "Press Enter"         -> ok null
+  wait "Press Enter"         -> ok None
   val(lives)                 -> ok 3
   expect val(lives) == 2     -> fail "expected val(lives) == 2, got 3 == 2"
   stdout                     -> ok "\n"

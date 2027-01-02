@@ -92,7 +92,7 @@ back an ``f_stat_t``, the directory entry of the file:
 
               f_stat "scores.dat"
               bmi failed
-              xstack_pop entry, #size(entry)
+              xstack_pop entry, #sizeof(entry)
 
 The program passes what is to the left of the arrow, and the call returns what
 is to the right:
@@ -855,11 +855,11 @@ STAT
 
                  f_stat "scores.dat"
                  bmi failed
-                 xstack_pop entry, #size(entry)
+                 xstack_pop entry, #sizeof(entry)
                  lda entry.fsize         ; the low byte of the size
 
          .segment BUFFERS
-         entry:  .res f_stat_t
+         entry:  f_stat_t
 
    :Operation: RIA_OP_STAT 0x1F
    :C proto: rp6502.h

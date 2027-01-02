@@ -14,6 +14,7 @@ from pygments.token import (Comment, Keyword, Name, Number, Operator,
 # custom.css colors these by their classes, such as k-Opcode.
 Opcode, Directive, Python = Keyword.Opcode, Keyword.Directive, Keyword.Python
 Macro, Local = Name.Macro, Name.Label.Local
+Class = Directive
 
 OPCODES = '''adc and asl bcc bcs beq bit bmi bne bpl bra brk bvc bvs clc cld
 cli clv cmp cpx cpy dec dex dey eor inc inx iny jmp jsr lda ldx ldy lsr nop ora
@@ -28,7 +29,7 @@ finally for from global if import nonlocal pass raise return try while with
 yield'''.split()
 PYWORDS = STARTERS + 'and as in is lambda not or True False None'.split()
 BUILTINS = '''abs bytes chr dict enumerate float hex int len list max min ord
-print range round set sorted str sum tuple zip'''.split()
+print range round set sizeof sorted str sum tuple val zip'''.split()
 
 START = rf"(?:{'|'.join(STARTERS)})\b"
 PYWORD = rf"(?:{'|'.join(PYWORDS)})\b"
@@ -39,7 +40,11 @@ DOTTED = rf'{NAME}(?:\.{NAME})*'     # a macro in a namespace is name.macro
 # Two words in a row are Python only if one of them is a Python word.
 MACRO = (rf'''{DOTTED}(?=[ \t]*(?:;|$)|[ \t]+(?!{PYWORD})'''
          r'''(?:[\w"'@$#{(]|[-<>^%:*]@?\w|\*[(\[]))''')
-ASSEMBLY = (rf'(?:;|\.\w|\*[ \t]*=|{LABEL}|{OPCODE}(?![ \t]*=)'
+# A class begins a line of data. The name of a structure looks like one.
+KNOWN_CLASS = r'\b(?:u?int\d+|Struct|Union)\b'
+DATA = (r'(?:u?int\d+|[A-Z]\w*[a-z]\w*|\w+_t)\b'
+        r'(?=[ \t]*(?:[(*;]|$)|[ \t]+#)')
+ASSEMBLY = (rf'(?:;|{DATA}|\.\w|\*[ \t]*=|{LABEL}|{OPCODE}(?![ \t]*=)'
             rf'|@?{NAME}[ \t]*=(?!=)|{MACRO}|$)')
 
 
@@ -66,6 +71,7 @@ def assembly(prefix, end, comment):
              prefix + 'value'),
             (rf'({OPCODE})([ \t]*)', bygroups(Opcode, Whitespace),
              prefix + 'operand'),
+            (DATA, Class, prefix + 'data'),
             (rf'({DOTTED})([ \t]*)', bygroups(Macro, Whitespace),
              prefix + 'arguments'),
             (r'.', Text),
@@ -93,6 +99,11 @@ def assembly(prefix, end, comment):
             (r'[rRbBfF]{0,2}"""', String, 'triple-string'),
             (r'[(\[{]', Punctuation, 'bracket'),
             include('expression'),
+        ],
+        # In a class, this is a line of Python.
+        prefix + 'data': [
+            (r'#(?:(?!""").)*', Comment.Single),
+            include(prefix + 'value'),
         ],
         # In a def, this is a line of Python.
         prefix + 'assigned': [
@@ -168,6 +179,7 @@ class Rp6AsmLexer(RegexLexer):
             # The in= of a .segment or an .overlay is a name, not Python.
             (rf'(?<!\.)\b({PYWORD})(?![ \t]*=(?!=))([ \t]*)',
              bygroups(Python, Whitespace)),
+            (KNOWN_CLASS, Class),
             (words(BUILTINS, prefix=r'\b', suffix=r'\b(?=\()'), Name.Builtin),
             (r'\w+(?=\()', Name.Function),
             (r'\w+', Name),

@@ -617,8 +617,8 @@ labeled ``xram.h`` or ``xram.inc`` and holds the structure of the device,
 its constants, and the macros for its extended register (XREG). Choose
 the C, ca65, llvm-mc, or RP6ASM tab, then use the "Copy to clipboard" button in
 the corner of the code block. Then add a member for the device to the
-layout. In :doc:`rp6asm`, a line with ``.res`` in a segment of ``.xram`` makes
-room for the device.
+layout. In :doc:`rp6asm`, a label with the class of the device makes room for
+it, in a segment with ``in=XRAM``.
 
 The compiler supplies ``rp6502.h`` for C and ``rp6502.inc`` for assembly, and
 RP6ASM supplies ``rp6asm.inc``. They provide the API calls, including
@@ -755,14 +755,11 @@ and a layout that puts the keyboard at address 0. A type marked ``/* layout
               xreg $0, $0, $00, *settings
       .end
 
-      .struct keyboard_t
-      keys:   .res uint8 * 32
-      .end
+      class keyboard_t(Struct):
+          keys: uint8 * 32
 
-      .xram
-      .segment KEYBOARD
-      XRAM_KEYBOARD: .res keyboard_t
-      .end
+      .segment KEYBOARD, in=XRAM
+      XRAM_KEYBOARD: keyboard_t
 
 Each ``XRAM_`` symbol is the XRAM address of one member of the layout.
 Use these symbols for every XRAM address in the program. The build and
@@ -902,7 +899,7 @@ set in the keyboard block. The Python test checks each key of a word:
       # The keyboard block has one bit for each HID keycode.
       keyboard.space = 1
       wait "Key down"
-      expect uint8(xram(XRAM_KEYBOARD + $2C // 8)) == 1 << $2C % 8
+      expect val(XRAM + XRAM_KEYBOARD + $2C // 8, uint8) == 1 << $2C % 8
 
 .. tab:: Python
 
@@ -917,29 +914,36 @@ set in the keyboard block. The Python test checks each key of a word:
               keycode = ord(letter) - ord("a") + 4
               emu(f"keyboard.{letter} = 1")
               emu("run 2")
-              keys = emu(f"uint8(xram(XRAM_KEYBOARD + {keycode // 8}))")
+              keys = emu(f"val(XRAM + XRAM_KEYBOARD + {keycode // 8}, uint8)")
               assert keys & 1 << keycode % 8
               emu(f"keyboard.{letter} = 0")
+
+In C, ``XRAM_KEYBOARD`` is a number, and ``XRAM +`` says that it is an address
+in XRAM. In an RP6ASM program, it is a label in XRAM, so leave out ``XRAM +``.
 
 .. _sdk-sizes-and-paths:
 
 Sizes and Paths
 ---------------
 
-In a script, a name alone is the address of a variable or a function, and the
-value of a ``#define``. :ref:`Symbols <emu-symbols>` on the emulator page lists
-the functions that tell more about it. For a program with ``uint16_t
-scores[8];``, these lines show the whole table, the number of elements, and the
-number of bytes:
+In a script, the name of a variable or a function is its address, and the name
+of a ``#define`` is its value. :ref:`Symbols <emu-symbols>` on the emulator
+page describes what else a script can find out about it. For a program with
+``uint16_t scores[8];``, these lines show the whole table, the number of
+elements, and the number of bytes:
 
 .. code-block:: text
 
   val(scores)
   len(scores)
-  size(scores)
+  sizeof(scores)
+
+cc65 doesn't say what is in a variable, so for a cc65 program write the class
+after the name, as in ``val(scores, uint16 * 8)``.
 
 In Python, ``emu.sym["scores"]`` is the address, ``emu.sym.len("scores")`` is
-the number of elements, and ``emu.sym.size("scores")`` is the number of bytes.
+the number of elements, and ``emu.sym.sizeof("scores")`` is the number of
+bytes.
 
 Two source files can define the same symbol differently, such as a
 ``static`` variable in each, or a ``#define`` with a different value in
@@ -1056,7 +1060,7 @@ script:
        ``ScriptError``.
    * - ``emu("""...""")``
      - Runs the lines of a script, and returns the value of the last one, as an
-       ``int``, ``str``, ``bool``, ``list``, ``dict``, or ``None``.
+       ``int``, ``str``, ``bool``, ``list``, ``tuple``, ``dict``, or ``None``.
    * - ``emu.sym``
      - The symbols of the ROM and their values, as a ``dict``, with the
        methods of `Sizes and Paths`_. A name that it does not have
@@ -1134,7 +1138,7 @@ When a test fails, the emulator prints the reason, then a status line:
 
 .. code-block:: text
 
-  src/gamepad/tests/connect.txt:5: expected uint8(xram(0)) == $D0, got 172 == 208
+  src/gamepad/tests/connect.txt:5: expected val(XRAM, uint8) == $D0, got 172 == 208
   PC=$FFF3 A=$18 X=$FF Y=$00 SP=$EB P=$04 OP=$18 BUSY=$00 RESB=1 SEED=1924711803 MEMSEED=3733940630 ROM=FS:/home/user/my-project/build/cc65/debug/gamepad/gamepad.rp6502
 
 A failed Python test shows the same in a ``ScriptError`` at the end of a
@@ -1967,12 +1971,12 @@ This table lists the changes that break an older project:
    * - ``wait exit``, ``expect exit 2``, ``expect-exit 2``
      - ``wait status.exit != None``, ``expect status.exit == 2``
    * - ``wait $0200 $07``, ``peek $0200 1 2``, ``dump $0200 4``
-     - ``wait uint8($0200) == 7``, ``expect uint8($0200, 2) == [1, 2]``,
-       ``uint8($0200, 4)``
+     - ``wait val($0200, uint8) == 7``,
+       ``expect val($0200, uint8 * 2) == [1, 2]``, ``val($0200, uint8 * 4)``
    * - ``poke $0200 1 2``, ``poke xram:$1000 1``
-     - ``uint8($0200) = [1, 2]``, ``uint8(xram($1000)) = 1``
+     - ``val($0200, uint8 * 2) = [1, 2]``, ``val(XRAM+$1000, uint8) = 1``
    * - ``poke bus:$FFE1 $41``, ``poke xbus:$1200 1``
-     - ``poke uint8($FFE1) $41``, ``poke uint8(xram($1200)) 1``
+     - ``poke $FFE1 $41``, ``poke XRAM+$1200 1``
    * - ``press space``, ``release space``, ``lock caps on``
      - ``keyboard.space = 1``, ``keyboard.space = 0``, ``keyboard.caps = 1``
    * - ``pad 0 connect western sticks``
@@ -1998,8 +2002,8 @@ This table lists the changes that break an older project:
      - Write the number, or use a constant of the program. A Python test
        has variables.
    * - ``reply on``, with ``--script -``
-     - None. Every line is answered, in JSON, and a failure does not end the
-       script.
+     - None. Every line is answered, the way Python writes a value, and a
+       failure does not end the script.
    * - ``emu.cmd("run 2")``, ``emu.status()["PC"]``
      - ``emu("run 2")``, ``emu("status.pc")``. The answer is a value of Python,
        not text.
@@ -2014,8 +2018,8 @@ This table lists the changes that break an older project:
    * - ``address(hit)``, ``define(LEVELS)``, in a script or as methods of
        ``emu.sym``
      - ``hit``, ``LEVELS``. In Python, ``emu.sym["hit"]``.
-   * - ``sizeof(scores)``, ``countof(scores)``
-     - ``size(scores)``, ``len(scores)``
+   * - ``countof(scores)``
+     - ``len(scores)``
    * - ``emu.sym.ambiguous``
      - ``KeyError`` with ``is ambiguous`` and a path for each
        meaning. ``name in emu.sym`` is true only for a name with one
