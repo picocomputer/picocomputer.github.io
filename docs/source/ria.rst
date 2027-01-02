@@ -1739,7 +1739,7 @@ writes at most once every millisecond, so that third read is clean.
               inx                     ; A byte changed
       @same:  sta tablet,y
               iny
-              cpy #tablet_pointer_t.size
+              cpy #size(tablet)
               bne @loop
               txa
       @done:  rts

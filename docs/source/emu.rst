@@ -1039,7 +1039,7 @@ well. Their type is ``"segment"``, ``"region"``, or ``"overlay"``:
   {"addr": 512, "size": 133, "type": "segment", "val": null, "overlay": null}
 
 With the name of a struct, ``Player.x`` is how many bytes ``x`` is from the
-start of a ``Player``, and ``Player.size`` is the size of one.
+start of a ``Player``, and ``size(Player)`` is the size of one.
 
 A variable of yours can have the name of a part of the machine, such as
 ``mouse``. ``mouse.left = 1`` is then still the mouse. In the parentheses of

@@ -1958,7 +1958,7 @@ A sprite later in the array covers the sprites before it.
       MODE4_B1  = 5 * 2
 
       def MODE4_OPACITY_METADATA(start, end, solid):
-          """A value for .dword."""
+          """A value for uint32."""
           return bool(solid) << 31 | start << 16 | end
 
       def MODE4_IMAGE(log_size):
