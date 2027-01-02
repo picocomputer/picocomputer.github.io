@@ -24,6 +24,7 @@ extensions = [
     'sphinx_inline_tabs',
     'sphinxext.opengraph',
     'ext',      # docs/software/ext.py
+    'asm_directive',    # docs/software/asm_directive.py
 ]
 exclude_patterns = []
 templates_path = ['_templates']
@@ -37,7 +38,7 @@ html_logo = '_static/logo.png'
 html_favicon = '_static/favicon.ico'
 pygments_style = 'a11y_pygments.github_light.style.Theme'
 pygments_dark_style = 'a11y_pygments.github_dark.style.Theme'
-c_id_attributes = ['ABI', 'lib']
+c_id_attributes = ['C']
 
 html_static_path = ['_static']
 html_extra_path = ['_extra']
@@ -50,6 +51,8 @@ def icon(name):
 
 from pygments.lexers import CMakeLexer
 from pygments.token import String
+
+from rp6asm_lexer import Rp6AsmLexer    # docs/software/rp6asm_lexer.py
 
 
 # The stock lexer reads RAM(<x>) inside a call as a string that ends the call
@@ -65,6 +68,7 @@ class RP6502CMakeLexer(CMakeLexer):
 
 def setup(app):
     app.add_lexer('cmake', RP6502CMakeLexer)
+    app.add_lexer('rp6asm', Rp6AsmLexer)
 
 
 html_css_files = ['custom.css']

@@ -21,17 +21,18 @@ The SDK builds a ROM, runs it with the :doc:`emu`, an :doc:`pico`, or
 the :doc:`web`, and debugs it in the :doc:`emu` while it runs. A project
 starts as a copy of the `RP6502 project template
 <https://github.com/picocomputer/rp6502-sdk>`__, which builds with
-either of two 6502 compilers, cc65 or llvm-mos. The template includes the
-same "Hello, world!" program four times: in C, in the assembly syntax of
-cc65, in the assembly syntax of llvm-mos, and in BASIC. The C program
-builds with either compiler.
+either of two 6502 compilers, cc65 or llvm-mos, with :doc:`rp6asm`, an
+assembler made for the Picocomputer, or with BASIC. The template includes the
+same "Hello, world!" program five times: in C, in assembly for RP6ASM, in the
+assembly syntax of cc65, in the assembly syntax of llvm-mos, and in BASIC. The
+C program builds with either compiler. RP6ASM and BASIC need no compiler.
 
 .. image:: _static/sdk/build-light.svg
    :class: only-light
    :width: 700
    :alt: The sources: src/main.c (or an assembly file), src/main.bas,
          src/xram.h, src/help.txt, and CMakeLists.txt. CMake builds the
-         program with cc65 or llvm-mos. Then rp6502.py packages the
+         program with cc65, llvm-mos, or RP6ASM. Then rp6502.py packages the
          program and its assets into the ROM, such as
          build/cc65/debug/hello/hello.rp6502, in the build directory of
          the preset. With the basic preset, rp6502.py packages a BASIC
@@ -46,7 +47,7 @@ builds with either compiler.
    :width: 700
    :alt: The sources: src/main.c (or an assembly file), src/main.bas,
          src/xram.h, src/help.txt, and CMakeLists.txt. CMake builds the
-         program with cc65 or llvm-mos. Then rp6502.py packages the
+         program with cc65, llvm-mos, or RP6ASM. Then rp6502.py packages the
          program and its assets into the ROM, such as
          build/cc65/debug/hello/hello.rp6502, in the build directory of
          the preset. With the basic preset, rp6502.py packages a BASIC
@@ -244,18 +245,18 @@ repository and open its directory in VS Code:
 - Python Debugger, to run ``tools/rp6502.py``.
 
 **3. Choose a configure preset.** The first time the project opens,
-CMake Tools lists five presets. Four are for C or assembly:
+CMake Tools lists six presets. Four are for the compilers:
 ``cc65/Debug``, ``cc65/Release``, ``llvm-mos/Debug``, and
-``llvm-mos/Release``. Choose a Debug preset, because breakpoints and
-stepping require debug information. A Release preset builds an optimized
-ROM for distribution. The fifth preset, ``basic``, is for BASIC. To
-change the preset later, use the Configure row of the CMake view of the
-Side Bar.
+``llvm-mos/Release``. Choose a Debug preset to debug the program. A
+Release preset builds an optimized ROM for distribution, where the debugger
+can't find every variable. The preset ``rp6asm`` is for assembly with
+:doc:`rp6asm`, and ``basic`` is for BASIC. To change the preset later, use the
+Configure row of the CMake view of the Side Bar.
 
-A C program goes in ``src/main.c``, and a BASIC program goes in
-``src/main.bas``. To write in assembly, replace ``src/main.c`` in
-``CMakeLists.txt`` with ``src/main-cc65.s`` for cc65 or
-``src/main-llvm-mos.s`` for llvm-mos.
+A C program goes in ``src/main.c``, an RP6ASM program goes in
+``src/main.asm``, and a BASIC program goes in ``src/main.bas``. To write in
+the assembly of a compiler, replace ``src/main.c`` in ``CMakeLists.txt`` with
+``src/main-cc65.s`` for cc65 or ``src/main-llvm-mos.s`` for llvm-mos.
 
 .. image:: _static/sdk/preset-light.png
    :class: only-light
@@ -297,12 +298,13 @@ The project now looks like this:
 
    my-project/
    ├── CMakeLists.txt         the ROMs this project builds
-   ├── CMakePresets.json      the five configure presets
+   ├── CMakePresets.json      the six configure presets
    ├── README.md              web player link, requirements, updating
    ├── .github/               GitHub Pages workflows
    ├── .vscode/               F5 configurations, tasks, extensions
    ├── src/
    │   ├── main.c             Hello, world! in C
+   │   ├── main.asm           the same in RP6ASM, with a test
    │   ├── main-cc65.s        the same in cc65 assembly
    │   ├── main-llvm-mos.s    the same in llvm-mos assembly
    │   ├── main.bas           the same in BASIC
@@ -311,6 +313,8 @@ The project now looks like this:
    ├── tools/                 the tools that build and test
    │   ├── rp6502.cmake
    │   ├── rp6502.py
+   │   ├── rp6asm.py
+   │   ├── rp6asm.inc
    │   ├── cc65-toolchain.cmake
    │   ├── cc65-config.cmake
    │   ├── rp6502-0.40-linux-x86_64.tar.gz
@@ -322,8 +326,9 @@ Your new project supports every compiler and language. You may keep all
 of it, or change it in any way. When you choose one compiler and
 language, these changes remove the parts you do not use:
 
-- In ``CMakeLists.txt``, ``if(RP6502_BASIC)`` has a branch for BASIC and a
-  branch for C. Keep the branch you use, and delete the other branch.
+- In ``CMakeLists.txt``, the ``if()`` has a branch for BASIC, a branch for
+  RP6ASM, and a branch for C. Keep the branch you use, and delete the others
+  and the ``if()``.
 - Delete the presets and the source files that the project does not use.
 
 Commit ``tools/`` with the project. Git ignores some of its files on
@@ -364,6 +369,11 @@ debugging <emu-debugging>`.
    :alt: VS Code stopped at a breakpoint in main.c, with the Variables and
          Call Stack panels.
 
+While the program runs or is paused, the Debug Console of VS Code takes lines
+that show and change the machine, such as ``val(lives) = 99``. Type
+``help`` there to begin. :ref:`The Debug Console <emu-debug-console>` on the
+emulator page describes it.
+
 The **RP6502-PICO** launch configuration builds the project and runs the
 ROM on an :doc:`pico`. It uploads the ROM to the RP6502-PICO, then runs
 it from there. The upload replaces any file with the same name. The VS
@@ -388,7 +398,8 @@ Building a ROM
 
 ``CMakeLists.txt`` describes the ROMs a project builds. This listing is
 the C branch of the ``CMakeLists.txt`` of a new project, without the
-``if()``. A BASIC project calls ``rp6502_basic()`` instead of
+``if()``. :ref:`CMake Projects <rp6asm-cmake>` on the RP6ASM page describes
+the RP6ASM branch. A BASIC project calls ``rp6502_basic()`` instead of
 ``rp6502_executable()``. Learn about it in `BASIC Programs`_, the next
 section.
 
@@ -429,6 +440,7 @@ its target. ``rp6502_align()`` and ``rp6502_asset()`` must come before
 
 Each preset builds into its own directory. With the ``cc65/Debug``
 preset, the ROM is ``build/cc65/debug/hello/hello.rp6502``. With the
+``rp6asm`` preset, it is ``build/rp6asm/hello/hello.rp6502``, and with the
 ``basic`` preset, it is ``build/basic/hello/hello.rp6502``.
 
 
@@ -456,10 +468,9 @@ files.
   rp6502_asset(trek game.bas src/game.bas)
   rp6502_basic(trek instructions.bas)
 
-At start, BASIC runs the asset ``autorun.bas`` if the ROM has one.
-Otherwise BASIC starts at the prompt. When ``rp6502_basic()`` has
-a second argument, ``instructions.bas`` above, it adds an ``autorun.bas``
-that runs that program.
+At start, BASIC runs the asset ``autorun.bas`` if the ROM has one. Otherwise
+BASIC starts at the prompt. When ``rp6502_basic()`` has a second argument,
+``instructions.bas`` above, it adds an ``autorun.bas`` that runs that program.
 
 A project may add its own ``autorun.bas`` asset instead, and call
 ``rp6502_basic()`` without a second argument. ``autorun.bas`` is a good
@@ -576,10 +587,9 @@ designs and supports.
 XRAM Memory Map
 ===============
 
-XRAM is the 64 KB of memory outside the address space of the 6502. A C
-program should read and write XRAM with the XRAM functions of the
-:doc:`api`, such as :c:func:`xram0_read`, :c:func:`xram0_write`,
-and :c:func:`xram0_peek8`.
+XRAM is the 64 KB of memory outside the address space of the 6502. A C program
+should read and write XRAM with the XRAM functions of the :doc:`api`, such as
+:c:func:`xram0_read`, :c:func:`xram0_write`, and :c:func:`xram0_peek8`.
 
 XRAM has no memory map until your program defines one. The program can
 use XRAM for virtual devices or for general purpose storage. The virtual
@@ -605,22 +615,23 @@ To add support for a device to your program, copy its code block from
 the :doc:`ria` or :doc:`vga` page into the file. Each code block is
 labeled ``xram.h`` or ``xram.inc`` and holds the structure of the device,
 its constants, and the macros for its extended register (XREG). Choose
-the C, ca65, or llvm-mc tab, then use the "Copy to clipboard" button in the
-corner of the code block. Then add a member for the device to the
-layout.
+the C, ca65, llvm-mc, or RP6ASM tab, then use the "Copy to clipboard" button in
+the corner of the code block. Then add a member for the device to the
+layout. In :doc:`rp6asm`, a label with the class of the device makes room for
+it, in a segment with ``in=XRAM``.
 
-The compiler supplies ``rp6502.h`` for C and ``rp6502.inc`` for assembly.
-They provide the API calls, including ``xreg()`` and the XRAM functions,
-but none of the XRAM structures, so your copy is the only definition the
-program uses. Register numbers, field offsets, and sizes never change, so
-a change to the SDK never breaks your copy. Only names can change in the
-manual, and you can rename anything in your copy.
+The compiler supplies ``rp6502.h`` for C and ``rp6502.inc`` for assembly, and
+RP6ASM supplies ``rp6asm.inc``. They provide the API calls, including
+``xreg()``, and ``rp6502.h`` has the XRAM functions. None of them has the XRAM
+structures, so your copy is the only definition the program uses. Register
+numbers, field offsets, and sizes never change, so a change to the SDK never
+breaks your copy. Only names can change in the manual, and you can rename
+anything in your copy.
 
-This ``xram.h`` is for a program that uses only the keyboard. It holds
-the code block of :ref:`Keyboard <ria-keyboard>` from the :doc:`ria`
-page, as copied, and a layout that puts the keyboard at address 0.
-A type marked ``/* layout */`` is a block that goes in
-``xram_layout_t``.
+This ``xram.h`` is for a program that uses only the keyboard. It holds the code
+block of :ref:`Keyboard <ria-keyboard>` from the :doc:`ria` page, as copied,
+and a layout that puts the keyboard at address 0. A type marked ``/* layout
+*/`` is a block that goes in ``xram_layout_t``.
 
 .. tab:: C
 
@@ -722,6 +733,34 @@ A type marked ``/* layout */`` is a block that goes in
 
       .endif
 
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+      :caption: xram.inc
+
+      .once
+      .include "rp6asm.inc"
+
+      KEYBOARD_NO_KEY      = 0
+      KEYBOARD_NUM_LOCK    = 1
+      KEYBOARD_CAPS_LOCK   = 2
+      KEYBOARD_SCROLL_LOCK = 3
+
+      .macro KEYBOARD_PRESSED keys, code
+              lda keys + (code >> 3)
+              and #1 << (code & 7)
+      .end
+
+      .macro xreg_ria_keyboard *settings
+              xreg $0, $0, $00, *settings
+      .end
+
+      class keyboard_t(Struct):
+          keys: uint8 * 32
+
+      .segment KEYBOARD, in=XRAM
+      XRAM_KEYBOARD: keyboard_t
+
 Each ``XRAM_`` symbol is the XRAM address of one member of the layout.
 Use these symbols for every XRAM address in the program. The build and
 the tests use them too, as `program symbols <Program Symbols_>`_. This
@@ -768,25 +807,35 @@ presses a key.
           and #(1 << KEYBOARD_NO_KEY)
           bne 1b
 
+.. tab:: RP6ASM
+
+   .. code-block:: rp6asm
+
+              xreg_ria_keyboard XRAM_KEYBOARD
+              lda #<XRAM_KEYBOARD
+              sta RIA_ADDR0
+              lda #>XRAM_KEYBOARD
+              sta RIA_ADDR0+1
+              stz RIA_STEP0
+      :       lda RIA_RW0
+              and #1 << KEYBOARD_NO_KEY
+              bne :-
+
 
 Program Symbols
 ===============
 
-The build writes the symbols of your program to ``hello.sym``, beside the
-ROM: each ``#define`` with a whole-number value, such as
-``XRAM_KEYBOARD``, each symbol of the linker, and the size of each
-variable of the C sources, with the count of each array. The tools read
-this file, so an address that your program defines once is known
+The build writes an ELF file, ``hello.elf``, beside the ROM. The debugger, the
+emulator and the build read the symbols of your program from it: each
+``#define`` with a whole-number value, such as ``XRAM_KEYBOARD``, and each
+variable and function. An address that your program defines once is known
 everywhere:
 
 - ``CMakeLists.txt`` uses symbols as asset addresses, and can check in
   one call that all of them are even.
 - An emulator script takes a symbol wherever it takes a number.
-- A Python test reads the symbols from ``emu.sym``.
-
-Your program defines each XRAM address once, and the build and the tests
-use the same definition. You can find the format of ``hello.sym`` in `The
-.sym File`_.
+- A Python test sends lines of a script, or reads the value of a symbol from
+  ``emu.sym``.
 
 .. _sdk-symbols-in-cmake:
 
@@ -814,117 +863,102 @@ is shown:
 
   rp6502_asset(hello XRAM(XRAM_LOGO) img/logo.bin)
 
-The build reads the value of ``XRAM_LOGO`` from ``hello.sym`` after the
-link, so the asset loads at the address that the program uses. When you
-change the layout, the next build packages the asset at the new address.
-Any symbol in the file works, such as
-``#define XRAM_LOGO_ROW_2 (XRAM_LOGO + 64)`` or an equate of an assembly
-program.
+The build reads the value of ``XRAM_LOGO`` from ``hello.elf`` after the link,
+so the asset loads at the address that the program uses. When you change the
+layout, the next build packages the asset at the new address. Any symbol in the
+file works, such as ``#define XRAM_LOGO_ROW_2 (XRAM_LOGO + 64)`` or an equate
+of an assembly program.
 
 Mode configurations and palettes must be at even addresses, and neither
-compiler pads structures. ``rp6502_align()`` checks that symbols
-are even. With this call in ``CMakeLists.txt``, the tools check every
-``XRAM_`` symbol. The regular expression is in Python's syntax:
+compiler pads structures. ``rp6502_align()`` checks that symbols are even. With
+this call in ``CMakeLists.txt``, the tools check every ``XRAM_`` symbol. The
+regular expression is in Python's syntax:
 
 .. code-block:: cmake
 
   rp6502_align(hello "XRAM_.*")
 
-Symbols in the Emulator
------------------------
+Symbols in Tests
+----------------
 
-An :ref:`emulator script <emu-scripting>` drives the machine and checks
-the results. You can learn more about testing with scripts in `Testing`_,
-later on this page. A script takes a :ref:`symbol or an expression
-<emu-symbols>` wherever it takes a number, and ``let`` sets a variable.
-This script is for a program that maps the keyboard as in `XRAM Memory
-Map`_, then prints "Key down" when a key is pressed. The script presses
-space and waits for "Key down". Then ``peek`` checks that the bit for
-space is set in the keyboard block:
+An :ref:`emulator script <emu-scripting>` drives the machine and checks the
+results, and it takes a :ref:`symbol <emu-symbols>` wherever it takes a number.
+A Python test sends the same lines from Python, for a test that requires a
+loop, a decision, or a calculation. `Testing`_ shows how to run both.
 
-.. code-block:: text
-  :caption: tests/keys.txt
+These are for a program that maps the keyboard as in `XRAM Memory Map`_, then
+prints "Key down" when a key is pressed. The script holds space down and waits
+for "Key down". Then ``expect`` checks that the bit for space, keycode $2C, is
+set in the keyboard block. The Python test checks each key of a word:
 
-  # The keyboard block has one bit for each HID keycode.
-  let HID_KEY_SPACE = $2C
-  press space
-  wait "Key down"
-  peek xram:(XRAM_KEYBOARD+HID_KEY_SPACE//8) (1<<HID_KEY_SPACE%8)
+.. tab:: Script
 
-Symbols in Python
------------------
+   .. code-block:: text
+      :caption: tests/keys.txt
 
-A `Python test <Testing_>`_ drives an emulator script from Python, for a
-test that requires a loop, a decision, or a calculation. ``emu.sym`` holds the
-symbols of the ROM as a ``dict``. This test does the same check as the
-script above, with the calculation in Python:
+      # The keyboard block has one bit for each HID keycode.
+      keyboard.space = 1
+      wait "Key down"
+      expect val(XRAM + XRAM_KEYBOARD + $2C // 8, uint8) == 1 << $2C % 8
 
-.. code-block:: python
-  :caption: tests/keys.py
+.. tab:: Python
 
-  import rp6502
+   .. code-block:: python
+      :caption: tests/keys.py
 
-  HID_KEY_SPACE = 0x2C
+      import rp6502
 
-  with rp6502.Emu() as emu:
-      emu.cmd("run 2")
-      emu.cmd("press space")
-      emu.cmd("run 2")
-      byte = emu.sym["XRAM_KEYBOARD"] + HID_KEY_SPACE // 8
-      emu.cmd(f"peek xram:{byte} {1 << HID_KEY_SPACE % 8}")
+      with rp6502.Emu() as emu:
+          emu("run 2")
+          for letter in "hello":
+              keycode = ord(letter) - ord("a") + 4
+              emu(f"keyboard.{letter} = 1")
+              emu("run 2")
+              keys = emu(f"val(XRAM + XRAM_KEYBOARD + {keycode // 8}, uint8)")
+              assert keys & 1 << keycode % 8
+              emu(f"keyboard.{letter} = 0")
+
+In C, ``XRAM_KEYBOARD`` is a number, and ``XRAM +`` says that it is an address
+in XRAM. In an RP6ASM program, it is a label in XRAM, so leave out ``XRAM +``.
 
 .. _sdk-sizes-and-paths:
 
 Sizes and Paths
 ---------------
 
-A test often needs more than an address: the size of a table, the number
-of entries in it, or the value of a ``#define``. These four lookups work
-in emulator scripts and in Python tests:
-
-.. list-table::
-   :widths: 30 70
-   :header-rows: 1
-
-   * - Lookup
-     - Value
-   * - ``address(<symbol>)``
-     - The address of a variable or a function.
-   * - ``define(<symbol>)``
-     - The value of a ``#define``.
-   * - ``sizeof(<symbol>)``
-     - The size of a variable, in bytes.
-   * - ``countof(<symbol>)``
-     - The number of elements in an array.
-
-For a program with ``uint16_t scores[8];``, this script line prints the
-whole table:
+In a script, the name of a variable or a function is its address, and the name
+of a ``#define`` is its value. :ref:`Symbols <emu-symbols>` on the emulator
+page describes what else a script can find out about it. For a program with
+``uint16_t scores[8];``, these lines show the whole table, the number of
+elements, and the number of bytes:
 
 .. code-block:: text
 
-  dump address(scores) sizeof(scores)
+  val(scores)
+  len(scores)
+  sizeof(scores)
 
-In Python, the lookups are methods of ``emu.sym``, such as
-``emu.sym.countof("scores")``.
+cc65 doesn't say what is in a variable, so for a cc65 program write the class
+after the name, as in ``val(scores, uint16 * 8)``.
+
+In Python, ``emu.sym["scores"]`` is the address, ``emu.sym.len("scores")`` is
+the number of elements, and ``emu.sym.sizeof("scores")`` is the number of
+bytes.
 
 Two source files can define the same symbol differently, such as a
 ``static`` variable in each, or a ``#define`` with a different value in
-each. A lookup of that symbol fails, and the message lists each place it
+each. A line that uses that symbol fails, and the message lists each place it
 is defined:
 
 .. code-block:: text
 
-  ambiguous name 'LEVELS': src/shop.c/LEVELS src/upgrades.c/LEVELS
+  symbol 'LEVELS' is ambiguous: src/shop.c/LEVELS src/upgrades.c/LEVELS
 
-Copy the one you want into the lookup, as in
-``define(src/shop.c/LEVELS)``. The part before the last ``/`` is the path
-of the source file from the top directory of the project. Paths also work
-in ``emu.sym[...]``, ``RAM()``, and ``XRAM()``. In a script, write a path
-inside a lookup, because ``/`` outside one divides.
-
-``address()`` fails for a variable or a function whose name is in more
-than one file. To use its address, rename one of them. ``sizeof()`` and
-``countof()`` work with a path.
+In a script, give one of them another name. In Python and in
+``CMakeLists.txt``, you can copy the one you want from the message, as in
+``emu.sym["src/shop.c/LEVELS"]``, ``RAM()``, and ``XRAM()``. The part before
+the last ``/`` is the path of the source file from the top directory of the
+project.
 
 
 Multiple ROMs
@@ -999,15 +1033,18 @@ CMake's own ``add_test()``:
 
 .. code-block:: cmake
 
-  rp6502_test(NAME <name> COMMAND <file> [<arg>...])
+  rp6502_test(NAME <name> [TARGET <target>] COMMAND <file> [<arg>...])
 
-A ``.py`` file is a Python test, and any other file is an emulator
-script. Each argument after the file is an emulator option or a ROM, and
-the words after ``--`` are the arguments for the ROM.
+A ``.py`` file is a Python test. An ``.asm`` file is an :doc:`rp6asm` program
+with :ref:`its tests <rp6asm-testing>` at the end. Any other file is an
+emulator script. Each argument after the file is an emulator option or a ROM,
+and the words after ``--`` are the arguments for the ROM. An ``.asm`` file is
+the program itself, so it takes no ROM. ``ctest`` builds the project before a
+test, or with ``TARGET``, only that target.
 
 A Python test imports ``rp6502``, which is ``tools/rp6502.py``. Its
-``rp6502.Emu`` runs the emulator of the test and sends it script
-commands:
+``rp6502.Emu`` runs the emulator of the test and sends it the lines of a
+script:
 
 .. list-table::
    :widths: 30 70
@@ -1021,23 +1058,35 @@ commands:
        emulator options, a ROM, and after ``"--"``, arguments for the
        ROM. An option, a ROM, or ROM arguments given in both raise
        ``ScriptError``.
-   * - ``cmd(line)``
-     - Sends one script command, and returns the text after ``ok``, such
-       as the bytes from ``dump``. A ``fail`` raises ``ScriptError``.
-   * - ``status()``
-     - Sends ``status`` and returns its fields as a ``dict``.
-   * - ``sym``
-     - The symbols and values of the ``.sym`` file of the ROM that the
-       emulator starts, as a ``dict``, with the lookups of `Sizes and
-       Paths`_ as methods. A lookup that fails raises ``KeyError``.
-   * - ``close()``
-     - Ends the script and waits for the emulator. An exit code other
-       than 0 raises ``ScriptError``.
+   * - ``emu("""...""")``
+     - Runs the lines of a script, and returns the value of the last one, as an
+       ``int``, ``str``, ``bool``, ``list``, ``tuple``, ``dict``, or ``None``.
+   * - ``emu.sym``
+     - The symbols of the ROM and their values, as a ``dict``, with the
+       methods of `Sizes and Paths`_. A name that it does not have
+       raises ``KeyError``.
+   * - ``emu.close()``
+     - Ends the emulator. ``with`` does this at the end of its block.
    * - ``ScriptError``
-     - ``cmd()`` raises it when a command fails. Its message shows the
-       command, why it failed, the status line, and what the program
-       printed after the last match. Its ``status`` is the status line as a
-       ``dict``, the same as ``status()`` returns.
+     - What a line that fails raises. Its message has the file and the line,
+       the reason, the status of the machine, and what the program printed
+       that the test has not used. Its ``reason`` has only the reason. A test
+       can catch it, and the emulator goes on.
+   * - ``rp6502.run_rom(*args, input=b"", timeout=60)``
+     - Runs a ROM without a script until it exits, for at most ``timeout``
+       seconds. ``input`` is its stdin. The result has ``stdout`` and
+       ``stderr`` as bytes, and the exit ``code``.
+
+This tests "Hello, world!":
+
+.. code-block:: python
+  :caption: tests/hello.py
+
+  import rp6502
+
+  ran = rp6502.run_rom()
+  assert ran.stdout == b"Hello, world!\n"
+  assert ran.code == 0
 
 A Python test can take options of its own. Read them with an ``argparse``
 parser and ``rp6502.parse_args()``:
@@ -1053,8 +1102,12 @@ parser and ``rp6502.parse_args()``:
   args = rp6502.parse_args(parser)
   with rp6502.Emu() as emu:
       for _ in range(args.rounds):
-          emu.cmd("press space")
-          emu.cmd("run 10")
+          emu("""
+              keyboard.space = 1
+              run 10
+              keyboard.space = 0
+              run 10
+          """)
 
 and give them in ``rp6502_test()``:
 
@@ -1085,11 +1138,11 @@ When a test fails, the emulator prints the reason, then a status line:
 
 .. code-block:: text
 
-  rp6502-emu: src/gamepad/tests/connect.txt:5: $0000+0 is $AC, expected $D0
-  rp6502-emu: PC=$FFF3 A=$18 X=$FF Y=$00 SP=$EB P=$04 OP=$18 BUSY=$00 RESB=1 SEED=1924711803 MEMSEED=3733940630 ROM=FS:/home/user/my-project/build/cc65/debug/gamepad/gamepad.rp6502
+  src/gamepad/tests/connect.txt:5: expected val(XRAM, uint8) == $D0, got 172 == 208
+  PC=$FFF3 A=$18 X=$FF Y=$00 SP=$EB P=$04 OP=$18 BUSY=$00 RESB=1 SEED=1924711803 MEMSEED=3733940630 ROM=FS:/home/user/my-project/build/cc65/debug/gamepad/gamepad.rp6502
 
-A failed Python test shows the same lines in a ``ScriptError`` at the end
-of a traceback.
+A failed Python test shows the same in a ``ScriptError`` at the end of a
+traceback.
 
 If you suspect uninitialized memory, you can run the test again with the
 same values in memory. ``MEMSEED`` is the seed that filled memory in the
@@ -1165,11 +1218,10 @@ workstation, so git ignores it. The first run of the "RP6502-EMU" or
 "RP6502-PICO" launch configuration creates it.
 
 The file has several sections. The emulator writes most of them, with the
-window layout of its debug overlay, so each project reopens with the
-layout of its last session. The ``[RP6502][PICO]``
-section is first. It holds the settings for running on your
-RP6502-PICO, and it is the only section to edit by hand. The first run
-of the "RP6502-PICO" launch configuration adds it:
+window layout of its debug overlay, so each project reopens with the layout of
+its last session. The ``[RP6502][PICO]`` section is first. It holds the
+settings for running on your RP6502-PICO, and it is the only section to edit by
+hand. The first run of the "RP6502-PICO" launch configuration adds it:
 
 .. code-block:: text
 
@@ -1252,8 +1304,8 @@ keywords of ``rp6502_executable()`` give the addresses of the program:
        ROM does not hold the linker output.
    * - ``RESET``
      - The address where the 6502 starts. The ROM holds it in the reset
-       vector at ``$FFFC-$FFFD``. ``rp6502_executable()`` requires
-       ``RESET``.
+       vector at ``$FFFC-$FFFD``. ``rp6502_asm()`` sets it, so leave out
+       ``RESET`` there.
    * - ``IRQ``
      - The address of the IRQ handler. The ROM holds it in the IRQ vector
        at ``$FFFE-$FFFF``. A call may leave out ``IRQ``.
@@ -1370,10 +1422,10 @@ stays on the tools it has. When CMake configures your project, it
 downloads each tool that the project uses and that ``tools/`` lacks. You
 do not download any tool yourself.
 
-The scripts, ``rp6502.cmake``, ``rp6502.py``, ``cc65-toolchain.cmake``,
-and ``cc65-config.cmake``, come from the ``main`` branch of
-picocomputer/rp6502. They have no versions, and they can change between
-releases. Commit them with the project, so that every Git clone builds
+The scripts, ``rp6502.cmake``, ``rp6502.py``, ``rp6asm.py``, ``rp6asm.inc``,
+``cc65-toolchain.cmake``, and ``cc65-config.cmake``, come from the ``main``
+branch of picocomputer/rp6502. They have no versions, and they can change
+between releases. Commit them with the project, so that every Git clone builds
 with the same scripts.
 
 The emulator, the web player, and BASIC come from the releases of
@@ -1528,9 +1580,9 @@ subcommands:
    * - ``create``
      - Package a file into a ROM, and merge ROMs into it. See `Packaging
        a ROM Manually`_.
-   * - ``sym``
-     - Write the ``.sym`` file of a linked program, which holds its
-       `program symbols <Program Symbols_>`_.
+   * - ``elf``
+     - Write the ELF file of a linked program, which holds its `program
+       symbols <Program Symbols_>`_. The build runs it.
 
 ``run``, ``upload``, ``term``, and ``basic`` work through the monitor, so
 they send a break first. The break stops any ROM that runs on the
@@ -1581,7 +1633,7 @@ reset vector to run.
 
 - ``-a``: the address to load the file at, or an asset name. The address
   can also be ``RAM(<x>)`` or ``XRAM(<x>)``, where ``<x>`` is a number
-  or a symbol from the ``.sym`` file that ``--sym`` gives.
+  or a symbol from the ELF file that ``--elf`` gives.
 - ``-r``: the reset vector. ``-i`` and ``-n`` set the IRQ and NMI
   vectors.
 - ``-o``: the ROM file to write.
@@ -1613,44 +1665,26 @@ The result is ``plvm.rp6502``. It holds memory chunks for the program at
 also holds two named assets, ``help`` and ``level1``.
 
 
-.. _sdk-sym-file:
+The ELF File
+============
 
-The .sym File
-=============
+``hello.elf`` holds the symbols and the source lines of the program as DWARF 5,
+the standard format for debugging information, so other tools can read it.
+``llvm-dwarfdump hello.elf``, a program of LLVM, prints it. The build makes the
+file for C and for assembly:
 
-The build writes ``hello.sym`` beside ``hello.rp6502``. It has a line for
-each symbol of the program: the symbol, ``define`` or ``address``, the
-value, the size in bytes, the number of elements, and the source file. A
-``-`` marks what a symbol does not have. A value from 0 to 0xFFFF is hex, with
-``0x`` and four digits. Any other number is decimal:
+- For llvm-mos, it is what the linker wrote, with the values of the
+  ``#define`` lines added.
+- For cc65, ``rp6502.py`` makes it from the ``.dbg`` file of the linker and
+  from the sources.
+- For :doc:`rp6asm`, the assembler writes it.
 
-.. code-block:: text
-
-  INT8_MIN define -128 - - -
-  LEVELS define 0x0003 - - src/shop.c
-  LEVELS define 0x0005 - - src/upgrades.c
-  XRAM_KEYBOARD define 0x0000 - - -
-  main address 0x0CCF - - -
-  scores address 0x1F86 16 8 -
-
-A ``define`` line is a ``#define`` with a whole-number value that is in
-effect in a ``.c`` source file, including the ``#define`` lines of its
-headers. An ``address`` line is a variable, a function, or a symbol of
-the linker. A line has a source file only when the symbol is different in
-different files.
-
-The build sorts the lines by symbol. A symbol with two different values,
-such as a label that cc65 generates, like ``L0001``, has two lines. A
-lookup of that symbol fails because it is ambiguous. cc65 puts ``_`` before each C
-symbol. The build writes each such symbol with and without the ``_``, so
-a C global ``x`` is in the file as ``x`` and as ``_x``. With cc65, a
-``static`` variable of a function is in the file only as a label that
-cc65 generates, such as ``M0001``. With llvm-mos, it is in the file as
-the function and the variable, such as ``main.counter``.
-
-The symbols in this file work in ``RAM()`` and ``XRAM()`` addresses, in
-``rp6502_align()``, in emulator scripts, and in Python tests. `Program
-Symbols`_ shows each use.
+cc65 puts ``_`` before each C symbol, so a C variable ``x`` has the names ``x``
+and ``_x``. With llvm-mos, a ``static`` variable of a function has the name of
+the function in front, such as ``main.counter``. With cc65, such a variable has
+no name in the file, and neither do the members of a struct. For a member,
+define its offset, as in ``#define PLAYER_X offsetof(player_t, x)``, and use
+``player + PLAYER_X``.
 
 
 .. _sdk-rom-file-format:
@@ -1925,34 +1959,69 @@ This table lists the changes that break an older project:
        sets only the random numbers of the program.
    * - Emulator option ``--fill <byte>``, ``--fill random``
      - ``--memfill <byte>``. Without an option, the fill is random.
-   * - Script command ``expect-exit <code> [frames]``
-     - ``wait exit [frames]``, then ``expect exit <code>``.
-   * - Script commands ``wait "text"``, ``expect "text"``, and
-       ``expect-not "text"``, which read the console
-     - The same commands read stdout. For text that only the console
-       carries, add ``console``, as in ``wait console "text"``.
-   * - Script command ``seed`` with no argument, which printed the seed
-     - ``status``, which prints ``SEED=``.
-   * - Script command ``type "...\n"`` for Enter
-     - ``type "...\r"``. ``\n`` sends LF. The line editor ends a line on
-       CR or on LF.
-   * - With ``reply on``, a ``fail`` line
-     - A ``fail`` line, then a status line.
-   * - A ``.sym`` file with a name and a value on each line, from a
-       ``tools/rp6502.cmake`` or ``tools/rp6502.py`` older than the
-       emulator
-     - A name by itself still works. For ``address()``, ``define()``,
-       ``sizeof()``, ``countof()`` and paths, update the tools as in
-       `Updating the Tools`_ and build again, so the ``.sym`` has the
-       layout of `The .sym File`_.
+   * - Script commands ``type "text"``, ``key c+ctrl``, ``eof``
+     - ``input "text"``, ``input c+ctrl``, ``input eof``. Enter is ``\r``, not
+       ``\n``.
+   * - ``wait "text" 60``, ``wait console "text"``, ``expect-not "text"``
+     - ``wait "text" within 60``, ``wait "text" in console``,
+       ``expect "text" not in stdout``. Before 0.47, ``wait "text"`` read the
+       console.
+   * - ``discard``
+     - ``stdout = ""``, and the same for ``stderr`` and ``console``.
+   * - ``wait exit``, ``expect exit 2``, ``expect-exit 2``
+     - ``wait status.exit != None``, ``expect status.exit == 2``
+   * - ``wait $0200 $07``, ``peek $0200 1 2``, ``dump $0200 4``
+     - ``wait val($0200, uint8) == 7``,
+       ``expect val($0200, uint8 * 2) == [1, 2]``, ``val($0200, uint8 * 4)``
+   * - ``poke $0200 1 2``, ``poke xram:$1000 1``
+     - ``val($0200, uint8 * 2) = [1, 2]``, ``val(XRAM+$1000, uint8) = 1``
+   * - ``poke bus:$FFE1 $41``, ``poke xbus:$1200 1``
+     - ``poke $FFE1 $41``, ``poke XRAM+$1200 1``
+   * - ``press space``, ``release space``, ``lock caps on``
+     - ``keyboard.space = 1``, ``keyboard.space = 0``, ``keyboard.caps = 1``
+   * - ``pad 0 connect western sticks``
+     - ``gamepad[0].connected = 1``, then ``gamepad[0].type = "western"`` and
+       ``gamepad[0].sticks = 1``.
+   * - ``pad 0 press a``, ``pad 0 stick 9 0 0 0``, ``pad 0 trigger 255 0``
+     - ``gamepad[0].a = 1``, ``gamepad[0].lx = 9``, ``gamepad[0].lt = 255``
+   * - ``mouse move 5 0``, ``mouse wheel 1``, ``mouse buttons 1``
+     - ``mouse.x += 5``, ``mouse.wheel += 1``, ``mouse.left = 1``
+   * - ``tablet at 10 20 1``, ``tablet touch 10,20``, ``tablet clear``
+     - ``tablet.x = 10``, ``tablet.y = 20``, and ``tablet.left = 1``,
+       ``tablet.touch = [[10, 20]]``, ``tablet.hover = 0``
+   * - ``clip set "text"``, ``expect clip "text"``
+     - ``clipboard = "text"``, ``expect clipboard == "text"``
+   * - ``shot "file.png"``, ``crc``
+     - ``screenshot "file.png"``, ``crc(screenshot)``
+   * - ``mark``, ``expect-same``, ``expect-changed``
+     - Compare ``crc(screenshot)`` with a number, or with an earlier one in a
+       Python test.
+   * - ``seed 7``, ``sys run``, ``sys stop``, ``sys break``
+     - ``status.seed = 7``, ``start``, ``stop``, ``stop``
+   * - ``let name = 5``
+     - Write the number, or use a constant of the program. A Python test
+       has variables.
+   * - ``reply on``, with ``--script -``
+     - None. Every line is answered, the way Python writes a value, and a
+       failure does not end the script.
+   * - ``emu.cmd("run 2")``, ``emu.status()["PC"]``
+     - ``emu("run 2")``, ``emu("status.pc")``. The answer is a value of Python,
+       not text.
+   * - The ``.sym`` file beside a ROM, and ``rp6502.py create --sym``
+     - The ELF file beside it, and ``rp6502.py create --elf``. See `Program
+       Symbols`_.
    * - With llvm-mos, a ``static`` variable that has the name of another
        in a second file, read by its name, or by a numbered name such as
        ``hit.6``
      - The name by itself is ambiguous with both compilers, and the
-       numbered name is gone. Rename one of the two to read its address,
-       or read its size with a path, as in ``sizeof(src/sound.c/hit)``.
-   * - ``emu.sym.ambiguous``, and ``KeyError`` with ``is ambiguous``
-     - ``KeyError`` with ``ambiguous name`` and a path for each
+       numbered name is gone. Give one of them another name.
+   * - ``address(hit)``, ``define(LEVELS)``, in a script or as methods of
+       ``emu.sym``
+     - ``hit``, ``LEVELS``. In Python, ``emu.sym["hit"]``.
+   * - ``countof(scores)``
+     - ``len(scores)``
+   * - ``emu.sym.ambiguous``
+     - ``KeyError`` with ``is ambiguous`` and a path for each
        meaning. ``name in emu.sym`` is true only for a name with one
        value.
    * - ``rp6502.py emu``, ``rp6502.py execute``, ``rp6502.py web``
